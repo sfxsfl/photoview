@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { mapboxEnabledQuery } from '../../__generated__/mapboxEnabledQuery'
 import { tailwindClassNames } from '../../helpers/utils'
 import { faceDetectionEnabled } from './__generated__/faceDetectionEnabled'
+import { useIsAdmin } from '../routes/AuthorizedRoute'
 
 export const MAPBOX_QUERY = gql`
   query mapboxEnabledQuery {
@@ -81,6 +82,8 @@ export const MainMenu = () => {
     ? useQuery<faceDetectionEnabled>(FACE_DETECTION_ENABLED_QUERY)
     : null
 
+  const isAdmin = useIsAdmin()
+
   const mapboxEnabled = !!mapboxQuery?.data?.mapboxToken
   const faceDetectionEnabled =
     !!faceDetectionEnabledQuery?.data?.siteInfo?.faceDetectionEnabled
@@ -145,6 +148,21 @@ export const MainMenu = () => {
           />
         ) : null}
         <MenuSeparator />
+        {isAdmin ? (
+          <MenuButton
+            to="/trash"
+            exact
+            label={t('sidemenu.trash', 'Trash')}
+            background="#b0b4ba"
+            activeClasses="ring-[#eef0f2] bg-[#eef0f2] dark:ring-[#1c1e21] dark:bg-[#1c1e21]"
+            className="focus:ring-gray-200 dark:focus:ring-[#4b5563]"
+            icon={
+              <svg viewBox="0 0 24 24" fill="white">
+                <path d="M15,2 C16.1045695,2 17,2.8954305 17,4 L17,5 L21,5 C21.5522847,5 22,5.44771525 22,6 C22,6.55228475 21.5522847,7 21,7 L20,7 L20,20 C20,21.1045695 19.1045695,22 18,22 L6,22 C4.8954305,22 4,21.1045695 4,20 L4,7 L3,7 C2.44771525,7 2,6.55228475 2,6 C2,5.44771525 2.44771525,5 3,5 L7,5 L7,4 C7,2.8954305 7.8954305,2 9,2 L15,2 Z M10,10 C9.44771525,10 9,10.4477153 9,11 L9,17 C9,17.5522847 9.44771525,18 10,18 C10.5522847,18 11,17.5522847 11,17 L11,11 C11,10.4477153 10.5522847,10 10,10 Z M14,10 C13.4477153,10 13,10.4477153 13,11 L13,17 C13,17.5522847 13.4477153,18 14,18 C14.5522847,18 15,17.5522847 15,17 L15,11 C15,10.4477153 14.5522847,10 14,10 Z M15,4 L9,4 L9,5 L15,5 L15,4 Z"></path>
+              </svg>
+            }
+          />
+        ) : null}
         <MenuButton
           to="/settings"
           exact

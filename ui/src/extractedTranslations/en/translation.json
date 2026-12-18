@@ -327,6 +327,10 @@
           "lens": "Lens",
           "maker": "Maker"
         }
+      },
+      "trash": {
+        "move_to_trash": "Move to trash",
+        "restore": "Restore from trash"
       }
     },
     "people": {
@@ -357,7 +361,8 @@
     "people": "People",
     "photos": "Timeline",
     "places": "Places",
-    "settings": "Settings"
+    "settings": "Settings",
+    "trash": "Trash"
   },
   "timeline_filter": {
     "date": {
@@ -371,5 +376,11 @@
     "login": "Login",
     "people": "People",
     "settings": "Settings"
+  },
+  "trash_page": {
+    "admin_only": "Only administrators can view the trash",
+    "description": "Media in the trash is hidden from the gallery, but the files are kept on disk. Open a photo and use the restore button to bring it back.",
+    "empty": "The trash is empty",
+    "title": "Trash"
   }
 }

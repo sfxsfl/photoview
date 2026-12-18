@@ -157,6 +157,16 @@ func (r *mutationResolver) FavoriteMedia(ctx context.Context, mediaID int, favor
 	return user.FavoriteMedia(r.DB(ctx), mediaID, favorite)
 }
 
+// SetMediaTrashed is the resolver for the setMediaTrashed field.
+func (r *mutationResolver) SetMediaTrashed(ctx context.Context, mediaID int, trashed bool) (*models.Media, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, auth.ErrUnauthorized
+	}
+
+	return actions.SetMediaTrashed(r.DB(ctx), user, mediaID, trashed)
+}
+
 // MyMedia is the resolver for the myMedia field.
 func (r *queryResolver) MyMedia(ctx context.Context, order *models.Ordering, paginate *models.Pagination) ([]*models.Media, error) {
 	user := auth.UserFromContext(ctx)
@@ -181,7 +191,7 @@ func (r *queryResolver) Media(ctx context.Context, id int, tokenCredentials *mod
 		// reading it dereferences a nil pointer. Guard on `Media` instead, the same
 		// way `queryResolver.Album` guards on `Album`, and let a caller that also
 		// holds a session fall through to the user path below.
-		if shareToken.Media != nil {
+		if shareToken.Media != nil && !shareToken.Media.Trashed {
 			if *shareToken.MediaID == id {
 				return shareToken.Media, nil
 			}
@@ -195,13 +205,19 @@ func (r *queryResolver) Media(ctx context.Context, id int, tokenCredentials *mod
 
 	var media models.Media
 
-	err := db.
+	query := db.
 		Joins("Album").
 		Where("media.id = ?", id).
 		Where("EXISTS (SELECT * FROM user_albums WHERE user_albums.album_id = media.album_id AND user_albums.user_id = ?)",
 			user.ID).
-		Where("media.id IN (?)", db.Model(&models.MediaURL{}).Select("media_id").Where("media_urls.media_id = media.id")).
-		First(&media).Error
+		Where("media.id IN (?)", db.Model(&models.MediaURL{}).Select("media_id").Where("media_urls.media_id = media.id"))
+
+	// Only admins can open media in the trash, to view and restore it
+	if !user.Admin {
+		query = models.WhereNotTrashed(query)
+	}
+
+	err := query.First(&media).Error
 
 	if err != nil {
 		return nil, fmt.Errorf("could not get media by media_id and user_id from database: %w", err)
@@ -223,17 +239,32 @@ func (r *queryResolver) MediaList(ctx context.Context, ids []int) ([]*models.Med
 	}
 
 	var media []*models.Media
-	err := db.Model(&media).
+	query := db.Model(&media).
 		Joins("LEFT JOIN user_albums ON user_albums.album_id = media.album_id").
 		Where("media.id IN ?", ids).
-		Where("user_albums.user_id = ?", user.ID).
-		Find(&media).Error
+		Where("user_albums.user_id = ?", user.ID)
+
+	if !user.Admin {
+		query = models.WhereNotTrashed(query)
+	}
+
+	err := query.Find(&media).Error
 
 	if err != nil {
 		return nil, fmt.Errorf("could not get media list by media_id and user_id from database: %w", err)
 	}
 
 	return media, nil
+}
+
+// MyTrashedMedia is the resolver for the myTrashedMedia field.
+func (r *queryResolver) MyTrashedMedia(ctx context.Context, order *models.Ordering, paginate *models.Pagination) ([]*models.Media, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, auth.ErrUnauthorized
+	}
+
+	return actions.MyTrashedMedia(r.DB(ctx), user, order, paginate)
 }
 
 // Media returns api.MediaResolver implementation.

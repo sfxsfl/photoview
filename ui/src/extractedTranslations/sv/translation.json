@@ -327,6 +327,10 @@
           "lens": "Objektiv",
           "maker": "Märke"
         }
+      },
+      "trash": {
+        "move_to_trash": "",
+        "restore": ""
       }
     },
     "people": {
@@ -357,7 +361,8 @@
     "people": "Personer",
     "photos": "Bilder",
     "places": "Platser",
-    "settings": "Inställningar"
+    "settings": "Inställningar",
+    "trash": ""
   },
   "timeline_filter": {
     "date": {
@@ -371,5 +376,11 @@
     "login": "",
     "people": "Personer",
     "settings": "Inställningar"
+  },
+  "trash_page": {
+    "admin_only": "",
+    "description": "",
+    "empty": "",
+    "title": ""
   }
 }

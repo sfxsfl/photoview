@@ -87,7 +87,12 @@ func (a *Album) Thumbnail(db *gorm.DB) (*Media, error) {
 		if err := db.First(&media, *a.CoverID).Error; err != nil {
 			return nil, err
 		}
-		return &media, nil
+
+		// A trashed cover falls back to the automatic cover below
+		if !media.Trashed {
+			return &media, nil
+		}
+		media = Media{}
 	}
 
 	query := `
@@ -99,11 +104,12 @@ func (a *Album) Thumbnail(db *gorm.DB) (*Media, error) {
 		)
 		SELECT * FROM media
 		WHERE media.album_id IN (SELECT id FROM sub_albums)
+			AND media.trashed = ?
 		ORDER BY media.id DESC
 		LIMIT 1
 	`
 
-	if err := db.Raw(query, a.ID).Scan(&media).Error; err != nil {
+	if err := db.Raw(query, a.ID, false).Scan(&media).Error; err != nil {
 		return nil, err
 	}
 

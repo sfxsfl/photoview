@@ -332,6 +332,10 @@
           "lens": "Lente",
           "maker": "Fabricante"
         }
+      },
+      "trash": {
+        "move_to_trash": "",
+        "restore": ""
       }
     },
     "people": {
@@ -362,7 +366,8 @@
     "people": "Pessoas",
     "photos": "Fotos",
     "places": "Locais",
-    "settings": "Configurações"
+    "settings": "Configurações",
+    "trash": ""
   },
   "timeline_filter": {
     "date": {
@@ -376,5 +381,11 @@
     "login": "Login",
     "people": "Pessoas",
     "settings": "Configurações"
+  },
+  "trash_page": {
+    "admin_only": "",
+    "description": "",
+    "empty": "",
+    "title": ""
   }
 }

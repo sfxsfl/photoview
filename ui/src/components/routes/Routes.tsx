@@ -33,6 +33,8 @@ const SharePageTokenRoute = React.lazy(() =>
   }))
 )
 
+const TrashPage = React.lazy(() => import('../../Pages/TrashPage/TrashPage'))
+
 const SettingsPage = React.lazy(
   () => import('../../Pages/SettingsPage/SettingsPage')
 )
@@ -97,6 +99,10 @@ const Routes = () => {
     {
       path: '/settings',
       element: authorized(<SettingsPage />),
+    },
+    {
+      path: '/trash',
+      element: authorized(<TrashPage />),
     },
     {
       path: '/people',

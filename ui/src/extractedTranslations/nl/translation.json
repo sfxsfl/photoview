@@ -327,6 +327,10 @@
           "lens": "Lens",
           "maker": "Fabrikant"
         }
+      },
+      "trash": {
+        "move_to_trash": "",
+        "restore": ""
       }
     },
     "people": {
@@ -357,7 +361,8 @@
     "people": "Personen",
     "photos": "Tijdlijn",
     "places": "Locaties",
-    "settings": "Instellingen"
+    "settings": "Instellingen",
+    "trash": ""
   },
   "timeline_filter": {
     "date": {
@@ -371,5 +376,11 @@
     "login": "Inloggen",
     "people": "Personen",
     "settings": "Instellingen"
+  },
+  "trash_page": {
+    "admin_only": "",
+    "description": "",
+    "empty": "",
+    "title": ""
   }
 }

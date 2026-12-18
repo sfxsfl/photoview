@@ -64,7 +64,7 @@ func getSingleRootAlbumID(user *models.User) int {
 
 func favoritesQuery(showEmpty *bool, db *gorm.DB, onlyWithFavorites *bool, user *models.User, query *gorm.DB) *gorm.DB {
 	if showEmpty == nil || !*showEmpty {
-		subQuery := db.Model(&models.Media{}).Where("album_id = albums.id")
+		subQuery := models.WhereNotTrashed(db.Model(&models.Media{}).Where("album_id = albums.id"))
 
 		if onlyWithFavorites != nil && *onlyWithFavorites {
 			favoritesSubquery := db.

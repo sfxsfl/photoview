@@ -35,6 +35,7 @@ func Search(db *gorm.DB, query string, userID int, limitMedia *int, limitAlbums 
 
 	err := db.Joins("Album").
 		Where("EXISTS (?)", userSubquery).
+		Where("media.trashed = ?", false).
 		Where("LOWER(media.title) LIKE ? OR LOWER(media.path) LIKE ?", wildQuery, wildQuery).
 		Clauses(clause.OrderBy{
 			Expression: clause.Expr{

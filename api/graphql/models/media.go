@@ -30,6 +30,19 @@ type Media struct {
 	SideCarHash     *string      `gorm:"unique"`
 	Faces           []*ImageFace `gorm:"constraint:OnDelete:CASCADE;"`
 	Blurhash        *string      `gorm:""`
+	// Trashed media stays on disk but is hidden everywhere in the gallery,
+	// except in the admin-only trash, where it can be restored.
+	Trashed bool `gorm:"not null;default:false;index"`
+}
+
+// WhereNotTrashed limits a query on the media table to media that is not in the trash.
+func WhereNotTrashed(query *gorm.DB) *gorm.DB {
+	return query.Where("media.trashed = ?", false)
+}
+
+// NotTrashedMediaIDs is a subquery that selects the ids of all media that is not in the trash.
+func NotTrashedMediaIDs(db *gorm.DB) *gorm.DB {
+	return db.Table("media").Select("media.id").Where("media.trashed = ?", false)
 }
 
 func (Media) TableName() string {

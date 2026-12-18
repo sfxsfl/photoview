@@ -221,6 +221,10 @@ export interface sidebarMediaQuery_media {
   title: string;
   type: MediaType;
   /**
+   * Whether the media is in the trash. Trashed media stays on disk but is hidden from the gallery
+   */
+  trashed: boolean;
+  /**
    * URL to display the photo in full resolution, will be null for videos
    */
   highRes: sidebarMediaQuery_media_highRes | null;

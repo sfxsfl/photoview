@@ -40,7 +40,8 @@ func (r *faceGroupResolver) ImageFaces(ctx context.Context, obj *models.FaceGrou
 	query := db.
 		Joins("Media").
 		Where(faceGroupIDIsQuestion, obj.ID).
-		Where("album_id IN (?)", userAlbumIDs)
+		Where("album_id IN (?)", userAlbumIDs).
+		Where("image_faces.media_id IN (?)", models.NotTrashedMediaIDs(db))
 
 	query = models.FormatSQL(query, nil, paginate)
 
@@ -77,7 +78,8 @@ func (r *faceGroupResolver) ImageFaceCount(ctx context.Context, obj *models.Face
 		Model(&models.ImageFace{}).
 		Joins("Media").
 		Where(faceGroupIDIsQuestion, obj.ID).
-		Where("album_id IN (?)", userAlbumIDs)
+		Where("album_id IN (?)", userAlbumIDs).
+		Where("image_faces.media_id IN (?)", models.NotTrashedMediaIDs(db))
 
 	var count int64
 	if err := query.Count(&count).Error; err != nil {
@@ -397,7 +399,7 @@ func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagin
 	faceGroupQuery := db.
 		Joins("JOIN image_faces ON image_faces.face_group_id = face_groups.id").
 		Where("image_faces.media_id IN (?)",
-			db.Select("media.id").Table("media").Where(mediaAlbumIDInQuestion, userAlbumIDs)).
+			models.NotTrashedMediaIDs(db).Where(mediaAlbumIDInQuestion, userAlbumIDs)).
 		Group("image_faces.face_group_id").
 		Group("face_groups.id").
 		Order("CASE WHEN label IS NULL THEN 1 ELSE 0 END").

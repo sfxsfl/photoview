@@ -323,6 +323,10 @@
           "lens": "镜头",
           "maker": "制造商"
         }
+      },
+      "trash": {
+        "move_to_trash": "",
+        "restore": ""
       }
     },
     "people": {
@@ -353,7 +357,8 @@
     "people": "人物",
     "photos": "时间线",
     "places": "地点",
-    "settings": "设置"
+    "settings": "设置",
+    "trash": ""
   },
   "timeline_filter": {
     "date": {
@@ -367,5 +372,11 @@
     "login": "登入",
     "people": "人物",
     "settings": "设置"
+  },
+  "trash_page": {
+    "admin_only": "",
+    "description": "",
+    "empty": "",
+    "title": ""
   }
 }

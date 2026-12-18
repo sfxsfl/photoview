@@ -332,6 +332,10 @@
           "lens": "Objectif",
           "maker": "Fabricant"
         }
+      },
+      "trash": {
+        "move_to_trash": "",
+        "restore": ""
       }
     },
     "people": {
@@ -362,7 +366,8 @@
     "people": "Personnes",
     "photos": "Chronologie",
     "places": "Lieux",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "trash": ""
   },
   "timeline_filter": {
     "date": {
@@ -376,5 +381,11 @@
     "login": "Connexion",
     "people": "Personnes",
     "settings": "Paramètres"
+  },
+  "trash_page": {
+    "admin_only": "",
+    "description": "",
+    "empty": "",
+    "title": ""
   }
 }

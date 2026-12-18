@@ -121,4 +121,47 @@ func TestPhotoRoutes(t *testing.T) {
 		assert.Equal(t, "private, max-age=31536000, immutable", rec.Header().Get("Cache-Control"))
 		assert.Equal(t, "image/jpeg", rec.Header().Get("Content-Type"))
 	})
+
+	// Trashed media is only served to admins, so they can review and restore it
+	t.Run("trashed media", func(t *testing.T) {
+		assert.NoError(t, db.Model(&media).Update("trashed", true).Error)
+		defer db.Model(&media).Update("trashed", false)
+
+		// the cached file from the previous test is still in place
+		cachedPath, err := mediaURL.CachedPath()
+		assert.NoError(t, err)
+		assert.NoError(t, os.MkdirAll(path.Dir(cachedPath), 0755))
+		assert.NoError(t, os.WriteFile(cachedPath, []byte("cached-binary"), 0644))
+
+		t.Run("is not found for a regular user", func(t *testing.T) {
+			req := httptest.NewRequest("GET", "/test_image.jpg", nil)
+			req = req.WithContext(auth.AddUserToContext(req.Context(), user))
+
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			assert.Equal(t, http.StatusNotFound, rec.Code)
+		})
+
+		t.Run("is not found without a user", func(t *testing.T) {
+			req := httptest.NewRequest("GET", "/test_image.jpg", nil)
+
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			assert.Equal(t, http.StatusNotFound, rec.Code)
+		})
+
+		t.Run("is served to an admin", func(t *testing.T) {
+			admin, err := models.RegisterUser(db, "testadmin", nil, true)
+			assert.NoError(t, err)
+			assert.NoError(t, db.Model(&admin).Association("Albums").Append(&album))
+
+			req := httptest.NewRequest("GET", "/test_image.jpg", nil)
+			req = req.WithContext(auth.AddUserToContext(req.Context(), admin))
+
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			assert.Equal(t, http.StatusOK, rec.Code)
+			assert.Equal(t, "cached-binary", rec.Body.String())
+		})
+	})
 }

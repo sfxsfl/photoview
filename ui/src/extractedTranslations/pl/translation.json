@@ -337,6 +337,10 @@
           "lens": "Obiektyw",
           "maker": "Twórca"
         }
+      },
+      "trash": {
+        "move_to_trash": "",
+        "restore": ""
       }
     },
     "people": {
@@ -367,7 +371,8 @@
     "people": "Ludzie",
     "photos": "Zdjęcia",
     "places": "Miejsca",
-    "settings": "Ustawienia"
+    "settings": "Ustawienia",
+    "trash": ""
   },
   "timeline_filter": {
     "date": {
@@ -381,5 +386,11 @@
     "login": "Logowanie",
     "people": "Ludzie",
     "settings": "Ustawienia"
+  },
+  "trash_page": {
+    "admin_only": "",
+    "description": "",
+    "empty": "",
+    "title": ""
   }
 }

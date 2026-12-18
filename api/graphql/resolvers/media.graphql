@@ -88,6 +88,8 @@ type Media {
   exif: MediaEXIF
   videoMetadata: VideoMetadata
   favorite: Boolean!
+  "Whether the media is in the trash. Trashed media stays on disk but is hidden from the gallery"
+  trashed: Boolean!
   type: MediaType!
   "The date the image was shot or the date it was imported as a fallback"
   date: Time!
@@ -115,9 +117,18 @@ extend type Query {
 
   "Get a list of media by their ids, user must own the media or be admin"
   mediaList(ids: [ID!]!): [Media!]!
+
+  "List of media in the trash, in albums owned by the logged in admin"
+  myTrashedMedia(order: Ordering, paginate: Pagination): [Media!]! @isAdmin
 }
 
 extend type Mutation {
   "Mark or unmark a media as being a favorite"
   favoriteMedia(mediaId: ID!, favorite: Boolean!): Media! @isAuthorized
+
+  """
+  Move a media to the trash, or restore it from the trash.
+  The file is never touched on disk, trashed media is only hidden from the gallery.
+  """
+  setMediaTrashed(mediaId: ID!, trashed: Boolean!): Media! @isAdmin
 }

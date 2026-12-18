@@ -26,6 +26,7 @@ func (r *albumResolver) Media(ctx context.Context, obj *models.Album, order *mod
 		Where("media.id IN (?)", db.Model(&models.MediaURL{}).
 			Select("media_urls.media_id").
 			Where("media_urls.media_id = media.id"))
+	query = models.WhereNotTrashed(query)
 
 	if onlyFavorites != nil && *onlyFavorites == true {
 		user := auth.UserFromContext(ctx)

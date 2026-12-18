@@ -337,6 +337,10 @@
           "lens": "Об'єктив",
           "maker": "Виробник"
         }
+      },
+      "trash": {
+        "move_to_trash": "",
+        "restore": ""
       }
     },
     "people": {
@@ -367,7 +371,8 @@
     "people": "Люди",
     "photos": "Хронологія",
     "places": "Місця",
-    "settings": "Налаштування"
+    "settings": "Налаштування",
+    "trash": ""
   },
   "timeline_filter": {
     "date": {
@@ -381,5 +386,11 @@
     "login": "Логін",
     "people": "Люди",
     "settings": "Налаштування"
+  },
+  "trash_page": {
+    "admin_only": "",
+    "description": "",
+    "empty": "",
+    "title": ""
   }
 }

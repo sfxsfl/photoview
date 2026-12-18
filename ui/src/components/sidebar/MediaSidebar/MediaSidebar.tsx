@@ -21,6 +21,7 @@ import { sidebarDownloadQuery_media_downloads } from '../__generated__/sidebarDo
 import ExifDetails from './MediaSidebarExif'
 import MediaSidebarPeople from './MediaSidebarPeople'
 import MediaSidebarMap from './MediaSidebarMap'
+import MediaSidebarTrashButton from './MediaSidebarTrash'
 import {
   sidebarMediaQuery,
   sidebarMediaQueryVariables,
@@ -38,6 +39,7 @@ export const SIDEBAR_MEDIA_QUERY = gql`
       id
       title
       type
+      trashed
       highRes {
         url
         width
@@ -211,7 +213,10 @@ const SidebarContent = ({ media, hidePreview }: SidebarContentProps) => {
 
   return (
     <div>
-      <SidebarHeader title={media.title ?? 'Loading...'} />
+      <SidebarHeader
+        title={media.title ?? 'Loading...'}
+        actions={<MediaSidebarTrashButton media={media} />}
+      />
       <div className="lg:mx-4">
         {!hidePreview && (
           <div
@@ -244,6 +249,7 @@ export interface MediaSidebarMedia {
   id: string
   title?: string
   type: MediaType
+  trashed?: boolean
   highRes?: null | {
     __typename: 'MediaURL'
     url: string

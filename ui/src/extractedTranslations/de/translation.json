@@ -327,6 +327,10 @@
           "lens": "Objektiv",
           "maker": "Hersteller"
         }
+      },
+      "trash": {
+        "move_to_trash": "In den Papierkorb verschieben",
+        "restore": "Aus dem Papierkorb wiederherstellen"
       }
     },
     "people": {
@@ -357,7 +361,8 @@
     "people": "Personen",
     "photos": "Fotos",
     "places": "Orte",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "trash": "Papierkorb"
   },
   "timeline_filter": {
     "date": {
@@ -371,5 +376,11 @@
     "login": "Login",
     "people": "Personen",
     "settings": "Einstellungen"
+  },
+  "trash_page": {
+    "admin_only": "Nur Administratoren können den Papierkorb sehen",
+    "description": "Medien im Papierkorb werden in der Galerie ausgeblendet, die Dateien bleiben aber auf der Festplatte erhalten. Öffne ein Foto und nutze die Wiederherstellen-Schaltfläche, um es zurückzuholen.",
+    "empty": "Der Papierkorb ist leer",
+    "title": "Papierkorb"
   }
 }

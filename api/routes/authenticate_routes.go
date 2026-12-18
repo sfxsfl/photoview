@@ -19,6 +19,11 @@ const internalServerError = "internal server error"
 func authenticateMedia(media *models.Media, db *gorm.DB, r *http.Request) (success bool, responseMessage string, responseStatus int, errorMessage error) {
 	user := auth.UserFromContext(r.Context())
 
+	// Media in the trash is only visible to admins, who can restore it
+	if media.Trashed && (user == nil || !user.Admin) {
+		return false, "404", http.StatusNotFound, nil
+	}
+
 	if user != nil {
 		var album models.Album
 		if err := db.First(&album, media.AlbumID).Error; err != nil {

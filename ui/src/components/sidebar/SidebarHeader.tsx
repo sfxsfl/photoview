@@ -7,9 +7,11 @@ import { SidebarContext } from './Sidebar'
 
 type SidebarHeaderProps = {
   title: string
+  /** Extra buttons shown on the right side of the header, before the pin button */
+  actions?: React.ReactNode
 }
 
-const SidebarHeader = ({ title }: SidebarHeaderProps) => {
+const SidebarHeader = ({ title, actions }: SidebarHeaderProps) => {
   const { updateSidebar, setPinned, pinned } = useContext(SidebarContext)
 
   const PinIcon = pinned ? PinIconFilled : PinIconOutline
@@ -24,6 +26,7 @@ const SidebarHeader = ({ title }: SidebarHeaderProps) => {
         <CloseIcon className="m-2 text-[#1F2021] dark:text-[#abadaf]" />
       </button>
       <span className="flex-grow -mt-1 ml-2">{title}</span>
+      {actions}
       <button
         className="hidden lg:block"
         title="Pin sidebar"

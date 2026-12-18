@@ -327,6 +327,10 @@
           "lens": "レンズ名",
           "maker": "メーカー名"
         }
+      },
+      "trash": {
+        "move_to_trash": "",
+        "restore": ""
       }
     },
     "people": {
@@ -357,7 +361,8 @@
     "people": "人物",
     "photos": "タイムライン",
     "places": "場所",
-    "settings": "設定"
+    "settings": "設定",
+    "trash": ""
   },
   "timeline_filter": {
     "date": {
@@ -371,5 +376,11 @@
     "login": "ログイン",
     "people": "人物",
     "settings": "設定"
+  },
+  "trash_page": {
+    "admin_only": "",
+    "description": "",
+    "empty": "",
+    "title": ""
   }
 }

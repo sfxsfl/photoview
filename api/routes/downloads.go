@@ -51,13 +51,13 @@ func RegisterDownloadRoutes(db *gorm.DB, router *mux.Router) {
 
 		var mediaWhereQuery string
 		if drivers.POSTGRES.MatchDatabase(db) {
-			mediaWhereQuery = "\"Media\".album_id = ?"
+			mediaWhereQuery = "\"Media\".album_id = ? AND \"Media\".trashed = ?"
 		} else {
-			mediaWhereQuery = "Media.album_id = ?"
+			mediaWhereQuery = "Media.album_id = ? AND Media.trashed = ?"
 		}
 
 		var mediaURLs []*models.MediaURL
-		if err := db.Joins("Media").Where(mediaWhereQuery, album.ID).Where("media_urls.purpose IN (?)", mediaPurposeList).Find(&mediaURLs).Error; err != nil {
+		if err := db.Joins("Media").Where(mediaWhereQuery, album.ID, false).Where("media_urls.purpose IN (?)", mediaPurposeList).Find(&mediaURLs).Error; err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			w.Write([]byte(internalServerError))
 			return
