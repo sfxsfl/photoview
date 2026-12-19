@@ -1,5 +1,6 @@
 import React, { useContext } from 'react'
 import SearchBar from './Searchbar'
+import HeaderUser from './HeaderUser'
 
 import { authToken } from '../../helpers/authentication'
 import { SidebarContext } from '../sidebar/Sidebar'
@@ -25,7 +26,12 @@ const Header = () => {
           Photoview
         </span>
       </h1>
-      {authToken() ? <SearchBar /> : null}
+      {authToken() ? (
+        <div className="flex items-center justify-end flex-grow min-w-0">
+          <SearchBar />
+          <HeaderUser />
+        </div>
+      ) : null}
     </div>
   )
 }
