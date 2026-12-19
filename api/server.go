@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"path"
+	"sync"
 	"syscall"
 	"time"
 
@@ -102,13 +103,7 @@ func main() {
 	routes.RegisterDownloadRoutes(db, downloadsRouter)
 
 	uploadsRouter := endpointRouter.PathPrefix("/upload").Subrouter()
-	routes.RegisterUploadRoutes(db, uploadsRouter, func(owners []*models.User) {
-		for _, owner := range owners {
-			if err := scanner_queue.AddUserToQueue(owner); err != nil {
-				log.Printf("WARN: scan after upload (user %d): %v\n", owner.ID, err)
-			}
-		}
-	})
+	routes.RegisterUploadRoutes(db, uploadsRouter, scanAfterUploads())
 
 	shouldServeUI := utils.ShouldServeUI()
 
@@ -174,5 +169,39 @@ func logUIendpointURL() {
 		log.Printf("Photoview UI public endpoint(s) ready at: %q\n", uiEndpoints)
 	} else {
 		log.Println("Photoview UI public endpoint ready at /")
+	}
+}
+
+// scanAfterUploads returns the upload callback: it scans the owners' folders once uploads
+// have paused for a few seconds, and once more a minute later, as the scanner skips
+// folders it is still scanning.
+func scanAfterUploads() func(owners []*models.User) {
+	var mutex sync.Mutex
+	timers := map[int]*time.Timer{}
+
+	scan := func(owner *models.User) {
+		if err := scanner_queue.AddUserToQueue(owner); err != nil {
+			log.Printf("WARN: scan after upload (user %d): %v\n", owner.ID, err)
+		}
+	}
+
+	return func(owners []*models.User) {
+		mutex.Lock()
+		defer mutex.Unlock()
+
+		for _, owner := range owners {
+			owner := owner
+			if timer, ok := timers[owner.ID]; ok {
+				timer.Stop()
+			}
+			timers[owner.ID] = time.AfterFunc(5*time.Second, func() {
+				scan(owner)
+				time.AfterFunc(time.Minute, func() { scan(owner) })
+
+				mutex.Lock()
+				delete(timers, owner.ID)
+				mutex.Unlock()
+			})
+		}
 	}
 }

@@ -16,11 +16,18 @@
     }
   },
   "album_upload": {
+    "choose_folder": "",
+    "choose_photos": "",
     "done": "",
-    "files": "",
     "folder": "",
+    "hint": "",
+    "hint_mobile": "",
+    "ignored": "",
     "open": "",
     "progress": "",
+    "progress_text": "",
+    "selected": "",
+    "selected_folders": "",
     "start": "",
     "title": ""
   },

@@ -49,6 +49,7 @@ type UploadResult struct {
 
 // RegisterUploadRoutes adds POST /album/{album_id}: multipart files ("files") are saved into the
 // album's folder, or into a new or existing subfolder given by the "folder" query parameter.
+// The folder may be nested ("Holiday/Day 1"), so whole folders can be uploaded file by file.
 // afterUpload is called with the album's owners so their scans pick up the new files.
 func RegisterUploadRoutes(db *gorm.DB, router *mux.Router, afterUpload func(owners []*models.User)) {
 	router.HandleFunc("/album/{album_id}", func(w http.ResponseWriter, r *http.Request) {
@@ -86,14 +87,14 @@ func RegisterUploadRoutes(db *gorm.DB, router *mux.Router, afterUpload func(owne
 		}
 
 		targetDir := album.Path
-		if folder := r.URL.Query().Get("folder"); folder != "" {
-			name, err := cleanFolderName(folder)
+		if folder := r.URL.Query().Get("folder"); strings.TrimSpace(folder) != "" {
+			relative, err := cleanFolderPath(folder)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusBadRequest)
 				return
 			}
-			targetDir = filepath.Join(album.Path, name)
-			if err := os.Mkdir(targetDir, 0o755); err != nil && !errors.Is(err, os.ErrExist) {
+			targetDir = filepath.Join(album.Path, relative)
+			if err := os.MkdirAll(targetDir, 0o755); err != nil {
 				log.Printf("WARN: create upload folder %q: %v\n", targetDir, err)
 				http.Error(w, writeErrorMessage(err), http.StatusInternalServerError)
 				return
@@ -151,6 +152,29 @@ func RegisterUploadRoutes(db *gorm.DB, router *mux.Router, afterUpload func(owne
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(result)
 	}).Methods(http.MethodPost)
+}
+
+// cleanFolderPath checks every part of a relative folder path like "Holiday/Day 1"
+// and returns it joined for the file system.
+func cleanFolderPath(folder string) (string, error) {
+	var parts []string
+	for _, part := range strings.Split(strings.ReplaceAll(folder, `\`, "/"), "/") {
+		if strings.TrimSpace(part) == "" {
+			continue
+		}
+		name, err := cleanFolderName(part)
+		if err != nil {
+			return "", err
+		}
+		parts = append(parts, name)
+	}
+	if len(parts) == 0 {
+		return "", errors.New("invalid folder name")
+	}
+	if len(parts) > 20 {
+		return "", errors.New("the folder is nested too deeply")
+	}
+	return filepath.Join(parts...), nil
 }
 
 func cleanFolderName(name string) (string, error) {

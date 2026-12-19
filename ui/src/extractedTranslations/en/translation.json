@@ -16,11 +16,18 @@
     }
   },
   "album_upload": {
+    "choose_folder": "Choose folder",
+    "choose_photos": "Choose photos",
     "done": "Uploaded: {{files}}. They appear here once the scanner has processed them.",
-    "files": "Photos and videos",
     "folder": "Into a new subfolder (optional, leave empty for this folder)",
+    "hint": "Choose photos or a whole folder with its subfolders, or drop them here.",
+    "hint_mobile": "Choose photos from your gallery or take new ones with the camera.",
+    "ignored": "{{files}} other files are left out",
     "open": "Upload photos",
     "progress": "Upload progress",
+    "progress_text": "{{done}} of {{total}} files ({{percent}} %)",
+    "selected": "{{files}} files ({{size}})",
+    "selected_folders": "{{files}} files in {{folders}} folders ({{size}})",
     "start": "Upload ({{files}})",
     "title": "Upload photos"
   },

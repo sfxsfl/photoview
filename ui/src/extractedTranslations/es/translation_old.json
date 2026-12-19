@@ -2,6 +2,9 @@
   "album_filter": {
     "sort": null
   },
+  "album_upload": {
+    "files": ""
+  },
   "albums_page": {
     "title": "Álbumes"
   },

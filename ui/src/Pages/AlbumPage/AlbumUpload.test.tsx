@@ -83,7 +83,7 @@ test('uploads the chosen files into a new subfolder', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Upload photos' }))
   const rose = new File(['x'], 'rose.jpg', { type: 'image/jpeg' })
-  fireEvent.change(screen.getByLabelText('Photos and videos'), {
+  fireEvent.change(screen.getByLabelText('Choose photos'), {
     target: { files: [rose] },
   })
   fireEvent.change(screen.getByLabelText(/Into a new subfolder/), {
@@ -105,9 +105,7 @@ test('uploads the chosen files into a new subfolder', async () => {
   })
   request.onload?.()
 
-  expect(await screen.findByRole('status')).toHaveTextContent(
-    'Uploaded: 1.'
-  )
+  expect(await screen.findByRole('status')).toHaveTextContent('Uploaded: 1.')
   expect(
     screen.getByText('notes.txt: not a photo or video')
   ).toBeInTheDocument()
@@ -122,7 +120,7 @@ test('shows the server error, e.g. a read-only folder', async () => {
   )
 
   fireEvent.click(await screen.findByRole('button', { name: 'Upload photos' }))
-  fireEvent.change(screen.getByLabelText('Photos and videos'), {
+  fireEvent.change(screen.getByLabelText('Choose photos'), {
     target: { files: [new File(['x'], 'a.jpg')] },
   })
   const startButton = screen.getByRole('button', { name: 'Upload (1)' })
@@ -136,4 +134,59 @@ test('shows the server error, e.g. a read-only folder', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'the folder is not writable'
   )
+})
+
+const inFolder = (name: string, relativePath: string) => {
+  const file = new File(['xx'], name)
+  Object.defineProperty(file, 'webkitRelativePath', { value: relativePath })
+  return file
+}
+
+test('uploads a whole folder, one file per request, keeping its subfolders', async () => {
+  render(
+    <MockedProvider mocks={[canUpload(true)]}>
+      <AlbumUpload albumId="7" onUploaded={vi.fn()} />
+    </MockedProvider>
+  )
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Upload photos' }))
+  fireEvent.change(screen.getByLabelText('Choose folder'), {
+    target: {
+      files: [
+        inFolder('a.jpg', 'Urlaub/a.jpg'),
+        inFolder('b.mov', 'Urlaub/Tag 1/b.mov'),
+        inFolder('.DS_Store', 'Urlaub/.DS_Store'),
+        inFolder('notes.txt', 'Urlaub/notes.txt'),
+      ],
+    },
+  })
+
+  expect(screen.getByTestId('upload-selection')).toHaveTextContent(
+    '2 files in 2 folders'
+  )
+  expect(screen.getByTestId('upload-selection')).toHaveTextContent(
+    '2 other files are left out'
+  )
+
+  fireEvent.change(screen.getByLabelText(/Into a new subfolder/), {
+    target: { value: 'Import' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Upload (2)' }))
+
+  await waitFor(() => expect(requests).toHaveLength(2))
+  expect(
+    requests.map(r => decodeURIComponent(r.url.split('folder=')[1]))
+  ).toEqual(['Import/Urlaub', 'Import/Urlaub/Tag 1'])
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+
+  requests.forEach((request, i) => {
+    request.status = 200
+    request.responseText = JSON.stringify({
+      uploaded: [['a.jpg', 'b.mov'][i]],
+      skipped: [],
+    })
+    request.onload?.()
+  })
+
+  expect(await screen.findByRole('status')).toHaveTextContent('Uploaded: 2.')
 })

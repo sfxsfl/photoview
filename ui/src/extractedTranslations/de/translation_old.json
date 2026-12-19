@@ -2,6 +2,9 @@
   "album_filter": {
     "sort": null
   },
+  "album_upload": {
+    "files": "Fotos und Videos"
+  },
   "albums_page": {
     "title": "Alben"
   },

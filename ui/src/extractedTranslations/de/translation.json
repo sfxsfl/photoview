@@ -16,11 +16,18 @@
     }
   },
   "album_upload": {
+    "choose_folder": "Ordner auswählen",
+    "choose_photos": "Fotos auswählen",
     "done": "Hochgeladen: {{files}}. Sie erscheinen hier, sobald der Scanner sie verarbeitet hat.",
-    "files": "Fotos und Videos",
     "folder": "In einen neuen Unterordner (optional, leer lassen für diesen Ordner)",
+    "hint": "Wähle Fotos oder einen ganzen Ordner mit Unterordnern aus, oder ziehe sie hierher.",
+    "hint_mobile": "Wähle Fotos aus deiner Galerie oder nimm neue mit der Kamera auf.",
+    "ignored": "{{files}} andere Dateien werden ausgelassen",
     "open": "Fotos hochladen",
     "progress": "Fortschritt",
+    "progress_text": "{{done}} von {{total}} Dateien ({{percent}} %)",
+    "selected": "{{files}} Dateien ({{size}})",
+    "selected_folders": "{{files}} Dateien in {{folders}} Ordnern ({{size}})",
     "start": "Hochladen ({{files}})",
     "title": "Fotos hochladen"
   },

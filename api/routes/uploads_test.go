@@ -97,7 +97,16 @@ func TestUploadRoutes(t *testing.T) {
 		assert.Equal(t, []string{"beach.png"}, result.Uploaded)
 		assert.FileExists(t, filepath.Join(dir, "Urlaub 2024", "beach.png"))
 
+		rec, result = upload(owner, "?folder=Urlaub%202024%2FTag%201%2F", file{"sunset.jpg", "x"})
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		assert.Equal(t, []string{"sunset.jpg"}, result.Uploaded)
+		assert.FileExists(t, filepath.Join(dir, "Urlaub 2024", "Tag 1", "sunset.jpg"), "nested folders for folder uploads")
+
 		rec, _ = upload(owner, "?folder=..%2Fescape", file{"beach.png", "x"})
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+		rec, _ = upload(owner, "?folder=ok%2F..%2F..%2Fescape", file{"beach.png", "x"})
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+		rec, _ = upload(owner, "?folder=ok%2F.git", file{"beach.png", "x"})
 		assert.Equal(t, http.StatusBadRequest, rec.Code)
 		rec, _ = upload(owner, "?folder=.hidden", file{"beach.png", "x"})
 		assert.Equal(t, http.StatusBadRequest, rec.Code)
