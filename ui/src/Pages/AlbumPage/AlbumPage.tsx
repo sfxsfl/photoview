@@ -12,6 +12,7 @@ import { albumQuery, albumQueryVariables } from './__generated__/albumQuery'
 import useOrderingParams from '../../hooks/useOrderingParams'
 import { useParams } from 'react-router-dom'
 import { isNil } from '../../helpers/utils'
+import AlbumUpload from './AlbumUpload'
 
 const ALBUM_QUERY = gql`
   ${ALBUM_GALLERY_FRAGMENT}
@@ -98,6 +99,15 @@ function AlbumPage() {
         data ? data.album.title : t('title.loading_album', 'Loading album')
       }
     >
+      <AlbumUpload
+        albumId={albumId}
+        onUploaded={() => {
+          // The scanner adds the new files in the background
+          ;[5000, 15000, 45000].forEach(delay =>
+            setTimeout(() => refetch(), delay)
+          )
+        }}
+      />
       <AlbumGallery
         ref={containerElem}
         album={data && data.album}

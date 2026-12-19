@@ -1,0 +1,4 @@
+extend type Album {
+  "Whether the current user may upload files into this album's folder: admins anywhere, others in their own folders"
+  canUpload: Boolean!
+}

@@ -19,6 +19,7 @@ import (
 	"github.com/photoview/photoview/api/dataloader"
 	"github.com/photoview/photoview/api/graphql/auth"
 	graphql_endpoint "github.com/photoview/photoview/api/graphql/endpoint"
+	"github.com/photoview/photoview/api/graphql/models"
 	"github.com/photoview/photoview/api/routes"
 	"github.com/photoview/photoview/api/scanner/externaltools/exif"
 	"github.com/photoview/photoview/api/scanner/face_detection"
@@ -99,6 +100,15 @@ func main() {
 
 	downloadsRouter := endpointRouter.PathPrefix("/download").Subrouter()
 	routes.RegisterDownloadRoutes(db, downloadsRouter)
+
+	uploadsRouter := endpointRouter.PathPrefix("/upload").Subrouter()
+	routes.RegisterUploadRoutes(db, uploadsRouter, func(owners []*models.User) {
+		for _, owner := range owners {
+			if err := scanner_queue.AddUserToQueue(owner); err != nil {
+				log.Printf("WARN: scan after upload (user %d): %v\n", owner.ID, err)
+			}
+		}
+	})
 
 	shouldServeUI := utils.ShouldServeUI()
 
