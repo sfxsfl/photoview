@@ -8,6 +8,7 @@ import (
 	"github.com/photoview/photoview/api/graphql/models/actions"
 	"github.com/photoview/photoview/api/test_utils"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAlbumPath(t *testing.T) {
@@ -264,7 +265,9 @@ func TestAlbumCover(t *testing.T) {
 
 }
 
-func TestAlbumsSingleRootExpand(t *testing.T) {
+// A single top-level album is listed itself, not replaced by its children,
+// so that media placed directly in it stays reachable from the albums page.
+func TestAlbumsSingleRootListed(t *testing.T) {
 	db := test_utils.DatabaseTest(t)
 	boolFalse := false
 	boolTrue := true
@@ -320,7 +323,8 @@ func TestAlbumsSingleRootExpand(t *testing.T) {
 		returnedAlbums, err := actions.MyAlbums(db, user, nil, nil, &boolTrue, &boolTrue, &boolFalse)
 		assert.NoError(t, err)
 
-		assert.Len(t, returnedAlbums, 3)
+		require.Len(t, returnedAlbums, 1)
+		assert.Equal(t, "root", returnedAlbums[0].Title)
 	})
 
 }
@@ -412,13 +416,12 @@ func TestNonRootAlbumPathMultipleUsers(t *testing.T) {
 	err = db.Model(&user2).Association("Albums").Append(&child2Album)
 	assert.NoError(t, err)
 
-	t.Run("Admin should see all albums", func(t *testing.T) {
+	t.Run("Admin should see the root album, also when it is the only one", func(t *testing.T) {
 		returnedAlbums, err := actions.MyAlbums(db, admin, nil, nil, &boolTrue, &boolTrue, &boolFalse)
 		assert.NoError(t, err)
 
-		assert.Len(t, returnedAlbums, 2)
-		assert.Equal(t, "child1", returnedAlbums[0].Title)
-		assert.Equal(t, "child2", returnedAlbums[1].Title)
+		require.Len(t, returnedAlbums, 1)
+		assert.Equal(t, "root", returnedAlbums[0].Title)
 	})
 
 	t.Run("User 1 should only see child1 album", func(t *testing.T) {

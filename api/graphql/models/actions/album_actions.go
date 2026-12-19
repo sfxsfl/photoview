@@ -28,14 +28,9 @@ func MyAlbums(db *gorm.DB, user *models.User, order *models.Ordering, paginate *
 	query := db.Model(models.Album{}).Where("id IN (?)", userAlbumIDs)
 
 	if onlyRoot != nil && *onlyRoot {
-
-		singleRootAlbumID := getSingleRootAlbumID(viewableAlbums)
-
-		if singleRootAlbumID != -1 && len(viewableAlbums) > 1 {
-			query = query.Where("parent_album_id = ?", singleRootAlbumID)
-		} else {
-			query = query.Where("parent_album_id IS NULL OR parent_album_id NOT IN (?)", userAlbumIDs)
-		}
+		// Top-level folders are always listed, also when there is only one,
+		// so that photos placed directly in it stay reachable.
+		query = query.Where("parent_album_id IS NULL OR parent_album_id NOT IN (?)", userAlbumIDs)
 	}
 
 	query = favoritesQuery(showEmpty, db, onlyWithFavorites, user, query)
@@ -48,23 +43,6 @@ func MyAlbums(db *gorm.DB, user *models.User, order *models.Ordering, paginate *
 	}
 
 	return albums, nil
-}
-
-// getSingleRootAlbumID returns the ID of the only album without a parent
-// album, or -1 if there are none or several.
-func getSingleRootAlbumID(albums []models.Album) int {
-	var singleRootAlbumID int = -1
-	for _, album := range albums {
-		if album.ParentAlbumID == nil {
-			if singleRootAlbumID == -1 {
-				singleRootAlbumID = album.ID
-			} else {
-				singleRootAlbumID = -1
-				break
-			}
-		}
-	}
-	return singleRootAlbumID
 }
 
 func favoritesQuery(showEmpty *bool, db *gorm.DB, onlyWithFavorites *bool, user *models.User, query *gorm.DB) *gorm.DB {

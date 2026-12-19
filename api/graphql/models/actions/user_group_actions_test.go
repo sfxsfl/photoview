@@ -106,8 +106,7 @@ func TestUserGroups(t *testing.T) {
 		onlyRoot := true
 		roots, err := actions.MyAlbums(db, son, nil, nil, &onlyRoot, nil, nil)
 		require.NoError(t, err)
-		// With a single top-level album, Photoview lists its sub-albums instead
-		assert.Equal(t, []string{"holiday"}, albumTitles(roots))
+		assert.Equal(t, []string{"family"}, albumTitles(roots), "a single top-level album is listed itself")
 
 		album, err := actions.Album(db, son, holiday.ID)
 		require.NoError(t, err)
