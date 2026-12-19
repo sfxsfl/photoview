@@ -475,5 +475,18 @@
     "description": "Medien im Papierkorb werden in der Galerie ausgeblendet, die Dateien bleiben aber auf der Festplatte erhalten. Öffne ein Foto und nutze die Wiederherstellen-Schaltfläche, um es zurückzuholen.",
     "empty": "Der Papierkorb ist leer",
     "title": "Papierkorb"
+  },
+  "upload_dock": {
+    "choose": "Fotos zum Hochladen auswählen",
+    "hint": "oder klicken zum Auswählen · Fotos, Videos und Ordner",
+    "title": "Fotos hierher ziehen",
+    "tooltip": "Fotos, Videos oder Ordner irgendwo auf die Seite ziehen, oder klicken, um Dateien auszuwählen"
+  },
+  "upload_page": {
+    "drop_here": "Zum Hochladen hier loslassen",
+    "no_folders": "Du hast noch keinen eigenen Ordner zum Hochladen. Ein Admin kann unter Einstellungen → Benutzer einen Ordner für dein Konto hinzufügen.",
+    "open_folder": "Ordner öffnen →",
+    "target": "In Ordner hochladen",
+    "title": "Hochladen"
   }
 }

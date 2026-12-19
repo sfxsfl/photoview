@@ -16,6 +16,7 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
 	"github.com/photoview/photoview/api/graphql/models"
+	"github.com/photoview/photoview/api/graphql/models/actions"
 	gqlparser "github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -249,6 +250,7 @@ type ComplexityRoot struct {
 		SharedWithMe               func(childComplexity int) int
 		SharedWithMeMedia          func(childComplexity int, sharedByID *int, orderBy *models.SharedMediaOrder, orderDirection *models.OrderDirection) int
 		SiteInfo                   func(childComplexity int) int
+		UploadFolders              func(childComplexity int) int
 		User                       func(childComplexity int, order *models.Ordering, paginate *models.Pagination) int
 		UserGroups                 func(childComplexity int) int
 	}
@@ -311,6 +313,11 @@ type ComplexityRoot struct {
 		Date       func(childComplexity int) int
 		Media      func(childComplexity int) int
 		MediaTotal func(childComplexity int) int
+	}
+
+	UploadFolder struct {
+		Album func(childComplexity int) int
+		Label func(childComplexity int) int
 	}
 
 	User struct {
@@ -457,6 +464,7 @@ type QueryResolver interface {
 	SharedByMeMedia(ctx context.Context, groupID *int, userID *int, orderBy *models.SharedMediaOrder, orderDirection *models.OrderDirection) ([]*models.SharedMediaItem, error)
 	SiteInfo(ctx context.Context) (*models.SiteInfo, error)
 	MyTimeline(ctx context.Context, paginate *models.Pagination, onlyFavorites *bool, fromDate *time.Time) ([]*models.Media, error)
+	UploadFolders(ctx context.Context) ([]*actions.UploadFolder, error)
 	User(ctx context.Context, order *models.Ordering, paginate *models.Pagination) ([]*models.User, error)
 	MyUser(ctx context.Context) (*models.User, error)
 	MyUserPreferences(ctx context.Context) (*models.UserPreferences, error)
@@ -1725,6 +1733,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.SiteInfo(childComplexity), true
+	case "Query.uploadFolders":
+		if e.ComplexityRoot.Query.UploadFolders == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.UploadFolders(childComplexity), true
 	case "Query.user":
 		if e.ComplexityRoot.Query.User == nil {
 			break
@@ -1949,6 +1963,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.TimelineGroup.MediaTotal(childComplexity), true
+
+	case "UploadFolder.album":
+		if e.ComplexityRoot.UploadFolder.Album == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UploadFolder.Album(childComplexity), true
+	case "UploadFolder.label":
+		if e.ComplexityRoot.UploadFolder.Label == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UploadFolder.Label(childComplexity), true
 
 	case "User.admin":
 		if e.ComplexityRoot.User.Admin == nil {
@@ -2586,6 +2613,16 @@ func (ec *executionContext) childFields_SiteInfo(ctx context.Context, field grap
 		return ec.fieldContext_SiteInfo_guestUser(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type SiteInfo", field.Name)
+}
+
+func (ec *executionContext) childFields_UploadFolder(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "album":
+		return ec.fieldContext_UploadFolder_album(ctx, field)
+	case "label":
+		return ec.fieldContext_UploadFolder_label(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type UploadFolder", field.Name)
 }
 
 func (ec *executionContext) childFields_User(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -9775,6 +9812,51 @@ func (ec *executionContext) fieldContext_Query_myTimeline(ctx context.Context, f
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_uploadFolders(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_uploadFolders(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().UploadFolders(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal []*actions.UploadFolder
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []*actions.UploadFolder) graphql.Marshaler {
+			return ec.marshalNUploadFolder2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐUploadFolderᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_uploadFolders(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_UploadFolder(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_user(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -10974,6 +11056,61 @@ func (ec *executionContext) _TimelineGroup_date(ctx context.Context, field graph
 }
 func (ec *executionContext) fieldContext_TimelineGroup_date(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("TimelineGroup", field, false, false, "Time")
+}
+
+func (ec *executionContext) _UploadFolder_album(ctx context.Context, field graphql.CollectedField, obj *actions.UploadFolder) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UploadFolder_album(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Album, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.Album) graphql.Marshaler {
+			return ec.marshalNAlbum2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐAlbum(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UploadFolder_album(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "UploadFolder",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Album(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _UploadFolder_label(ctx context.Context, field graphql.CollectedField, obj *actions.UploadFolder) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UploadFolder_label(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Label, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UploadFolder_label(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UploadFolder", field, false, false, "String")
 }
 
 func (ec *executionContext) _User_id(ctx context.Context, field graphql.CollectedField, obj *models.User) (ret graphql.Marshaler) {
@@ -14164,6 +14301,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_myTimeline(ctx, field)
 				})
+		case "uploadFolders":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_uploadFolders(ctx, field)
+				})
 		case "user":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, true,
@@ -14608,6 +14751,44 @@ func (ec *executionContext) _TimelineGroup(ctx context.Context, sel ast.Selectio
 			}
 		case "date":
 			out.Values[i] = ec._TimelineGroup_date(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var uploadFolderImplementors = []string{"UploadFolder"}
+
+func (ec *executionContext) _UploadFolder(ctx context.Context, sel ast.SelectionSet, obj *actions.UploadFolder) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, uploadFolderImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("UploadFolder")
+		case "album":
+			out.Values[i] = ec._UploadFolder_album(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "label":
+			out.Values[i] = ec._UploadFolder_label(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -15706,6 +15887,30 @@ func (ec *executionContext) marshalNTime2timeᚐTime(ctx context.Context, sel as
 		graphql.AddInvalidNullFromMarshaler(ctx, "Time!")
 	}
 	return res
+}
+
+func (ec *executionContext) marshalNUploadFolder2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐUploadFolderᚄ(ctx context.Context, sel ast.SelectionSet, v []*actions.UploadFolder) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNUploadFolder2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐUploadFolder(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNUploadFolder2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐUploadFolder(ctx context.Context, sel ast.SelectionSet, v *actions.UploadFolder) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "UploadFolder!")
+		return graphql.Null
+	}
+	return ec._UploadFolder(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNUser2githubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐUser(ctx context.Context, sel ast.SelectionSet, v models.User) graphql.Marshaler {

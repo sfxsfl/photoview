@@ -475,5 +475,18 @@
     "description": "",
     "empty": "",
     "title": ""
+  },
+  "upload_dock": {
+    "choose": "",
+    "hint": "",
+    "title": "",
+    "tooltip": ""
+  },
+  "upload_page": {
+    "drop_here": "",
+    "no_folders": "",
+    "open_folder": "",
+    "target": "",
+    "title": ""
   }
 }

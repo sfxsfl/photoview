@@ -2,3 +2,15 @@ extend type Album {
   "Whether the current user may upload files into this album's folder: admins anywhere, others in their own folders"
   canUpload: Boolean!
 }
+
+"A folder the user may upload into"
+type UploadFolder {
+  album: Album!
+  "Readable path of the folder, starting with its top-level folder, e.g. 'Bilder - Julian/Urlaub'"
+  label: String!
+}
+
+extend type Query {
+  "Folders the current user may upload into: their own folders, every folder for admins"
+  uploadFolders: [UploadFolder!]! @isAuthorized
+}

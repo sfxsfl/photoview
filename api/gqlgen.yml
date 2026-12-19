@@ -19,6 +19,8 @@ resolver:
 autobind: []
 
 models:
+  UploadFolder:
+    model: github.com/photoview/photoview/api/graphql/models/actions.UploadFolder
   ID:
     model: github.com/99designs/gqlgen/graphql.IntID
   User:

@@ -475,5 +475,18 @@
     "description": "Media in the trash is hidden from the gallery, but the files are kept on disk. Open a photo and use the restore button to bring it back.",
     "empty": "The trash is empty",
     "title": "Trash"
+  },
+  "upload_dock": {
+    "choose": "Choose photos to upload",
+    "hint": "or click to choose · photos, videos and folders",
+    "title": "Drop photos here",
+    "tooltip": "Drop photos, videos or folders anywhere on the page, or click to choose files"
+  },
+  "upload_page": {
+    "drop_here": "Drop here to upload",
+    "no_folders": "You do not have a folder of your own to upload into yet. An admin can add one for your account under Settings → Users.",
+    "open_folder": "Open the folder →",
+    "target": "Upload into folder",
+    "title": "Upload"
   }
 }

@@ -3,6 +3,7 @@ import { gql, useQuery } from '@apollo/client'
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { headerUser } from './__generated__/headerUser'
+import UploadDropZone from '../upload/UploadDropZone'
 
 export const HEADER_USER_QUERY = gql`
   query headerUser {
@@ -10,17 +11,51 @@ export const HEADER_USER_QUERY = gql`
       id
       username
     }
+    uploadFolders {
+      album {
+        id
+      }
+    }
   }
 `
 
-/** The signed-in user's name and a shortcut to the settings, shown in the header. */
+/** Upload button (for users with a folder of their own), the signed-in user's name and a shortcut to the settings, shown in the header. */
 const HeaderUser = () => {
   const { t } = useTranslation()
   const { data } = useQuery<headerUser>(HEADER_USER_QUERY)
   const username = data?.myUser.username
+  const canUpload = (data?.uploadFolders.length ?? 0) > 0
 
   return (
     <div className="flex items-center flex-shrink-0 ml-3 lg:ml-4 gap-2">
+      {canUpload && <UploadDropZone />}
+      {canUpload && (
+        <NavLink
+          to="/upload"
+          title={t('upload_page.title', 'Upload')}
+          className={({ isActive }) =>
+            `flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-md text-sm font-semibold text-white bg-gradient-to-bl from-[#FF8246] to-[#D6264D] hover:opacity-90 outline-none focus:ring-2 focus:ring-red-200 ${
+              isActive ? 'ring-2 ring-red-200' : ''
+            }`
+          }
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
+          </svg>
+          <span className="hidden sm:inline">
+            {t('upload_page.title', 'Upload')}
+          </span>
+        </NavLink>
+      )}
       {username && (
         <span
           className="hidden sm:block text-sm font-semibold text-gray-700 dark:text-gray-200 max-w-[10rem] truncate"

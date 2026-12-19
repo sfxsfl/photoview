@@ -5,6 +5,7 @@ import Header from '../header/Header'
 import { Authorized } from '../routes/AuthorizedRoute'
 import { Sidebar, SidebarContext } from '../sidebar/Sidebar'
 import MainMenu from './MainMenu'
+import UploadDock from '../upload/UploadDock'
 
 export const ADMIN_QUERY = gql`
   query adminQuery {
@@ -31,7 +32,10 @@ const Layout = ({ children, title, ...otherProps }: LayoutProps) => {
         <Header />
         <div className="">
           <Authorized>
-            <MainMenu />
+            <>
+              <MainMenu />
+              <UploadDock />
+            </>
           </Authorized>
           <div
             className={`mx-3 my-3 lg:mt-5 lg:mr-8 lg:ml-[292px] ${

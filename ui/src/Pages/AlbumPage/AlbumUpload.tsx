@@ -5,6 +5,13 @@ import urlJoin from 'url-join'
 import { API_ENDPOINT } from '../../apolloClient'
 import { Button, TextField } from '../../primitives/form/Input'
 import {
+  QueuedFile,
+  filesFromInput,
+  registerDropHandler,
+  setPendingDrop,
+  takePendingDrop,
+} from '../../components/upload/uploadDrop'
+import {
   albumCanUpload,
   albumCanUploadVariables,
 } from './__generated__/albumCanUpload'
@@ -22,9 +29,6 @@ export type UploadResult = {
   uploaded: string[]
   skipped: { name: string; reason: string }[]
 }
-
-/** A file to upload and the folder it goes into, relative to the album ("" for the album itself) */
-export type QueuedFile = { file: File; dir: string }
 
 /** Sends files to the upload route, reporting the bytes sent so far */
 export const uploadFiles = (
@@ -67,59 +71,6 @@ export const isMediaFile = (name: string) =>
   !name.startsWith('.') &&
   MEDIA_EXTENSIONS.has(name.split('.').pop()?.toLowerCase() ?? '')
 
-const parentDir = (relativePath: string) =>
-  relativePath.split('/').slice(0, -1).join('/')
-
-/** Files from a file input; a folder input keeps each file's path within the chosen folder */
-export const filesFromInput = (files: FileList | File[]): QueuedFile[] =>
-  Array.from(files).map(file => ({
-    file,
-    dir: parentDir(file.webkitRelativePath || ''),
-  }))
-
-type Entry = {
-  isFile: boolean
-  isDirectory: boolean
-  name: string
-  fullPath: string
-  file?(success: (file: File) => void, error: (err: unknown) => void): void
-  createReader?(): {
-    readEntries(
-      success: (entries: Entry[]) => void,
-      error: (err: unknown) => void
-    ): void
-  }
-}
-
-/** Files dropped onto the upload area, walking into dropped folders */
-const filesFromDrop = async (items: DataTransferItemList) => {
-  const entries = Array.from(items)
-    .map(item => item.webkitGetAsEntry?.() as Entry | null | undefined)
-    .filter((entry): entry is Entry => !!entry)
-
-  const result: QueuedFile[] = []
-  const walk = async (entry: Entry): Promise<void> => {
-    if (entry.isFile && entry.file) {
-      const file = await new Promise<File>((resolve, reject) =>
-        entry.file?.(resolve, reject)
-      )
-      result.push({ file, dir: parentDir(entry.fullPath.replace(/^\//, '')) })
-    } else if (entry.isDirectory && entry.createReader) {
-      const reader = entry.createReader()
-      // readEntries returns the folder's content in batches until it returns none
-      for (;;) {
-        const batch = await new Promise<Entry[]>((resolve, reject) =>
-          reader.readEntries(resolve, reject)
-        )
-        if (batch.length === 0) break
-        for (const child of batch) await walk(child)
-      }
-    }
-  }
-  for (const entry of entries) await walk(entry)
-  return result
-}
-
 const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
 
 /** Phones can pick many photos, but browsers there cannot pick folders */
@@ -140,40 +91,50 @@ type Progress = {
   totalBytes: number
 }
 
-type AlbumUploadProps = {
+type UploadPanelProps = {
   albumId: string
   /** Called once files are saved; the scanner adds them shortly after */
   onUploaded(): void
+  /** Shows a close button */
+  onClose?(): void
 }
 
-/** Lets the folder's owner (and admins) add photos, videos and whole folders to the album */
-const AlbumUpload = ({ albumId, onUploaded }: AlbumUploadProps) => {
+/** Choose photos, videos or whole folders (or drop them anywhere on the page) and upload them into the album's folder */
+export const UploadPanel = ({
+  albumId,
+  onUploaded,
+  onClose,
+}: UploadPanelProps) => {
   const { t } = useTranslation()
-  const { data } = useQuery<albumCanUpload, albumCanUploadVariables>(
-    ALBUM_CAN_UPLOAD_QUERY,
-    { variables: { id: albumId } }
-  )
-
-  const [open, setOpen] = useState(false)
   const [queue, setQueue] = useState<QueuedFile[]>([])
   const [ignored, setIgnored] = useState(0)
   const [folder, setFolder] = useState('')
   const [progress, setProgress] = useState<Progress | null>(null)
   const [result, setResult] = useState<UploadResult | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [dragging, setDragging] = useState(false)
   const cancelled = useRef(false)
   const photoInput = useRef<HTMLInputElement>(null)
   const folderInput = useRef<HTMLInputElement>(null)
 
+  const uploading = progress !== null
+
   useEffect(() => {
     // React does not know the attribute, so it is set on the element itself
     folderInput.current?.setAttribute('webkitdirectory', '')
-  }, [open])
+  }, [])
 
-  if (!data?.album.canUpload) return null
-
-  const uploading = progress !== null
+  // Files dropped anywhere on the page, or before this panel opened, come here
+  const receive = (files: Promise<QueuedFile[]>) => {
+    if (uploading) return
+    files.then(choose).catch((err: Error) => setError(err.message))
+  }
+  const receiveRef = useRef(receive)
+  receiveRef.current = receive
+  useEffect(() => {
+    const pending = takePendingDrop()
+    if (pending) receiveRef.current(pending)
+    return registerDropHandler(files => receiveRef.current(files))
+  }, [])
 
   const choose = (files: QueuedFile[]) => {
     const media = files.filter(({ file }) => isMediaFile(file.name))
@@ -241,41 +202,14 @@ const AlbumUpload = ({ albumId, onUploaded }: AlbumUploadProps) => {
     if (combined.uploaded.length > 0) onUploaded()
   }
 
-  if (!open) {
-    return (
-      <div className="mb-4">
-        <Button onClick={() => setOpen(true)}>
-          {t('album_upload.open', 'Upload photos')}
-        </Button>
-      </div>
-    )
-  }
-
   const queuedBytes = queue.reduce((sum, { file }) => sum + file.size, 0)
   const folders = new Set(queue.map(({ dir }) => dir).filter(Boolean)).size
   const bigButton = 'w-full sm:w-auto py-3 sm:py-1'
 
   return (
     <section
-      className={`mb-6 p-4 max-w-2xl rounded-lg border-2 border-dashed ${
-        dragging
-          ? 'border-blue-400 bg-blue-50 dark:bg-dark-bg2'
-          : 'border-gray-200 dark:border-dark-border'
-      }`}
+      className="mb-6 p-4 max-w-2xl rounded-lg border-2 border-dashed border-gray-200 dark:border-dark-border"
       aria-label={t('album_upload.title', 'Upload photos')}
-      onDragOver={event => {
-        event.preventDefault()
-        if (!uploading) setDragging(true)
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={event => {
-        event.preventDefault()
-        setDragging(false)
-        if (uploading) return
-        filesFromDrop(event.dataTransfer.items)
-          .then(choose)
-          .catch((err: Error) => setError(err.message))
-      }}
     >
       <h2 className="font-semibold mb-1">
         {t('album_upload.title', 'Upload photos')}
@@ -383,9 +317,11 @@ const AlbumUpload = ({ albumId, onUploaded }: AlbumUploadProps) => {
             {t('general.action.cancel', 'Cancel')}
           </Button>
         ) : (
-          <Button className={bigButton} onClick={() => setOpen(false)}>
-            {t('general.action.close', 'Close')}
-          </Button>
+          onClose && (
+            <Button className={bigButton} onClick={onClose}>
+              {t('general.action.close', 'Close')}
+            </Button>
+          )
         )}
       </div>
 
@@ -439,6 +375,51 @@ const AlbumUpload = ({ albumId, onUploaded }: AlbumUploadProps) => {
         </div>
       )}
     </section>
+  )
+}
+
+type AlbumUploadProps = {
+  albumId: string
+  onUploaded(): void
+}
+
+/** On an album page: a button for the folder's owner (and admins) that opens the upload panel; dropping files onto the page opens it too */
+const AlbumUpload = ({ albumId, onUploaded }: AlbumUploadProps) => {
+  const { t } = useTranslation()
+  const { data } = useQuery<albumCanUpload, albumCanUploadVariables>(
+    ALBUM_CAN_UPLOAD_QUERY,
+    { variables: { id: albumId } }
+  )
+  const [open, setOpen] = useState(false)
+  const canUpload = !!data?.album.canUpload
+
+  // Files dropped on the page open the panel, which then takes them
+  useEffect(() => {
+    if (!canUpload || open) return
+    return registerDropHandler(files => {
+      setPendingDrop(files)
+      setOpen(true)
+    })
+  }, [canUpload, open])
+
+  if (!canUpload) return null
+
+  if (!open) {
+    return (
+      <div className="mb-4">
+        <Button onClick={() => setOpen(true)}>
+          {t('album_upload.open', 'Upload photos')}
+        </Button>
+      </div>
+    )
+  }
+
+  return (
+    <UploadPanel
+      albumId={albumId}
+      onUploaded={onUploaded}
+      onClose={() => setOpen(false)}
+    />
   )
 }
 

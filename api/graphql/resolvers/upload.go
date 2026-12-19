@@ -17,3 +17,12 @@ import (
 func (r *albumResolver) CanUpload(ctx context.Context, obj *models.Album) (bool, error) {
 	return actions.CanUploadToAlbum(r.DB(ctx), auth.UserFromContext(ctx), obj)
 }
+
+// UploadFolders is the resolver for the uploadFolders field.
+func (r *queryResolver) UploadFolders(ctx context.Context) ([]*actions.UploadFolder, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, auth.ErrUnauthorized
+	}
+	return actions.UploadFolders(r.DB(ctx), user)
+}
