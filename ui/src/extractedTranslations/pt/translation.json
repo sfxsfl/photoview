@@ -19,6 +19,8 @@
     "action": {
       "add": "Adicionar",
       "cancel": "Cancelar",
+      "close": "",
+      "delete": "",
       "remove": "Remover",
       "save": "Guardar"
     },
@@ -136,6 +138,22 @@
     "concurrent_workers": {
       "description": "Quantidade máxima de processos de procura que podem ser executados de uma vez só",
       "title": "Processos simultâneos para procura"
+    },
+    "groups": {
+      "add_folder": "",
+      "add_member": "",
+      "column_names": {
+        "folders": "",
+        "members": "",
+        "name": ""
+      },
+      "confirm_delete": "",
+      "description": "",
+      "name": "",
+      "new_group": "",
+      "remove_member": "",
+      "rename": "",
+      "title": ""
     },
     "logout": "Sair",
     "periodic_scanner": {

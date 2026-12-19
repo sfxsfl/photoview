@@ -9,12 +9,7 @@ import (
 )
 
 func MyMedia(db *gorm.DB, user *models.User, order *models.Ordering, paginate *models.Pagination) ([]*models.Media, error) {
-	if err := user.FillAlbums(db); err != nil {
-		return nil, err
-	}
-
-	query := db.Where("media.album_id IN (SELECT user_albums.album_id FROM user_albums WHERE user_albums.user_id = ?)",
-		user.ID)
+	query := db.Where("media.album_id IN (?)", models.ViewableAlbumIDs(db, user.ID))
 	query = models.WhereNotTrashed(query)
 	query = models.FormatSQL(query, order, paginate)
 

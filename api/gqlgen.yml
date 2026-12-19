@@ -26,6 +26,13 @@ models:
     fields:
       albums:
         resolver: true
+  UserGroup:
+    model: github.com/photoview/photoview/api/graphql/models.UserGroup
+    fields:
+      members:
+        resolver: true
+      rootAlbums:
+        resolver: true
   UserPreferences:
     model: github.com/photoview/photoview/api/graphql/models.UserPreferences
   Media:

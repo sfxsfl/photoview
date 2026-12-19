@@ -19,6 +19,8 @@
     "action": {
       "add": "Ajouter",
       "cancel": "Annuler",
+      "close": "",
+      "delete": "Effacer",
       "remove": "Supprimer",
       "save": "Sauvegarder"
     },
@@ -136,6 +138,22 @@
     "concurrent_workers": {
       "description": "Nombre maximal de tâches d'analyse simultanées.",
       "title": "Tâches d'analyse simultanées"
+    },
+    "groups": {
+      "add_folder": "",
+      "add_member": "",
+      "column_names": {
+        "folders": "",
+        "members": "",
+        "name": ""
+      },
+      "confirm_delete": "",
+      "description": "",
+      "name": "",
+      "new_group": "",
+      "remove_member": "",
+      "rename": "",
+      "title": ""
     },
     "logout": "Se déconnecter",
     "periodic_scanner": {

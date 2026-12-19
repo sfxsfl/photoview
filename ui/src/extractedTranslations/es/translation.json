@@ -19,6 +19,8 @@
     "action": {
       "add": "Añadir",
       "cancel": "Cancelar",
+      "close": "",
+      "delete": "Eliminar",
       "remove": "Borrar",
       "save": "Guardar"
     },
@@ -136,6 +138,22 @@
     "concurrent_workers": {
       "description": "La cantidad máxima de tareas de escaneo que pueden ejecutarse al mismo tiempo",
       "title": "Tareas de escaneo concurrentes"
+    },
+    "groups": {
+      "add_folder": "",
+      "add_member": "",
+      "column_names": {
+        "folders": "",
+        "members": "",
+        "name": ""
+      },
+      "confirm_delete": "",
+      "description": "",
+      "name": "",
+      "new_group": "",
+      "remove_member": "",
+      "rename": "",
+      "title": ""
     },
     "logout": "Cerrar sesión",
     "periodic_scanner": {

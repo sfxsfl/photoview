@@ -7,7 +7,6 @@
   },
   "general": {
     "action": {
-      "delete": "Eliminar",
       "more": null
     },
     "loading": {

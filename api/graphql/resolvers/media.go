@@ -208,8 +208,7 @@ func (r *queryResolver) Media(ctx context.Context, id int, tokenCredentials *mod
 	query := db.
 		Joins("Album").
 		Where("media.id = ?", id).
-		Where("EXISTS (SELECT * FROM user_albums WHERE user_albums.album_id = media.album_id AND user_albums.user_id = ?)",
-			user.ID).
+		Where("media.album_id IN (?)", models.ViewableAlbumIDs(db, user.ID)).
 		Where("media.id IN (?)", db.Model(&models.MediaURL{}).Select("media_id").Where("media_urls.media_id = media.id"))
 
 	// Only admins can open media in the trash, to view and restore it
@@ -240,9 +239,8 @@ func (r *queryResolver) MediaList(ctx context.Context, ids []int) ([]*models.Med
 
 	var media []*models.Media
 	query := db.Model(&media).
-		Joins("LEFT JOIN user_albums ON user_albums.album_id = media.album_id").
 		Where("media.id IN ?", ids).
-		Where("user_albums.user_id = ?", user.ID)
+		Where("media.album_id IN (?)", models.ViewableAlbumIDs(db, user.ID))
 
 	if !user.Admin {
 		query = models.WhereNotTrashed(query)

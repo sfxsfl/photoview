@@ -6,6 +6,7 @@ import Layout from '../../components/layout/Layout'
 import ScannerSection from './ScannerSection'
 import UserPreferences from './UserPreferences'
 import UsersTable from './Users/UsersTable'
+import GroupsTable from './Groups/GroupsTable'
 import VersionInfo from './VersionInfo'
 import classNames from 'classnames'
 
@@ -46,6 +47,7 @@ const SettingsPage = () => {
         <>
           <ScannerSection />
           <UsersTable />
+          <GroupsTable />
         </>
       )}
       <VersionInfo />

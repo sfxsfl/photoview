@@ -19,6 +19,8 @@
     "action": {
       "add": "Lägg till",
       "cancel": "Avbryt",
+      "close": "",
+      "delete": "Radera",
       "remove": "Ta bort",
       "save": "Spara"
     },
@@ -136,6 +138,22 @@
     "concurrent_workers": {
       "description": "Max antal skannerjobb som får köras sammtidigt",
       "title": "Samtidiga skannerarbetare"
+    },
+    "groups": {
+      "add_folder": "",
+      "add_member": "",
+      "column_names": {
+        "folders": "",
+        "members": "",
+        "name": ""
+      },
+      "confirm_delete": "",
+      "description": "",
+      "name": "",
+      "new_group": "",
+      "remove_member": "",
+      "rename": "",
+      "title": ""
     },
     "logout": "Logga ut",
     "periodic_scanner": {

@@ -19,6 +19,8 @@
     "action": {
       "add": "追加",
       "cancel": "キャンセル",
+      "close": "",
+      "delete": "",
       "remove": "削除",
       "save": "保存"
     },
@@ -136,6 +138,22 @@
     "concurrent_workers": {
       "description": "同時に実行できる自動スキャンの最大数",
       "title": "スキャン同時実行数"
+    },
+    "groups": {
+      "add_folder": "",
+      "add_member": "",
+      "column_names": {
+        "folders": "",
+        "members": "",
+        "name": ""
+      },
+      "confirm_delete": "",
+      "description": "",
+      "name": "",
+      "new_group": "",
+      "remove_member": "",
+      "rename": "",
+      "title": ""
     },
     "logout": "ログアウト",
     "periodic_scanner": {

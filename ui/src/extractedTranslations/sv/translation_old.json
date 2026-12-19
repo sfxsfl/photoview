@@ -7,7 +7,6 @@
   },
   "general": {
     "action": {
-      "delete": "Radera",
       "more": null
     },
     "loading": {

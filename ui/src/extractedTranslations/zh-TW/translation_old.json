@@ -4,7 +4,6 @@
   },
   "general": {
     "action": {
-      "delete": "刪除",
       "more": "更多"
     },
     "loading": {

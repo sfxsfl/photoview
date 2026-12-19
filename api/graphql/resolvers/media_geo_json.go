@@ -11,6 +11,7 @@ import (
 	"path"
 
 	"github.com/photoview/photoview/api/graphql/auth"
+	"github.com/photoview/photoview/api/graphql/models"
 	"github.com/photoview/photoview/api/utils"
 )
 
@@ -23,19 +24,19 @@ func (r *queryResolver) MyMediaGeoJSON(ctx context.Context) (any, error) {
 
 	var media []*geoMedia
 
-	err := r.DB(ctx).Table("media").
+	db := r.DB(ctx)
+	err := db.Table("media").
 		Select("media.id AS media_id, media.title AS media_title, "+
 			"media_urls.media_name AS thumbnail_name, media_urls.width AS thumbnail_width, "+
 			"media_urls.height AS thumbnail_height, media_exif.gps_latitude AS latitude, "+
 			"media_exif.gps_longitude AS longitude").
 		Joins("INNER JOIN media_exif ON media.exif_id = media_exif.id").
 		Joins("INNER JOIN media_urls ON media.id = media_urls.media_id").
-		Joins("INNER JOIN user_albums ON media.album_id = user_albums.album_id").
 		Where("media_exif.gps_latitude IS NOT NULL").
 		Where("media_exif.gps_longitude IS NOT NULL").
 		Where("media_urls.purpose = 'thumbnail'").
 		Where("media.trashed = ?", false).
-		Where("user_albums.user_id = ?", user.ID).
+		Where("media.album_id IN (?)", models.ViewableAlbumIDs(db, user.ID)).
 		Scan(&media).Error
 
 	if err != nil {

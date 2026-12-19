@@ -164,4 +164,32 @@ func TestPhotoRoutes(t *testing.T) {
 			assert.Equal(t, "cached-binary", rec.Body.String())
 		})
 	})
+
+	// Group members can see the photos of the group's albums
+	t.Run("group member", func(t *testing.T) {
+		cachedPath, err := mediaURL.CachedPath()
+		assert.NoError(t, err)
+		assert.NoError(t, os.MkdirAll(path.Dir(cachedPath), 0755))
+		assert.NoError(t, os.WriteFile(cachedPath, []byte("cached-binary"), 0644))
+
+		member, err := models.RegisterUser(db, "groupmember", nil, false)
+		assert.NoError(t, err)
+
+		request := func() int {
+			req := httptest.NewRequest("GET", "/test_image.jpg", nil)
+			req = req.WithContext(auth.AddUserToContext(req.Context(), member))
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			return rec.Code
+		}
+
+		assert.Equal(t, http.StatusForbidden, request(), "not in a group yet")
+
+		group := models.UserGroup{Name: "family"}
+		assert.NoError(t, db.Create(&group).Error)
+		assert.NoError(t, db.Model(&group).Association("Members").Append(member))
+		assert.NoError(t, models.AddAlbumTreeToGroup(db, group.ID, &album))
+
+		assert.Equal(t, http.StatusOK, request())
+	})
 }

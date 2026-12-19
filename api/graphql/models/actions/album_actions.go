@@ -9,16 +9,18 @@ import (
 func MyAlbums(db *gorm.DB, user *models.User, order *models.Ordering, paginate *models.Pagination,
 	onlyRoot *bool, showEmpty *bool, onlyWithFavorites *bool) ([]*models.Album, error) {
 
-	if err := user.FillAlbums(db); err != nil {
+	// Albums the user owns and albums shared with their groups
+	viewableAlbums, err := user.ViewableAlbums(db)
+	if err != nil {
 		return nil, err
 	}
 
-	if len(user.Albums) == 0 {
+	if len(viewableAlbums) == 0 {
 		return nil, nil
 	}
 
-	userAlbumIDs := make([]int, len(user.Albums))
-	for i, album := range user.Albums {
+	userAlbumIDs := make([]int, len(viewableAlbums))
+	for i, album := range viewableAlbums {
 		userAlbumIDs[i] = album.ID
 	}
 
@@ -26,9 +28,9 @@ func MyAlbums(db *gorm.DB, user *models.User, order *models.Ordering, paginate *
 
 	if onlyRoot != nil && *onlyRoot {
 
-		singleRootAlbumID := getSingleRootAlbumID(user)
+		singleRootAlbumID := getSingleRootAlbumID(viewableAlbums)
 
-		if singleRootAlbumID != -1 && len(user.Albums) > 1 {
+		if singleRootAlbumID != -1 && len(viewableAlbums) > 1 {
 			query = query.Where("parent_album_id = ?", singleRootAlbumID)
 		} else {
 			query = query.Where("parent_album_id IS NULL OR parent_album_id NOT IN (?)", userAlbumIDs)
@@ -47,9 +49,11 @@ func MyAlbums(db *gorm.DB, user *models.User, order *models.Ordering, paginate *
 	return albums, nil
 }
 
-func getSingleRootAlbumID(user *models.User) int {
+// getSingleRootAlbumID returns the ID of the only album without a parent
+// album, or -1 if there are none or several.
+func getSingleRootAlbumID(albums []models.Album) int {
 	var singleRootAlbumID int = -1
-	for _, album := range user.Albums {
+	for _, album := range albums {
 		if album.ParentAlbumID == nil {
 			if singleRootAlbumID == -1 {
 				singleRootAlbumID = album.ID
@@ -89,12 +93,12 @@ func Album(db *gorm.DB, user *models.User, id int) (*models.Album, error) {
 		return nil, err
 	}
 
-	ownsAlbum, err := user.OwnsAlbum(db, &album)
+	canView, err := user.CanViewAlbum(db, &album)
 	if err != nil {
 		return nil, err
 	}
 
-	if !ownsAlbum {
+	if !canView {
 		return nil, errors.New("forbidden")
 	}
 
@@ -134,20 +138,20 @@ func AlbumPath(db *gorm.DB, user *models.User, album *models.Album) ([]*models.A
 	}
 
 	// albumPath runs closest-ancestor-first, root-last. Walk outward from
-	// the album and stop at the first ancestor the user doesn't own:
+	// the album and stop at the first ancestor the user can't view:
 	// everything from there to the root is dropped, while the closer
-	// ancestors they do own are kept. Truncating from the root end instead
+	// ancestors they can view are kept. Truncating from the root end instead
 	// would throw away the whole breadcrumb as soon as the top of the tree
 	// happens to be someone else's.
 	visibleUpTo := len(albumPath)
 
 	for i, ancestor := range albumPath {
-		owns, err := user.OwnsAlbum(db, ancestor)
+		canView, err := user.CanViewAlbum(db, ancestor)
 		if err != nil {
 			return nil, err
 		}
 
-		if !owns {
+		if !canView {
 			visibleUpTo = i
 
 			break

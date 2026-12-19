@@ -4,7 +4,6 @@
   },
   "general": {
     "action": {
-      "delete": "Effacer",
       "more": "Plus"
     },
     "loading": {

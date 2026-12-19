@@ -19,6 +19,8 @@
     "action": {
       "add": "Dodaj",
       "cancel": "Anuluj",
+      "close": "",
+      "delete": "Usuń",
       "remove": "Usuń",
       "save": "Zapisz"
     },
@@ -136,6 +138,22 @@
     "concurrent_workers": {
       "description": "Maksymalna liczba zadań skanera, które mogą być uruchomione jednocześnie",
       "title": "Liczba zadań skanera"
+    },
+    "groups": {
+      "add_folder": "",
+      "add_member": "",
+      "column_names": {
+        "folders": "",
+        "members": "",
+        "name": ""
+      },
+      "confirm_delete": "",
+      "description": "",
+      "name": "",
+      "new_group": "",
+      "remove_member": "",
+      "rename": "",
+      "title": ""
     },
     "logout": "Wyloguj",
     "periodic_scanner": {

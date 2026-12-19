@@ -31,7 +31,7 @@ func authenticateMedia(media *models.Media, db *gorm.DB, r *http.Request) (succe
 			return false, internalServerError, http.StatusInternalServerError, err
 		}
 
-		ownsAlbum, err := user.OwnsAlbum(db, &album)
+		ownsAlbum, err := user.CanViewAlbum(db, &album)
 		if err != nil {
 			// log.Debug(nil, "Failed to check if user owns album %d for media %d: %v", media.AlbumID, media.ID, err)
 			return false, internalServerError, http.StatusInternalServerError, err
@@ -54,7 +54,7 @@ func authenticateAlbum(album *models.Album, db *gorm.DB, r *http.Request) (succe
 	user := auth.UserFromContext(r.Context())
 
 	if user != nil {
-		ownsAlbum, err := user.OwnsAlbum(db, album)
+		ownsAlbum, err := user.CanViewAlbum(db, album)
 		if err != nil {
 			// log.Debug(nil, "Failed to check if user owns album %d: %v", album.ID, err)
 			return false, internalServerError, http.StatusInternalServerError, err

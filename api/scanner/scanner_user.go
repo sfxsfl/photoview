@@ -184,6 +184,11 @@ func FindAlbumsForUser(db *gorm.DB, user *models.User, albumCache *scanner_cache
 				albumCache.InsertAlbumIgnore(albumPath, albumIgnore)
 			}
 
+			// Groups that can see the parent album can see this one too
+			if err := models.InheritParentGroups(tx, album); err != nil {
+				return errors.Wrap(err, "inherit groups of parent album")
+			}
+
 			userAlbums = append(userAlbums, album)
 
 			return nil

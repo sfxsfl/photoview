@@ -4,7 +4,6 @@
   },
   "general": {
     "action": {
-      "delete": "Slet",
       "more": "Mere"
     },
     "loading": {

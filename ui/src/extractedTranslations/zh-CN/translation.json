@@ -19,6 +19,8 @@
     "action": {
       "add": "加入",
       "cancel": "取消",
+      "close": "",
+      "delete": "",
       "remove": "删除",
       "save": "储存"
     },
@@ -136,6 +138,22 @@
     "concurrent_workers": {
       "description": "最多允许同时进行的扫描任务数目",
       "title": "同时扫描任务"
+    },
+    "groups": {
+      "add_folder": "",
+      "add_member": "",
+      "column_names": {
+        "folders": "",
+        "members": "",
+        "name": ""
+      },
+      "confirm_delete": "",
+      "description": "",
+      "name": "",
+      "new_group": "",
+      "remove_member": "",
+      "rename": "",
+      "title": ""
     },
     "logout": "登出",
     "periodic_scanner": {

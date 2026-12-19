@@ -1,0 +1,40 @@
+"""
+A group of users that can view a set of albums together, e.g. a family.
+Members see the group's albums and all their sub-albums, but don't own them.
+"""
+type UserGroup {
+  id: ID!
+  name: String!
+  "Users in the group"
+  members: [User!]!
+  "Top level albums the group can see"
+  rootAlbums: [Album!]!
+}
+
+extend type User {
+  "Groups the user is a member of"
+  groups: [UserGroup!]! @isAdmin
+}
+
+extend type Query {
+  "List of all user groups, must be admin to call"
+  userGroups: [UserGroup!]! @isAdmin
+}
+
+extend type Mutation {
+  createUserGroup(name: String!): UserGroup! @isAdmin
+  renameUserGroup(id: ID!, name: String!): UserGroup! @isAdmin
+  deleteUserGroup(id: ID!): UserGroup! @isAdmin
+
+  userGroupAddMember(groupId: ID!, userId: ID!): UserGroup! @isAdmin
+  userGroupRemoveMember(groupId: ID!, userId: ID!): UserGroup! @isAdmin
+
+  """
+  Let the group see the album at the given path, including its sub-albums.
+  If no album exists at the path yet, it is created with the calling admin as
+  its owner, and appears with its photos after the admin's next scan.
+  """
+  userGroupAddRootPath(groupId: ID!, rootPath: String!): UserGroup! @isAdmin
+  "Take an album and its sub-albums away from the group. No files or albums are deleted."
+  userGroupRemoveRootAlbum(groupId: ID!, albumId: ID!): UserGroup! @isAdmin
+}

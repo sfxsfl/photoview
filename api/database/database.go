@@ -164,6 +164,9 @@ var database_models []interface{} = []interface{}{
 	&models.UserMediaData{},
 	&models.UserAlbums{},
 	&models.UserPreferences{},
+	&models.UserGroup{},
+	&models.UserGroupMember{},
+	&models.UserGroupAlbum{},
 
 	// Face detection
 	&models.FaceGroup{},
@@ -174,6 +177,14 @@ func MigrateDatabase(db *gorm.DB) error {
 
 	if err := db.SetupJoinTable(&models.User{}, "Albums", &models.UserAlbums{}); err != nil {
 		log.Printf("Setup UserAlbums join table failed: %v\n", err)
+	}
+
+	if err := db.SetupJoinTable(&models.UserGroup{}, "Members", &models.UserGroupMember{}); err != nil {
+		log.Printf("Setup UserGroupMember join table failed: %v\n", err)
+	}
+
+	if err := db.SetupJoinTable(&models.UserGroup{}, "Albums", &models.UserGroupAlbum{}); err != nil {
+		log.Printf("Setup UserGroupAlbum join table failed: %v\n", err)
 	}
 
 	if err := db.AutoMigrate(database_models...); err != nil {

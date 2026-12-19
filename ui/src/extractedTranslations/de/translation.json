@@ -19,6 +19,8 @@
     "action": {
       "add": "Hinzufügen",
       "cancel": "Abbrechen",
+      "close": "Schließen",
+      "delete": "Löschen",
       "remove": "Entfernen",
       "save": "Speichern"
     },
@@ -136,6 +138,22 @@
     "concurrent_workers": {
       "description": "Die maximale erlaubte Anzahl an gleichzeitig laufenden Scanner Jobs",
       "title": "Anzahl an Workern"
+    },
+    "groups": {
+      "add_folder": "Ordner hinzufügen",
+      "add_member": "Mitglied hinzufügen",
+      "column_names": {
+        "folders": "Ordner",
+        "members": "Mitglieder",
+        "name": "Gruppe"
+      },
+      "confirm_delete": "Gruppe „{{name}}“ löschen? Die Mitglieder verlieren den Zugriff auf die Ordner der Gruppe. Es werden keine Fotos gelöscht.",
+      "description": "Mitglieder einer Gruppe sehen die Ordner der Gruppe mit allen Unterordnern. Sie können die Fotos ansehen, besitzen sie aber nicht. Ein Ordner, der noch nicht gescannt wurde, wird zu deinen eigenen Ordnern hinzugefügt und erscheint nach deinem nächsten Scan.",
+      "name": "Gruppenname",
+      "new_group": "Neue Gruppe",
+      "remove_member": "Aus der Gruppe entfernen",
+      "rename": "Gruppe umbenennen",
+      "title": "Gruppen"
     },
     "logout": "Ausloggen",
     "periodic_scanner": {

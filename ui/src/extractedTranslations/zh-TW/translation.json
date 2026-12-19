@@ -19,6 +19,8 @@
     "action": {
       "add": "新增",
       "cancel": "取消",
+      "close": "",
+      "delete": "刪除",
       "remove": "移除",
       "save": "儲存"
     },
@@ -136,6 +138,22 @@
     "concurrent_workers": {
       "description": "允許同時執行的掃描工作數量上限",
       "title": "掃描器平行工作數"
+    },
+    "groups": {
+      "add_folder": "",
+      "add_member": "",
+      "column_names": {
+        "folders": "",
+        "members": "",
+        "name": ""
+      },
+      "confirm_delete": "",
+      "description": "",
+      "name": "",
+      "new_group": "",
+      "remove_member": "",
+      "rename": "",
+      "title": ""
     },
     "logout": "登出",
     "periodic_scanner": {
