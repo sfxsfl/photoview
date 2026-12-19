@@ -58,6 +58,10 @@
       }
     }
   },
+  "shared_page": {
+    "individual_photos_other": "",
+    "individual_photos_title": ""
+  },
   "sidebar": {
     "album": {
       "cover_photo": "相簿封面",

@@ -15,6 +15,15 @@
       "type": "Тип"
     }
   },
+  "album_upload": {
+    "done": "",
+    "files": "",
+    "folder": "",
+    "open": "",
+    "progress": "",
+    "start": "",
+    "title": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_one": "",
@@ -67,6 +76,7 @@
   },
   "login_page": {
     "field": {
+      "guest": "",
       "password": "Пароль",
       "submit": "Увійти",
       "username": "Імʼя користувача"
@@ -174,6 +184,12 @@
       "rename": "",
       "title": ""
     },
+    "guest_login": {
+      "account": "",
+      "description": "",
+      "off": "",
+      "title": ""
+    },
     "logout": "Завершити сесію користувача",
     "periodic_scanner": {
       "checkbox_label": "Увімкнути періодичне сканування",
@@ -203,6 +219,7 @@
       "language_selector": {
         "placeholder": "Обрати мову"
       },
+      "saved": "",
       "theme": {
         "auto": {
           "label": "Така-ж, як в системі"
@@ -273,6 +290,32 @@
     "share_not_found": "Спільну медіатеку не знайдено",
     "share_not_found_description": "Можливо, спільний доступ закінчився або його було видалено.",
     "wrong_password": "Неправильний пароль, спробуйте ще раз."
+  },
+  "shared_by_me_page": {
+    "description": "",
+    "item": "",
+    "items": "",
+    "kind": "",
+    "nothing_shared": "",
+    "title": ""
+  },
+  "shared_page": {
+    "everyone": "",
+    "folders": "",
+    "kind_folder": "",
+    "kind_photo": "",
+    "nothing_shared": "",
+    "order": {
+      "date_shared": "",
+      "date_shot": "",
+      "newest_first": "",
+      "oldest_first": ""
+    },
+    "photos": "",
+    "shared_by": "",
+    "sort_by": "",
+    "sort_direction": "",
+    "title": ""
   },
   "sidebar": {
     "album": {
@@ -389,6 +432,15 @@
       "confirm_image_detach": "Ви впевнені, що бажаєте від’єднати це зображення?",
       "title": "Люди"
     },
+    "shared_with": {
+      "add": "",
+      "group": "",
+      "nobody": "",
+      "title": "",
+      "unshare": "",
+      "unshare_all": "",
+      "unshare_all_confirm": ""
+    },
     "sharing": {
       "add_share": "Додати спільний доступ",
       "copy_link": "Копіювати посилання",
@@ -410,6 +462,8 @@
     "photos": "Хронологія",
     "places": "Місця",
     "settings": "Налаштування",
+    "shared_by_me": "",
+    "shared_with_me": "",
     "trash": ""
   },
   "timeline_filter": {

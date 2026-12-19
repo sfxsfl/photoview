@@ -73,6 +73,11 @@
       }
     }
   },
+  "shared_page": {
+    "individual_photos_one": "Individual photo ({{count}})",
+    "individual_photos_other": "Individual photos ({{count}})",
+    "individual_photos_title": "Individual photos"
+  },
   "sidebar": {
     "album": {
       "cover_photo": "Album cover",

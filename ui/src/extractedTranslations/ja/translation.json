@@ -15,6 +15,15 @@
       "type": "種類"
     }
   },
+  "album_upload": {
+    "done": "",
+    "files": "",
+    "folder": "",
+    "open": "",
+    "progress": "",
+    "start": "",
+    "title": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_other": "",
@@ -58,6 +67,7 @@
   },
   "login_page": {
     "field": {
+      "guest": "",
       "password": "パスワード",
       "submit": "ログイン",
       "username": "ユーザー名"
@@ -165,6 +175,12 @@
       "rename": "",
       "title": ""
     },
+    "guest_login": {
+      "account": "",
+      "description": "",
+      "off": "",
+      "title": ""
+    },
     "logout": "ログアウト",
     "periodic_scanner": {
       "checkbox_label": "定期スキャンを有効にする",
@@ -194,6 +210,7 @@
       "language_selector": {
         "placeholder": "言語を選択"
       },
+      "saved": "",
       "theme": {
         "auto": {
           "label": "システム設定に従う"
@@ -264,6 +281,32 @@
     "share_not_found": "この共有が見つかりません",
     "share_not_found_description": "この共有は期限切れまたは削除された可能性があります。",
     "wrong_password": "パスワードが正しくありません。パスワードを確認して再試行してください。"
+  },
+  "shared_by_me_page": {
+    "description": "",
+    "item": "",
+    "items": "",
+    "kind": "",
+    "nothing_shared": "",
+    "title": ""
+  },
+  "shared_page": {
+    "everyone": "",
+    "folders": "",
+    "kind_folder": "",
+    "kind_photo": "",
+    "nothing_shared": "",
+    "order": {
+      "date_shared": "",
+      "date_shot": "",
+      "newest_first": "",
+      "oldest_first": ""
+    },
+    "photos": "",
+    "shared_by": "",
+    "sort_by": "",
+    "sort_direction": "",
+    "title": ""
   },
   "sidebar": {
     "album": {
@@ -370,6 +413,15 @@
       "confirm_image_detach": "この写真をこの顔グループから外しますか？",
       "title": "人物"
     },
+    "shared_with": {
+      "add": "",
+      "group": "",
+      "nobody": "",
+      "title": "",
+      "unshare": "",
+      "unshare_all": "",
+      "unshare_all_confirm": ""
+    },
     "sharing": {
       "add_share": "共有を追加",
       "copy_link": "リンクをコピー",
@@ -391,6 +443,8 @@
     "photos": "タイムライン",
     "places": "場所",
     "settings": "設定",
+    "shared_by_me": "",
+    "shared_with_me": "",
     "trash": ""
   },
   "timeline_filter": {

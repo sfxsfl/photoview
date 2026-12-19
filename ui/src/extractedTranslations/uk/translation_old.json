@@ -5,5 +5,12 @@
         "description": "Усі світлини цієї групи обличь будуть обʼєднані з обраною групою."
       }
     }
+  },
+  "shared_page": {
+    "individual_photos_one": "",
+    "individual_photos_few": "",
+    "individual_photos_many": "",
+    "individual_photos_other": "",
+    "individual_photos_title": ""
   }
 }

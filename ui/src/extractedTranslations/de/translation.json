@@ -15,6 +15,15 @@
       "type": "Typ"
     }
   },
+  "album_upload": {
+    "done": "Hochgeladen: {{files}}. Sie erscheinen hier, sobald der Scanner sie verarbeitet hat.",
+    "files": "Fotos und Videos",
+    "folder": "In einen neuen Unterordner (optional, leer lassen für diesen Ordner)",
+    "open": "Fotos hochladen",
+    "progress": "Fortschritt",
+    "start": "Hochladen ({{files}})",
+    "title": "Fotos hochladen"
+  },
   "duplicates_page": {
     "admin_only": "Nur Administratoren können Kopien in den Papierkorb verschieben.",
     "confirm_trash_one": "„{{path}}“ behalten und die andere Kopie in den Papierkorb verschieben? Die Datei bleibt auf der Festplatte.",
@@ -61,6 +70,7 @@
   },
   "login_page": {
     "field": {
+      "guest": "Gast",
       "password": "Passwort",
       "submit": "Einloggen",
       "username": "Benutzername"
@@ -168,6 +178,12 @@
       "rename": "Gruppe umbenennen",
       "title": "Gruppen"
     },
+    "guest_login": {
+      "account": "Gastkonto",
+      "description": "Ist ein Konto gewählt, zeigt die Anmeldeseite einen Knopf „Gast“, der ohne Passwort mit diesem Konto anmeldet. Gäste sehen genau das, was dieses Konto sehen darf. Admin-Konten können nicht gewählt werden.",
+      "off": "Aus",
+      "title": "Gastzugang"
+    },
     "logout": "Ausloggen",
     "periodic_scanner": {
       "checkbox_label": "Automatischen Scanner aktivieren",
@@ -197,6 +213,7 @@
       "language_selector": {
         "placeholder": "Sprache auswählen"
       },
+      "saved": "Gespeichert",
       "theme": {
         "auto": {
           "label": "automatisch"
@@ -267,6 +284,32 @@
     "share_not_found": "Freigabe nicht gefunden",
     "share_not_found_description": "Möglicherweise ist die Freigabe abgelaufen oder wurde gelöscht.",
     "wrong_password": "Falsches Passwort, bitte erneut probieren."
+  },
+  "shared_by_me_page": {
+    "description": "Ordner und Fotos teilst du in der Seitenleiste eines Albums oder Fotos, im Abschnitt „Geteilt mit“. Hier kannst du Empfänger hinzufügen oder entfernen.",
+    "item": "Ordner oder Foto",
+    "items": "Geteilte Ordner und Fotos",
+    "kind": "Art",
+    "nothing_shared": "Du hast noch nichts geteilt",
+    "title": "Von mir geteilt"
+  },
+  "shared_page": {
+    "everyone": "Alle Personen",
+    "folders": "Ordner",
+    "kind_folder": "Ordner",
+    "kind_photo": "Foto",
+    "nothing_shared": "Bisher wurde nichts mit dir geteilt",
+    "order": {
+      "date_shared": "Geteilt am",
+      "date_shot": "Aufnahmedatum",
+      "newest_first": "Neueste zuerst",
+      "oldest_first": "Älteste zuerst"
+    },
+    "photos": "Fotos",
+    "shared_by": "Geteilt von",
+    "sort_by": "Sortieren nach",
+    "sort_direction": "Reihenfolge",
+    "title": "Mit mir geteilt"
   },
   "sidebar": {
     "album": {
@@ -373,6 +416,15 @@
       "confirm_image_detach": "Ablösen",
       "title": "Bilder ablösen"
     },
+    "shared_with": {
+      "add": "Mit Gruppe oder Person teilen",
+      "group": "{{name}} (Gruppe)",
+      "nobody": "Noch mit niemandem geteilt",
+      "title": "Geteilt mit",
+      "unshare": "Nicht mehr teilen",
+      "unshare_all": "Mit niemandem mehr teilen",
+      "unshare_all_confirm": "Mit niemandem mehr teilen?"
+    },
     "sharing": {
       "add_share": "Freigabe hinzufügen",
       "copy_link": "Link kopieren",
@@ -394,6 +446,8 @@
     "photos": "Fotos",
     "places": "Orte",
     "settings": "Einstellungen",
+    "shared_by_me": "Teilen →",
+    "shared_with_me": "→ Geteilt",
     "trash": "Papierkorb"
   },
   "timeline_filter": {

@@ -15,6 +15,15 @@
       "type": "Kind"
     }
   },
+  "album_upload": {
+    "done": "Uploaded: {{files}}. They appear here once the scanner has processed them.",
+    "files": "Photos and videos",
+    "folder": "Into a new subfolder (optional, leave empty for this folder)",
+    "open": "Upload photos",
+    "progress": "Upload progress",
+    "start": "Upload ({{files}})",
+    "title": "Upload photos"
+  },
   "duplicates_page": {
     "admin_only": "Only administrators can move copies to the trash.",
     "confirm_trash_one": "Keep \"{{path}}\" and move the other copy to the trash? The file stays on disk.",
@@ -61,6 +70,7 @@
   },
   "login_page": {
     "field": {
+      "guest": "Guest",
       "password": "Password",
       "submit": "Sign in",
       "username": "Username"
@@ -168,6 +178,12 @@
       "rename": "Rename group",
       "title": "Groups"
     },
+    "guest_login": {
+      "account": "Guest account",
+      "description": "When an account is chosen, the login page shows a \"Guest\" button that signs in as this account without a password. Guests see exactly what this account may see. Admin accounts cannot be chosen.",
+      "off": "Off",
+      "title": "Guest login"
+    },
     "logout": "Log out",
     "periodic_scanner": {
       "checkbox_label": "Enable periodic scanner",
@@ -197,6 +213,7 @@
       "language_selector": {
         "placeholder": "Select language"
       },
+      "saved": "Saved",
       "theme": {
         "auto": {
           "label": "Same as system"
@@ -267,6 +284,32 @@
     "share_not_found": "Share not found",
     "share_not_found_description": "Maybe the share has expired or has been deleted.",
     "wrong_password": "Wrong password, please try again."
+  },
+  "shared_by_me_page": {
+    "description": "Share folders and photos from the sidebar of an album or photo, in the \"Shared with\" section. Here you can add or remove who they are shared with.",
+    "item": "Folder or photo",
+    "items": "Shared folders and photos",
+    "kind": "Type",
+    "nothing_shared": "You haven't shared anything yet",
+    "title": "Shared by me"
+  },
+  "shared_page": {
+    "everyone": "Everyone",
+    "folders": "Folders",
+    "kind_folder": "Folder",
+    "kind_photo": "Photo",
+    "nothing_shared": "Nothing has been shared with you yet",
+    "order": {
+      "date_shared": "Date shared",
+      "date_shot": "Date taken",
+      "newest_first": "Newest first",
+      "oldest_first": "Oldest first"
+    },
+    "photos": "Photos",
+    "shared_by": "Shared by",
+    "sort_by": "Sort by",
+    "sort_direction": "Sort direction",
+    "title": "Shared with me"
   },
   "sidebar": {
     "album": {
@@ -373,6 +416,15 @@
       "confirm_image_detach": "Are you sure you want to detach this image?",
       "title": "People"
     },
+    "shared_with": {
+      "add": "Share with group or user",
+      "group": "{{name}} (group)",
+      "nobody": "Not shared with anyone yet",
+      "title": "Shared with",
+      "unshare": "Stop sharing",
+      "unshare_all": "Stop sharing with all",
+      "unshare_all_confirm": "Stop sharing this with everyone?"
+    },
     "sharing": {
       "add_share": "Add shares",
       "copy_link": "Copy Link",
@@ -394,6 +446,8 @@
     "photos": "Timeline",
     "places": "Places",
     "settings": "Settings",
+    "shared_by_me": "Sharing →",
+    "shared_with_me": "→ Shared",
     "trash": "Trash"
   },
   "timeline_filter": {

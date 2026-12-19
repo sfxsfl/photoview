@@ -15,6 +15,15 @@
       "type": "Type"
     }
   },
+  "album_upload": {
+    "done": "",
+    "files": "",
+    "folder": "",
+    "open": "",
+    "progress": "",
+    "start": "",
+    "title": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_one": "",
@@ -61,6 +70,7 @@
   },
   "login_page": {
     "field": {
+      "guest": "",
       "password": "Wachtwoord",
       "submit": "Inloggen",
       "username": "Gebruikersnaam"
@@ -168,6 +178,12 @@
       "rename": "",
       "title": ""
     },
+    "guest_login": {
+      "account": "",
+      "description": "",
+      "off": "",
+      "title": ""
+    },
     "logout": "Uitloggen",
     "periodic_scanner": {
       "checkbox_label": "Periodieke scan inschakelen",
@@ -197,6 +213,7 @@
       "language_selector": {
         "placeholder": "Selecteer taal"
       },
+      "saved": "",
       "theme": {
         "auto": {
           "label": "Zelfde als systeem"
@@ -267,6 +284,32 @@
     "share_not_found": "Album niet gevonden",
     "share_not_found_description": "Misschien is het album verlopen of verwijderd.",
     "wrong_password": "Onjuist wachtwoord, probeer opnieuw."
+  },
+  "shared_by_me_page": {
+    "description": "",
+    "item": "",
+    "items": "",
+    "kind": "",
+    "nothing_shared": "",
+    "title": ""
+  },
+  "shared_page": {
+    "everyone": "",
+    "folders": "",
+    "kind_folder": "",
+    "kind_photo": "",
+    "nothing_shared": "",
+    "order": {
+      "date_shared": "",
+      "date_shot": "",
+      "newest_first": "",
+      "oldest_first": ""
+    },
+    "photos": "",
+    "shared_by": "",
+    "sort_by": "",
+    "sort_direction": "",
+    "title": ""
   },
   "sidebar": {
     "album": {
@@ -373,6 +416,15 @@
       "confirm_image_detach": "Weet je zeker dat je deze afbeelding wilt loskoppelen?",
       "title": "Personen"
     },
+    "shared_with": {
+      "add": "",
+      "group": "",
+      "nobody": "",
+      "title": "",
+      "unshare": "",
+      "unshare_all": "",
+      "unshare_all_confirm": ""
+    },
     "sharing": {
       "add_share": "Share toevoegen",
       "copy_link": "Link kopiëren",
@@ -394,6 +446,8 @@
     "photos": "Tijdlijn",
     "places": "Locaties",
     "settings": "Instellingen",
+    "shared_by_me": "",
+    "shared_with_me": "",
     "trash": ""
   },
   "timeline_filter": {

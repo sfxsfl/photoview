@@ -15,6 +15,15 @@
       "type": "Вид"
     }
   },
+  "album_upload": {
+    "done": "",
+    "files": "",
+    "folder": "",
+    "open": "",
+    "progress": "",
+    "start": "",
+    "title": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_one": "",
@@ -67,6 +76,7 @@
   },
   "login_page": {
     "field": {
+      "guest": "",
       "password": "Пароль",
       "submit": "Войти",
       "username": "Имя пользователя"
@@ -174,6 +184,12 @@
       "rename": "",
       "title": ""
     },
+    "guest_login": {
+      "account": "",
+      "description": "",
+      "off": "",
+      "title": ""
+    },
     "logout": "Выйти",
     "periodic_scanner": {
       "checkbox_label": "Включить переодическое сканирование",
@@ -203,6 +219,7 @@
       "language_selector": {
         "placeholder": "Выбрать язык"
       },
+      "saved": "",
       "theme": {
         "auto": {
           "label": ""
@@ -273,6 +290,32 @@
     "share_not_found": "Общее медиа не найдено",
     "share_not_found_description": "Возможно это общее медиа было удалено или время доступа истекло.",
     "wrong_password": "Неправильный пароль, пожалуйста попробуйте снова."
+  },
+  "shared_by_me_page": {
+    "description": "",
+    "item": "",
+    "items": "",
+    "kind": "",
+    "nothing_shared": "",
+    "title": ""
+  },
+  "shared_page": {
+    "everyone": "",
+    "folders": "",
+    "kind_folder": "",
+    "kind_photo": "",
+    "nothing_shared": "",
+    "order": {
+      "date_shared": "",
+      "date_shot": "",
+      "newest_first": "",
+      "oldest_first": ""
+    },
+    "photos": "",
+    "shared_by": "",
+    "sort_by": "",
+    "sort_direction": "",
+    "title": ""
   },
   "sidebar": {
     "album": {
@@ -389,6 +432,15 @@
       "confirm_image_detach": "",
       "title": ""
     },
+    "shared_with": {
+      "add": "",
+      "group": "",
+      "nobody": "",
+      "title": "",
+      "unshare": "",
+      "unshare_all": "",
+      "unshare_all_confirm": ""
+    },
     "sharing": {
       "add_share": "Поделится",
       "copy_link": "Скопировать ссылку",
@@ -410,6 +462,8 @@
     "photos": "Фото",
     "places": "Места",
     "settings": "Настройки",
+    "shared_by_me": "",
+    "shared_with_me": "",
     "trash": ""
   },
   "timeline_filter": {

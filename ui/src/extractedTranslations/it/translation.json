@@ -15,6 +15,15 @@
       "type": "Tipo"
     }
   },
+  "album_upload": {
+    "done": "",
+    "files": "",
+    "folder": "",
+    "open": "",
+    "progress": "",
+    "start": "",
+    "title": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_one": "",
@@ -64,6 +73,7 @@
   },
   "login_page": {
     "field": {
+      "guest": "",
       "password": "Password",
       "submit": "Accedi",
       "username": "Username"
@@ -171,6 +181,12 @@
       "rename": "",
       "title": ""
     },
+    "guest_login": {
+      "account": "",
+      "description": "",
+      "off": "",
+      "title": ""
+    },
     "logout": "Log out",
     "periodic_scanner": {
       "checkbox_label": "Abilita scansioni periodiche",
@@ -200,6 +216,7 @@
       "language_selector": {
         "placeholder": "Seleziona lingua"
       },
+      "saved": "",
       "theme": {
         "auto": {
           "label": "Predefinito di sistema"
@@ -270,6 +287,32 @@
     "share_not_found": "Condivisone non trovata",
     "share_not_found_description": "Forse la condivisione è scaduta o è stata eliminata.",
     "wrong_password": "Password sbagliata, prova di nuovo."
+  },
+  "shared_by_me_page": {
+    "description": "",
+    "item": "",
+    "items": "",
+    "kind": "",
+    "nothing_shared": "",
+    "title": ""
+  },
+  "shared_page": {
+    "everyone": "",
+    "folders": "",
+    "kind_folder": "",
+    "kind_photo": "",
+    "nothing_shared": "",
+    "order": {
+      "date_shared": "",
+      "date_shot": "",
+      "newest_first": "",
+      "oldest_first": ""
+    },
+    "photos": "",
+    "shared_by": "",
+    "sort_by": "",
+    "sort_direction": "",
+    "title": ""
   },
   "sidebar": {
     "album": {
@@ -381,6 +424,15 @@
       "confirm_image_detach": "Sei sicuro di volere scollegare questa immagine?",
       "title": "Persone"
     },
+    "shared_with": {
+      "add": "",
+      "group": "",
+      "nobody": "",
+      "title": "",
+      "unshare": "",
+      "unshare_all": "",
+      "unshare_all_confirm": ""
+    },
     "sharing": {
       "add_share": "Aggiungi condivisione",
       "copy_link": "Copia il link",
@@ -402,6 +454,8 @@
     "photos": "Foto",
     "places": "Luoghi",
     "settings": "Impostazioni",
+    "shared_by_me": "",
+    "shared_with_me": "",
     "trash": ""
   },
   "timeline_filter": {

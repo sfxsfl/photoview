@@ -15,6 +15,15 @@
       "type": "Type"
     }
   },
+  "album_upload": {
+    "done": "",
+    "files": "",
+    "folder": "",
+    "open": "",
+    "progress": "",
+    "start": "",
+    "title": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_one": "",
@@ -61,6 +70,7 @@
   },
   "login_page": {
     "field": {
+      "guest": "",
       "password": "Adgangskode",
       "submit": "Log ind",
       "username": "Brugernavn"
@@ -168,6 +178,12 @@
       "rename": "",
       "title": ""
     },
+    "guest_login": {
+      "account": "",
+      "description": "",
+      "off": "",
+      "title": ""
+    },
     "logout": "Log ud",
     "periodic_scanner": {
       "checkbox_label": "Aktiver periodiske scanner",
@@ -197,6 +213,7 @@
       "language_selector": {
         "placeholder": "Vælg sprog"
       },
+      "saved": "",
       "theme": {
         "auto": {
           "label": "Samme som system"
@@ -267,6 +284,32 @@
     "share_not_found": "Deling blev ikke fundet",
     "share_not_found_description": "Måske er delingen udløbet eller blevet slettet.",
     "wrong_password": "Forkert adgangskode, prøv venligst igen."
+  },
+  "shared_by_me_page": {
+    "description": "",
+    "item": "",
+    "items": "",
+    "kind": "",
+    "nothing_shared": "",
+    "title": ""
+  },
+  "shared_page": {
+    "everyone": "",
+    "folders": "",
+    "kind_folder": "",
+    "kind_photo": "",
+    "nothing_shared": "",
+    "order": {
+      "date_shared": "",
+      "date_shot": "",
+      "newest_first": "",
+      "oldest_first": ""
+    },
+    "photos": "",
+    "shared_by": "",
+    "sort_by": "",
+    "sort_direction": "",
+    "title": ""
   },
   "sidebar": {
     "album": {
@@ -373,6 +416,15 @@
       "confirm_image_detach": "Er du sikker på at du vil løsrive dette billede?",
       "title": "Personer"
     },
+    "shared_with": {
+      "add": "",
+      "group": "",
+      "nobody": "",
+      "title": "",
+      "unshare": "",
+      "unshare_all": "",
+      "unshare_all_confirm": ""
+    },
     "sharing": {
       "add_share": "Tilføj deling",
       "copy_link": "Kopier link",
@@ -394,6 +446,8 @@
     "photos": "Tidslinje",
     "places": "Kort",
     "settings": "Indstillinger",
+    "shared_by_me": "",
+    "shared_with_me": "",
     "trash": ""
   },
   "timeline_filter": {

@@ -95,6 +95,13 @@
       "password_required_error": null
     }
   },
+  "shared_page": {
+    "individual_photos_one": "",
+    "individual_photos_few": "",
+    "individual_photos_many": "",
+    "individual_photos_other": "",
+    "individual_photos_title": ""
+  },
   "sidebar": {
     "album": {
       "album_cover": null,

@@ -36,6 +36,10 @@
       "title": ""
     }
   },
+  "shared_page": {
+    "individual_photos_other": "",
+    "individual_photos_title": ""
+  },
   "sidebar": {
     "download": {
       "filesize": {

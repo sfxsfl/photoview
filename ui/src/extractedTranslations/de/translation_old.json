@@ -123,6 +123,11 @@
       "password_required_error": null
     }
   },
+  "shared_page": {
+    "individual_photos_one": "Einzelnes Foto ({{count}})",
+    "individual_photos_other": "Einzelne Fotos ({{count}})",
+    "individual_photos_title": "Einzelne Fotos"
+  },
   "sidebar": {
     "album": {
       "album_cover": null,

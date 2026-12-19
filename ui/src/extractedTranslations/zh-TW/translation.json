@@ -15,6 +15,15 @@
       "type": "類型"
     }
   },
+  "album_upload": {
+    "done": "",
+    "files": "",
+    "folder": "",
+    "open": "",
+    "progress": "",
+    "start": "",
+    "title": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_other": "",
@@ -58,6 +67,7 @@
   },
   "login_page": {
     "field": {
+      "guest": "",
       "password": "密碼",
       "submit": "登入",
       "username": "使用者名稱"
@@ -165,6 +175,12 @@
       "rename": "",
       "title": ""
     },
+    "guest_login": {
+      "account": "",
+      "description": "",
+      "off": "",
+      "title": ""
+    },
     "logout": "登出",
     "periodic_scanner": {
       "checkbox_label": "啟用定期掃描",
@@ -194,6 +210,7 @@
       "language_selector": {
         "placeholder": "選擇語言"
       },
+      "saved": "",
       "theme": {
         "auto": {
           "label": "依系統環境"
@@ -264,6 +281,32 @@
     "share_not_found": "找不到這個分享內容",
     "share_not_found_description": "此分享內容可能已過期或已被刪除。",
     "wrong_password": "密碼錯誤，請重試。"
+  },
+  "shared_by_me_page": {
+    "description": "",
+    "item": "",
+    "items": "",
+    "kind": "",
+    "nothing_shared": "",
+    "title": ""
+  },
+  "shared_page": {
+    "everyone": "",
+    "folders": "",
+    "kind_folder": "",
+    "kind_photo": "",
+    "nothing_shared": "",
+    "order": {
+      "date_shared": "",
+      "date_shot": "",
+      "newest_first": "",
+      "oldest_first": ""
+    },
+    "photos": "",
+    "shared_by": "",
+    "sort_by": "",
+    "sort_direction": "",
+    "title": ""
   },
   "sidebar": {
     "album": {
@@ -370,6 +413,15 @@
       "confirm_image_detach": "您確定要移除這張相片嗎？",
       "title": "人物"
     },
+    "shared_with": {
+      "add": "",
+      "group": "",
+      "nobody": "",
+      "title": "",
+      "unshare": "",
+      "unshare_all": "",
+      "unshare_all_confirm": ""
+    },
     "sharing": {
       "add_share": "新增分享",
       "copy_link": "複製連結",
@@ -391,6 +443,8 @@
     "photos": "時間軸",
     "places": "地點",
     "settings": "設定",
+    "shared_by_me": "",
+    "shared_with_me": "",
     "trash": ""
   },
   "timeline_filter": {

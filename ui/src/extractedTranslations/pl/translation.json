@@ -15,6 +15,15 @@
       "type": "Rodzaj"
     }
   },
+  "album_upload": {
+    "done": "",
+    "files": "",
+    "folder": "",
+    "open": "",
+    "progress": "",
+    "start": "",
+    "title": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_one": "",
@@ -67,6 +76,7 @@
   },
   "login_page": {
     "field": {
+      "guest": "",
       "password": "Hasło",
       "submit": "Zaloguj się",
       "username": "Nazwa użytkownika"
@@ -174,6 +184,12 @@
       "rename": "",
       "title": ""
     },
+    "guest_login": {
+      "account": "",
+      "description": "",
+      "off": "",
+      "title": ""
+    },
     "logout": "Wyloguj",
     "periodic_scanner": {
       "checkbox_label": "Włącz skaner okresowy",
@@ -203,6 +219,7 @@
       "language_selector": {
         "placeholder": "Wybierz język"
       },
+      "saved": "",
       "theme": {
         "auto": {
           "label": "Taki jak system"
@@ -273,6 +290,32 @@
     "share_not_found": "Nie znaleziono udziału",
     "share_not_found_description": "Może udział wygasł lub został usunięty.",
     "wrong_password": "Błędne hasło, proszę spróbować ponownie."
+  },
+  "shared_by_me_page": {
+    "description": "",
+    "item": "",
+    "items": "",
+    "kind": "",
+    "nothing_shared": "",
+    "title": ""
+  },
+  "shared_page": {
+    "everyone": "",
+    "folders": "",
+    "kind_folder": "",
+    "kind_photo": "",
+    "nothing_shared": "",
+    "order": {
+      "date_shared": "",
+      "date_shot": "",
+      "newest_first": "",
+      "oldest_first": ""
+    },
+    "photos": "",
+    "shared_by": "",
+    "sort_by": "",
+    "sort_direction": "",
+    "title": ""
   },
   "sidebar": {
     "album": {
@@ -389,6 +432,15 @@
       "confirm_image_detach": "Czy na pewno chcesz odłączyć to zdjęcie?",
       "title": "Ludzie"
     },
+    "shared_with": {
+      "add": "",
+      "group": "",
+      "nobody": "",
+      "title": "",
+      "unshare": "",
+      "unshare_all": "",
+      "unshare_all_confirm": ""
+    },
     "sharing": {
       "add_share": "Dodaj udział",
       "copy_link": "Skopiuj link",
@@ -410,6 +462,8 @@
     "photos": "Zdjęcia",
     "places": "Miejsca",
     "settings": "Ustawienia",
+    "shared_by_me": "",
+    "shared_with_me": "",
     "trash": ""
   },
   "timeline_filter": {
