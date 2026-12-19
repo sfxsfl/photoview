@@ -10,6 +10,9 @@ type SiteInfo struct {
 	InitialSetup         bool `gorm:"not null"`
 	PeriodicScanInterval int  `gorm:"not null"`
 	ConcurrentWorkers    int  `gorm:"not null"`
+	// GuestUserID is the account the "Guest" button on the login page signs in as, without a password.
+	// Guest login is off while it is nil.
+	GuestUserID *int
 }
 
 func (SiteInfo) TableName() string {

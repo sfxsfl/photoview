@@ -1,0 +1,14 @@
+extend type SiteInfo {
+  "Whether the login page offers a button to sign in as guest, without a password"
+  guestLoginEnabled: Boolean!
+  "The account guests sign in as, null if guest login is off"
+  guestUser: User @isAdmin
+}
+
+extend type Mutation {
+  "Signs in as the guest account, if the admin enabled guest login"
+  authorizeGuest: AuthorizeResult!
+
+  "Choose the account guests sign in as, or turn guest login off by passing null. Admin accounts are refused."
+  setGuestUser(userId: ID): User @isAdmin
+}
