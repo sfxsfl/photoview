@@ -10,7 +10,7 @@ import (
 // can see that isn't in the trash and has a checksum.
 func visibleUntrashedMedia(db *gorm.DB, query *gorm.DB, user *models.User) *gorm.DB {
 	return query.
-		Where("media.album_id IN (?)", models.ViewableAlbumIDs(db, user.ID)).
+		Where("(media.album_id IN (?) OR media.id IN (?))", models.ViewableAlbumIDs(db, user.ID), models.SharedMediaIDs(db, user.ID)).
 		Where("media.trashed = ?", false).
 		Where("media.checksum IS NOT NULL")
 }
@@ -77,7 +77,7 @@ func TrashDuplicates(db *gorm.DB, user *models.User, keepMediaID int) ([]*models
 		return nil, err
 	}
 
-	canView, err := user.CanViewAlbum(db, &keep.Album)
+	canView, err := user.CanViewMedia(db, &keep)
 	if err != nil {
 		return nil, err
 	}

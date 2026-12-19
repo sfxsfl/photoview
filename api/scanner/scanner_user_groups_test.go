@@ -35,7 +35,7 @@ func TestScanGivesSubAlbumsTheParentsGroups(t *testing.T) {
 	require.Empty(t, scanErrs)
 	require.Greater(t, len(scannedAlbums), 1, "test_media must contain sub-albums")
 
-	viewable, err := member.ViewableAlbums(db)
+	viewable, err := member.BrowsableAlbums(db)
 	require.NoError(t, err)
 
 	viewableIDs := make([]int, len(viewable))

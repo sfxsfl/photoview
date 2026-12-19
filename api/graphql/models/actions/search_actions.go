@@ -26,7 +26,7 @@ func Search(db *gorm.DB, query string, userID int, limitMedia *int, limitAlbums 
 	var media []*models.Media
 
 	err := db.Joins("Album").
-		Where("media.album_id IN (?)", models.ViewableAlbumIDs(db, userID)).
+		Where("(media.album_id IN (?) OR media.id IN (?))", models.ViewableAlbumIDs(db, userID), models.SharedMediaIDs(db, userID)).
 		Where("media.trashed = ?", false).
 		Where("LOWER(media.title) LIKE ? OR LOWER(media.path) LIKE ?", wildQuery, wildQuery).
 		Clauses(clause.OrderBy{

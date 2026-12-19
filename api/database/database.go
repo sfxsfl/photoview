@@ -167,6 +167,8 @@ var database_models []interface{} = []interface{}{
 	&models.UserGroup{},
 	&models.UserGroupMember{},
 	&models.UserGroupAlbum{},
+	&models.AlbumShare{},
+	&models.MediaShare{},
 
 	// Face detection
 	&models.FaceGroup{},

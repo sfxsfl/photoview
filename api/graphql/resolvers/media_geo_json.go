@@ -36,7 +36,7 @@ func (r *queryResolver) MyMediaGeoJSON(ctx context.Context) (any, error) {
 		Where("media_exif.gps_longitude IS NOT NULL").
 		Where("media_urls.purpose = 'thumbnail'").
 		Where("media.trashed = ?", false).
-		Where("media.album_id IN (?)", models.ViewableAlbumIDs(db, user.ID)).
+		Where("(media.album_id IN (?) OR media.id IN (?))", models.ViewableAlbumIDs(db, user.ID), models.SharedMediaIDs(db, user.ID)).
 		Scan(&media).Error
 
 	if err != nil {

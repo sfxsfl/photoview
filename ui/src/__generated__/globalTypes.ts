@@ -53,6 +53,14 @@ export enum OrderDirection {
   DESC = "DESC",
 }
 
+/**
+ * How to sort shared media
+ */
+export enum SharedMediaOrder {
+  DATE_SHARED = "DATE_SHARED",
+  DATE_SHOT = "DATE_SHOT",
+}
+
 //==============================================================
 // END Enums and Input Objects
 //==============================================================

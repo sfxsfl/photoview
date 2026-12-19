@@ -34,6 +34,15 @@ const SharePageTokenRoute = React.lazy(() =>
 )
 
 const TrashPage = React.lazy(() => import('../../Pages/TrashPage/TrashPage'))
+const SharedPage = (name: string) =>
+  React.lazy(() =>
+    import('../../Pages/SharedPage/SharedPage').then(module => ({
+      default: module[name as keyof typeof module] as React.ComponentType,
+    }))
+  )
+const SharedWithMePage = SharedPage('SharedWithMePage')
+const SharedByMePage = SharedPage('SharedByMePage')
+const SharedByMeRecipientPage = SharedPage('SharedByMeRecipientPage')
 const DuplicatesPage = React.lazy(
   () => import('../../Pages/DuplicatesPage/DuplicatesPage')
 )
@@ -106,6 +115,18 @@ const Routes = () => {
     {
       path: '/trash',
       element: authorized(<TrashPage />),
+    },
+    {
+      path: '/shared',
+      element: authorized(<SharedWithMePage />),
+    },
+    {
+      path: '/shared-by-me',
+      element: authorized(<SharedByMePage />),
+    },
+    {
+      path: '/shared-by-me/:kind/:id',
+      element: authorized(<SharedByMeRecipientPage />),
     },
     {
       path: '/duplicates',

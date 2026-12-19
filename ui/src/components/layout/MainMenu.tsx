@@ -147,6 +147,19 @@ export const MainMenu = () => {
             }
           />
         ) : null}
+        <MenuButton
+          to="/shared"
+          exact
+          label={t('sidemenu.shared_with_me', '→ Shared')}
+          background="#7fcfc4"
+          activeClasses="ring-[#e6f7f4] bg-[#e6f7f4] dark:ring-[#122220] dark:bg-[#122220]"
+          className="focus:ring-teal-200 dark:focus:ring-[#2f7a70]"
+          icon={
+            <svg viewBox="0 0 24 24" fill="white">
+              <path d="M19,3 C20.1045695,3 21,3.8954305 21,5 L21,19 C21,20.1045695 20.1045695,21 19,21 L13,21 L13,19 L19,19 L19,5 L13,5 L13,3 L19,3 Z M9.70710678,6.29289322 L11.1213203,7.70710678 L8.828,10 L16,10 L16,12 L8.828,12 L11.1213203,14.2928932 L9.70710678,15.7071068 L5,11 L9.70710678,6.29289322 Z"></path>
+            </svg>
+          }
+        />
         <MenuSeparator />
         <MenuButton
           to="/duplicates"
@@ -158,6 +171,18 @@ export const MainMenu = () => {
           icon={
             <svg viewBox="0 0 24 24" fill="white">
               <path d="M16,2 C17.1045695,2 18,2.8954305 18,4 L18,6 L20,6 C21.1045695,6 22,6.8954305 22,8 L22,20 C22,21.1045695 21.1045695,22 20,22 L8,22 C6.8954305,22 6,21.1045695 6,20 L6,18 L4,18 C2.8954305,18 2,17.1045695 2,16 L2,4 C2,2.8954305 2.8954305,2 4,2 L16,2 Z M16,4 L4,4 L4,16 L6,16 L6,8 C6,6.8954305 6.8954305,6 8,6 L16,6 L16,4 Z"></path>
+            </svg>
+          }
+        />
+        <MenuButton
+          to="/shared-by-me"
+          label={t('sidemenu.shared_by_me', 'Sharing →')}
+          background="#f0a77a"
+          activeClasses="ring-[#fdf0e8] bg-[#fdf0e8] dark:ring-[#241912] dark:bg-[#241912]"
+          className="focus:ring-orange-200 dark:focus:ring-[#8a5432]"
+          icon={
+            <svg viewBox="0 0 24 24" fill="white">
+              <path d="M11,3 L11,5 L5,5 L5,19 L11,19 L11,21 L5,21 C3.8954305,21 3,20.1045695 3,19 L3,5 C3,3.8954305 3.8954305,3 5,3 L11,3 Z M14.2928932,6.29289322 L19,11 L14.2928932,15.7071068 L12.8786797,14.2928932 L15.172,12 L8,12 L8,10 L15.172,10 L12.8786797,7.70710678 L14.2928932,6.29289322 Z"></path>
             </svg>
           }
         />

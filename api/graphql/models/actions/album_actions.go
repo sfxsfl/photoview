@@ -9,8 +9,9 @@ import (
 func MyAlbums(db *gorm.DB, user *models.User, order *models.Ordering, paginate *models.Pagination,
 	onlyRoot *bool, showEmpty *bool, onlyWithFavorites *bool) ([]*models.Album, error) {
 
-	// Albums the user owns and albums shared with their groups
-	viewableAlbums, err := user.ViewableAlbums(db)
+	// The user's own album tree: albums they own and their groups' albums.
+	// Albums shared with them are listed under "Shared with me" instead.
+	viewableAlbums, err := user.BrowsableAlbums(db)
 	if err != nil {
 		return nil, err
 	}

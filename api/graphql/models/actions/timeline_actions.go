@@ -15,7 +15,7 @@ func MyTimeline(db *gorm.DB, user *models.User, paginate *models.Pagination, onl
 
 	query := db.
 		Joins("JOIN albums ON media.album_id = albums.id").
-		Where("albums.id IN (?)", models.ViewableAlbumIDs(db, user.ID))
+		Where("(media.album_id IN (?) OR media.id IN (?))", models.ViewableAlbumIDs(db, user.ID), models.SharedMediaIDs(db, user.ID))
 	query = models.WhereNotTrashed(query)
 
 	switch drivers.GetDatabaseDriverType(db) {

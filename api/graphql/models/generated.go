@@ -94,10 +94,28 @@ type SearchResult struct {
 	Media []*Media `json:"media"`
 }
 
+// Who a user can share with
+type ShareTargets struct {
+	Groups []*UserGroup `json:"groups"`
+	Users  []*User      `json:"users"`
+}
+
 // Credentials used to identify and authenticate a share token
 type ShareTokenCredentials struct {
 	Token    string  `json:"token"`
 	Password *string `json:"password,omitempty"`
+}
+
+type SharedItems struct {
+	Albums []*AlbumShare `json:"albums"`
+	Media  []*MediaShare `json:"media"`
+}
+
+// A media together with who shared it and when
+type SharedMediaItem struct {
+	Media    *Media    `json:"media"`
+	SharedBy *User     `json:"sharedBy"`
+	SharedAt time.Time `json:"sharedAt"`
 }
 
 type Subscription struct {
@@ -318,6 +336,64 @@ func (e *OrderDirection) UnmarshalJSON(b []byte) error {
 }
 
 func (e OrderDirection) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// How to sort shared media
+type SharedMediaOrder string
+
+const (
+	// When the photo or video was taken
+	SharedMediaOrderDateShot SharedMediaOrder = "DATE_SHOT"
+	// When it was shared
+	SharedMediaOrderDateShared SharedMediaOrder = "DATE_SHARED"
+)
+
+var AllSharedMediaOrder = []SharedMediaOrder{
+	SharedMediaOrderDateShot,
+	SharedMediaOrderDateShared,
+}
+
+func (e SharedMediaOrder) IsValid() bool {
+	switch e {
+	case SharedMediaOrderDateShot, SharedMediaOrderDateShared:
+		return true
+	}
+	return false
+}
+
+func (e SharedMediaOrder) String() string {
+	return string(e)
+}
+
+func (e *SharedMediaOrder) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = SharedMediaOrder(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid SharedMediaOrder", str)
+	}
+	return nil
+}
+
+func (e SharedMediaOrder) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *SharedMediaOrder) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e SharedMediaOrder) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

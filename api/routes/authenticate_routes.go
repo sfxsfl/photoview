@@ -25,19 +25,13 @@ func authenticateMedia(media *models.Media, db *gorm.DB, r *http.Request) (succe
 	}
 
 	if user != nil {
-		var album models.Album
-		if err := db.First(&album, media.AlbumID).Error; err != nil {
-			// log.Debug(nil, "Failed to find album for media %d: %v", media.ID, err)
-			return false, internalServerError, http.StatusInternalServerError, err
-		}
-
-		ownsAlbum, err := user.CanViewAlbum(db, &album)
+		canView, err := user.CanViewMedia(db, media)
 		if err != nil {
-			// log.Debug(nil, "Failed to check if user owns album %d for media %d: %v", media.AlbumID, media.ID, err)
+			// log.Debug(nil, "Failed to check if user can view media %d: %v", media.ID, err)
 			return false, internalServerError, http.StatusInternalServerError, err
 		}
 
-		if !ownsAlbum {
+		if !canView {
 			// log.Debug(nil, "User does not own album %d for media %d", media.AlbumID, media.ID)
 			return false, "invalid credentials", http.StatusForbidden, nil
 		}

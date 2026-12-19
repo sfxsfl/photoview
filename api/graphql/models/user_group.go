@@ -32,40 +32,6 @@ type UserGroupAlbum struct {
 	AlbumID     int `gorm:"primaryKey;autoIncrement:false;index"`
 }
 
-// ViewableAlbumIDs is a subquery of the IDs of every album the user can view:
-// the albums they own and the albums of every group they are a member of.
-func ViewableAlbumIDs(db *gorm.DB, userID int) *gorm.DB {
-	return db.Raw(`
-		SELECT user_albums.album_id FROM user_albums WHERE user_albums.user_id = ?
-		UNION
-		SELECT user_group_albums.album_id FROM user_group_albums
-			JOIN user_group_members ON user_group_members.user_group_id = user_group_albums.user_group_id
-			WHERE user_group_members.user_id = ?`,
-		userID, userID)
-}
-
-// ViewableAlbums returns every album the user can view, see ViewableAlbumIDs.
-func (user *User) ViewableAlbums(db *gorm.DB) ([]Album, error) {
-	var albums []Album
-	err := db.Where("id IN (?)", ViewableAlbumIDs(db, user.ID)).Find(&albums).Error
-	return albums, err
-}
-
-// CanViewAlbum reports whether the user owns the album or one of its parents,
-// or can see it through a group.
-func (user *User) CanViewAlbum(db *gorm.DB, album *Album) (bool, error) {
-	filter := func(query *gorm.DB) *gorm.DB {
-		return query.Where("id IN (?)", ViewableAlbumIDs(db, user.ID))
-	}
-
-	viewableParents, err := album.GetParents(db, filter)
-	if err != nil {
-		return false, err
-	}
-
-	return len(viewableParents) > 0, nil
-}
-
 // AddAlbumTreeToGroup gives the group access to the album and all its current
 // sub-albums. Albums the group already has are skipped.
 func AddAlbumTreeToGroup(db *gorm.DB, groupID int, album *Album) error {

@@ -1,0 +1,108 @@
+"An album shared with a group or a single user, including its sub-albums"
+type AlbumShare {
+  id: ID!
+  album: Album!
+  "The user who shared the album"
+  sharedBy: User!
+  "The group the album is shared with, if it is shared with a group"
+  group: UserGroup
+  "The user the album is shared with, if it is shared with a single user"
+  user: User
+}
+
+"A single media shared with a group or a single user"
+type MediaShare {
+  id: ID!
+  media: Media!
+  "The user who shared the media"
+  sharedBy: User!
+  "The group the media is shared with, if it is shared with a group"
+  group: UserGroup
+  "The user the media is shared with, if it is shared with a single user"
+  user: User
+}
+
+type SharedItems {
+  albums: [AlbumShare!]!
+  media: [MediaShare!]!
+}
+
+"Who a user can share with"
+type ShareTargets {
+  groups: [UserGroup!]!
+  users: [User!]!
+}
+
+extend type Album {
+  "Whether the logged in user may share this album: its owners and admins"
+  canShare: Boolean!
+  "Groups and users the album is shared with. Empty unless canShare is true"
+  sharedWith: [AlbumShare!]!
+}
+
+extend type Media {
+  "Whether the logged in user may share this media: the owners of its album and admins"
+  canShare: Boolean!
+  "Groups and users the media is shared with on its own. Empty unless canShare is true"
+  sharedWith: [MediaShare!]!
+}
+
+extend type Query {
+  "Albums and media other users shared with the logged in user or their groups"
+  sharedWithMe: SharedItems! @isAuthorized
+  "Everything the logged in user shared"
+  sharedByMe: SharedItems! @isAuthorized
+  "Groups and users the logged in user can share with"
+  shareTargets: ShareTargets! @isAuthorized
+}
+
+extend type Mutation {
+  "Share an album and its sub-albums with a group or a user. Give either groupId or userId."
+  shareAlbumWith(albumId: ID!, groupId: ID, userId: ID): AlbumShare! @isAuthorized
+  "Stop sharing an album with the group or user of the share"
+  unshareAlbumWith(shareId: ID!): AlbumShare! @isAuthorized
+  "Share a single media with a group or a user. Give either groupId or userId."
+  shareMediaWith(mediaId: ID!, groupId: ID, userId: ID): MediaShare! @isAuthorized
+  "Stop sharing a media with the group or user of the share"
+  unshareMediaWith(shareId: ID!): MediaShare! @isAuthorized
+}
+
+"How to sort shared media"
+enum SharedMediaOrder {
+  "When the photo or video was taken"
+  DATE_SHOT
+  "When it was shared"
+  DATE_SHARED
+}
+
+"A media together with who shared it and when"
+type SharedMediaItem {
+  media: Media!
+  sharedBy: User!
+  sharedAt: Time!
+}
+
+extend type Query {
+  """
+  Every media others shared with the logged in user or their groups: media
+  shared on its own and all media in shared albums and their sub-albums.
+  Each media appears once, with the earliest share. Trashed media is left out.
+  """
+  sharedWithMeMedia(
+    "Only media shared by this user"
+    sharedById: ID
+    orderBy: SharedMediaOrder
+    orderDirection: OrderDirection
+  ): [SharedMediaItem!]! @isAuthorized
+
+  """
+  Every media the logged in user shared with one group or user, given by
+  groupId or userId: media shared on its own and all media in shared albums.
+  """
+  sharedByMeMedia(
+    groupId: ID
+    userId: ID
+    orderBy: SharedMediaOrder
+    orderDirection: OrderDirection
+  ): [SharedMediaItem!]! @isAuthorized
+}

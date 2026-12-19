@@ -33,6 +33,16 @@ models:
         resolver: true
       rootAlbums:
         resolver: true
+  AlbumShare:
+    model: github.com/photoview/photoview/api/graphql/models.AlbumShare
+    fields:
+      group:
+        fieldName: UserGroup
+  MediaShare:
+    model: github.com/photoview/photoview/api/graphql/models.MediaShare
+    fields:
+      group:
+        fieldName: UserGroup
   UserPreferences:
     model: github.com/photoview/photoview/api/graphql/models.UserPreferences
   Media:

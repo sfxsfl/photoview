@@ -5,10 +5,10 @@ Members see the group's albums and all their sub-albums, but don't own them.
 type UserGroup {
   id: ID!
   name: String!
-  "Users in the group"
-  members: [User!]!
-  "Top level albums the group can see"
-  rootAlbums: [Album!]!
+  "Users in the group, only for admins"
+  members: [User!]! @isAdmin
+  "Top level albums the group can see, only for admins"
+  rootAlbums: [Album!]! @isAdmin
 }
 
 extend type User {

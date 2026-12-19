@@ -15,6 +15,7 @@ import {
 } from '../../photoGallery/ProtectedMedia'
 import { SidebarPhotoCover } from '../AlbumCovers'
 import { SidebarPhotoShare } from '../Sharing'
+import { SidebarMediaSharedWith } from '../SharedWith'
 import SidebarMediaDownload from '../SidebarDownloadMedia'
 import SidebarHeader from '../SidebarHeader'
 import { sidebarDownloadQuery_media_downloads } from '../__generated__/sidebarDownloadQuery'
@@ -165,7 +166,7 @@ type SidebarContentProps = {
 }
 
 const SidebarContent = ({ media, hidePreview }: SidebarContentProps) => {
-	const { updateSidebar } = useContext(SidebarContext)
+  const { updateSidebar } = useContext(SidebarContext)
   const { t } = useTranslation()
   let previewImage = null
   if (media.highRes) previewImage = media.highRes
@@ -194,7 +195,7 @@ const SidebarContent = ({ media, hidePreview }: SidebarContentProps) => {
         <Link
           className="text-blue-900 dark:text-blue-200 hover:underline"
           to={`/album/${album.id}`}
-					onClick={() => updateSidebar(null)}
+          onClick={() => updateSidebar(null)}
         >
           {album.title}
         </Link>
@@ -236,6 +237,7 @@ const SidebarContent = ({ media, hidePreview }: SidebarContentProps) => {
       <MediaSidebarPeople media={media} />
       {sidebarMap}
       <SidebarMediaDownload media={media} />
+      <SidebarMediaSharedWith id={media.id} />
       <SidebarPhotoShare id={media.id} />
       <div className="mt-8">
         <SidebarPhotoCover cover_id={media.id} />

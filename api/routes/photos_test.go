@@ -192,4 +192,28 @@ func TestPhotoRoutes(t *testing.T) {
 
 		assert.Equal(t, http.StatusOK, request())
 	})
+
+	// A single shared photo can be seen without access to its album
+	t.Run("shared media", func(t *testing.T) {
+		cachedPath, err := mediaURL.CachedPath()
+		assert.NoError(t, err)
+		assert.NoError(t, os.MkdirAll(path.Dir(cachedPath), 0755))
+		assert.NoError(t, os.WriteFile(cachedPath, []byte("cached-binary"), 0644))
+
+		recipient, err := models.RegisterUser(db, "recipient", nil, false)
+		assert.NoError(t, err)
+
+		request := func() int {
+			req := httptest.NewRequest("GET", "/test_image.jpg", nil)
+			req = req.WithContext(auth.AddUserToContext(req.Context(), recipient))
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			return rec.Code
+		}
+
+		assert.Equal(t, http.StatusForbidden, request(), "not shared yet")
+
+		assert.NoError(t, db.Create(&models.MediaShare{MediaID: media.ID, SharedByID: user.ID, UserID: &recipient.ID}).Error)
+		assert.Equal(t, http.StatusOK, request())
+	})
 }
