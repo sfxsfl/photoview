@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@apollo/client'
 import gql from 'graphql-tag'
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import styled from 'styled-components'
 import { LanguageTranslation } from '../../__generated__/globalTypes'
@@ -58,7 +58,7 @@ const themePreferences = (t: TranslationFn) => [
   },
 ]
 
-const CHANGE_USER_PREFERENCES = gql`
+export const CHANGE_USER_PREFERENCES = gql`
   mutation changeUserPreferences($language: String) {
     changeUserPreferences(language: $language) {
       id
@@ -67,7 +67,7 @@ const CHANGE_USER_PREFERENCES = gql`
   }
 `
 
-const MY_USER_PREFERENCES = gql`
+export const MY_USER_PREFERENCES = gql`
   query myUserPreferences {
     myUserPreferences {
       id
@@ -81,7 +81,6 @@ const LogoutButton = () => {
 
   return (
     <Button
-      className="mb-4"
       onClick={() => {
         location.href = '/logout'
       }}
@@ -97,19 +96,36 @@ const UserPreferencesWrapper = styled.div`
 
 const UserPreferences = () => {
   const { t } = useTranslation()
-  const [theme, setTheme] = useState(getTheme())
-
-  const changeStateTheme = (value: string) => {
-    changeTheme(value)
-    setTheme(value)
-  }
-
   const { data } = useQuery<myUserPreferences>(MY_USER_PREFERENCES)
+  const savedLanguage = data?.myUserPreferences.language ?? undefined
+
+  // Changes are only applied when the user saves them
+  const [language, setLanguage] = useState<string | undefined>(savedLanguage)
+  const [theme, setTheme] = useState(getTheme())
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    setLanguage(savedLanguage)
+  }, [savedLanguage])
 
   const [changePrefs, { loading: loadingPrefs, error }] = useMutation<
     changeUserPreferences,
     changeUserPreferencesVariables
   >(CHANGE_USER_PREFERENCES)
+
+  const languageChanged = language !== undefined && language !== savedLanguage
+  const themeChanged = theme !== getTheme()
+  const changed = languageChanged || themeChanged
+
+  const save = async () => {
+    if (themeChanged) changeTheme(theme)
+    if (languageChanged) {
+      await changePrefs({
+        variables: { language: language as LanguageTranslation },
+      })
+    }
+    setSaved(true)
+  }
 
   const sortedLanguagePrefs = useMemo(
     () => [...languagePreferences].sort((a, b) => a.label.localeCompare(b.label)),
@@ -125,7 +141,26 @@ const UserPreferences = () => {
       <SectionTitle nospace>
         {t('settings.user_preferences.title', 'User preferences')}
       </SectionTitle>
-      <LogoutButton />
+      <div className="flex justify-between items-center gap-4 mb-4">
+        <LogoutButton />
+        <div className="flex items-center gap-3">
+          {saved && !changed && (
+            <span
+              role="status"
+              className="text-sm text-green-600 dark:text-green-400"
+            >
+              {t('settings.user_preferences.saved', 'Saved')}
+            </span>
+          )}
+          <Button
+            variant="positive"
+            disabled={!changed || loadingPrefs}
+            onClick={save}
+          >
+            {t('general.action.save', 'Save')}
+          </Button>
+        </div>
+      </div>
       <label htmlFor="user_pref_change_language_field">
         <InputLabelTitle>
           {t(
@@ -147,14 +182,11 @@ const UserPreferences = () => {
           'Select language'
         )}
         items={sortedLanguagePrefs}
-        setSelected={language => {
-          changePrefs({
-            variables: {
-              language: language as LanguageTranslation,
-            },
-          })
+        setSelected={value => {
+          setLanguage(value)
+          setSaved(false)
         }}
-        selected={data?.myUserPreferences.language || undefined}
+        selected={language}
         disabled={loadingPrefs}
       />
       <label htmlFor="user_pref_change_theme_field">
@@ -171,7 +203,10 @@ const UserPreferences = () => {
       <Dropdown
         id="user_pref_change_theme_field"
         items={themePreferences(t)}
-        setSelected={changeStateTheme}
+        setSelected={value => {
+          setTheme(value)
+          setSaved(false)
+        }}
         selected={theme}
       />
     </UserPreferencesWrapper>
