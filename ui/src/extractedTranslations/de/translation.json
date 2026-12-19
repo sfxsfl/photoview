@@ -15,6 +15,19 @@
       "type": "Typ"
     }
   },
+  "duplicates_page": {
+    "admin_only": "Nur Administratoren können Kopien in den Papierkorb verschieben.",
+    "confirm_trash_one": "„{{path}}“ behalten und die andere Kopie in den Papierkorb verschieben? Die Datei bleibt auf der Festplatte.",
+    "confirm_trash_other": "„{{path}}“ behalten und die {{count}} anderen Kopien in den Papierkorb verschieben? Die Dateien bleiben auf der Festplatte.",
+    "description": "Dateien mit genau gleichem Inhalt, unter den Fotos und Videos, die du sehen kannst. Dateien erscheinen hier, sobald ein Scan ihre Prüfsumme berechnet hat.",
+    "empty": "Keine Duplikate gefunden",
+    "keep": "{{path}} behalten",
+    "set_title_one": "{{count}} identische Datei",
+    "set_title_other": "{{count}} identische Dateien",
+    "title": "Duplikate",
+    "trash_others_one": "Auswahl behalten, die andere Kopie in den Papierkorb",
+    "trash_others_other": "Auswahl behalten, {{count}} andere in den Papierkorb"
+  },
   "general": {
     "action": {
       "add": "Hinzufügen",
@@ -376,6 +389,7 @@
   },
   "sidemenu": {
     "albums": "Alben",
+    "duplicates": "Duplikate",
     "people": "Personen",
     "photos": "Fotos",
     "places": "Orte",

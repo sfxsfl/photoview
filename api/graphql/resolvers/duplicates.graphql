@@ -1,0 +1,29 @@
+extend type Media {
+  "Size of the file in bytes, known once the scanner has computed its checksum"
+  fileSize: Int
+}
+
+"Media files with identical content"
+type DuplicateMediaSet {
+  "SHA-256 checksum of the content the files share"
+  checksum: String!
+  "The identical files, at least two, ordered by path"
+  media: [Media!]!
+}
+
+extend type Query {
+  """
+  Sets of identical files among the media the user can see: their own albums
+  and their groups' albums. Media in the trash is left out.
+  """
+  myDuplicateMedia(paginate: Pagination): [DuplicateMediaSet!]! @isAuthorized
+}
+
+extend type Mutation {
+  """
+  Keep the given media and move every other file with the same content that
+  the user can see into the trash. Nothing is deleted from disk. Fails without
+  trashing anything if the user doesn't own one of the copies.
+  """
+  trashDuplicates(keepMediaId: ID!): [Media!]! @isAdmin
+}

@@ -148,6 +148,19 @@ export const MainMenu = () => {
           />
         ) : null}
         <MenuSeparator />
+        <MenuButton
+          to="/duplicates"
+          exact
+          label={t('sidemenu.duplicates', 'Duplicates')}
+          background="#c4a7e7"
+          activeClasses="ring-[#f5f0fc] bg-[#f5f0fc] dark:ring-[#1d1824] dark:bg-[#1d1824]"
+          className="focus:ring-purple-200 dark:focus:ring-[#6b4f8f]"
+          icon={
+            <svg viewBox="0 0 24 24" fill="white">
+              <path d="M16,2 C17.1045695,2 18,2.8954305 18,4 L18,6 L20,6 C21.1045695,6 22,6.8954305 22,8 L22,20 C22,21.1045695 21.1045695,22 20,22 L8,22 C6.8954305,22 6,21.1045695 6,20 L6,18 L4,18 C2.8954305,18 2,17.1045695 2,16 L2,4 C2,2.8954305 2.8954305,2 4,2 L16,2 Z M16,4 L4,4 L4,16 L6,16 L6,8 C6,6.8954305 6.8954305,6 8,6 L16,6 L16,4 Z"></path>
+            </svg>
+          }
+        />
         {isAdmin ? (
           <MenuButton
             to="/trash"

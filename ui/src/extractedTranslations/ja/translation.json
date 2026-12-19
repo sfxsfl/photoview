@@ -15,6 +15,16 @@
       "type": "種類"
     }
   },
+  "duplicates_page": {
+    "admin_only": "",
+    "confirm_trash_other": "",
+    "description": "",
+    "empty": "",
+    "keep": "",
+    "set_title_other": "",
+    "title": "",
+    "trash_others_other": ""
+  },
   "general": {
     "action": {
       "add": "追加",
@@ -376,6 +386,7 @@
   },
   "sidemenu": {
     "albums": "アルバム",
+    "duplicates": "",
     "people": "人物",
     "photos": "タイムライン",
     "places": "場所",

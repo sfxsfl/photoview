@@ -30,6 +30,7 @@ const MEDIA_LIST_FIELDS = [
   'myMediaGeoJson',
   'myFaceGroups',
   'faceGroup',
+  'myDuplicateMedia',
 ]
 
 export const evictTrashedMedia = (

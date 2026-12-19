@@ -33,6 +33,12 @@ type Media struct {
 	// Trashed media stays on disk but is hidden everywhere in the gallery,
 	// except in the admin-only trash, where it can be restored.
 	Trashed bool `gorm:"not null;default:false;index"`
+	// SHA-256 of the file's content, hex encoded, used to find duplicates.
+	// FileSize and FileModTime (Unix nanoseconds) describe the file as it was
+	// when the checksum was computed, so it is only recomputed after a change.
+	Checksum    *string `gorm:"size:64;index"`
+	FileSize    *int64
+	FileModTime *int64
 }
 
 // WhereNotTrashed limits a query on the media table to media that is not in the trash.

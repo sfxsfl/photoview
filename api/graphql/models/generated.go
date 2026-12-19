@@ -25,6 +25,14 @@ type Coordinates struct {
 	Longitude float64 `json:"longitude"`
 }
 
+// Media files with identical content
+type DuplicateMediaSet struct {
+	// SHA-256 checksum of the content the files share
+	Checksum string `json:"checksum"`
+	// The identical files, at least two, ordered by path
+	Media []*Media `json:"media"`
+}
+
 type MediaDownload struct {
 	// A description of the role of the media file
 	Title    string    `json:"title"`

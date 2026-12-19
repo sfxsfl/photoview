@@ -15,6 +15,19 @@
       "type": "Kind"
     }
   },
+  "duplicates_page": {
+    "admin_only": "Only administrators can move copies to the trash.",
+    "confirm_trash_one": "Keep \"{{path}}\" and move the other copy to the trash? The file stays on disk.",
+    "confirm_trash_other": "Keep \"{{path}}\" and move the {{count}} other copies to the trash? The files stay on disk.",
+    "description": "Files with exactly the same content, among the photos and videos you can see. Files appear here once a scan has computed their checksum.",
+    "empty": "No duplicates found",
+    "keep": "Keep {{path}}",
+    "set_title_one": "{{count}} identical files",
+    "set_title_other": "{{count}} identical files",
+    "title": "Duplicates",
+    "trash_others_one": "Keep selected, move the other copy to trash",
+    "trash_others_other": "Keep selected, move {{count}} others to trash"
+  },
   "general": {
     "action": {
       "add": "Add",
@@ -376,6 +389,7 @@
   },
   "sidemenu": {
     "albums": "Albums",
+    "duplicates": "Duplicates",
     "people": "People",
     "photos": "Timeline",
     "places": "Places",

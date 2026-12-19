@@ -15,6 +15,25 @@
       "type": "Rodzaj"
     }
   },
+  "duplicates_page": {
+    "admin_only": "",
+    "confirm_trash_one": "",
+    "confirm_trash_few": "",
+    "confirm_trash_many": "",
+    "confirm_trash_other": "",
+    "description": "",
+    "empty": "",
+    "keep": "",
+    "set_title_one": "",
+    "set_title_few": "",
+    "set_title_many": "",
+    "set_title_other": "",
+    "title": "",
+    "trash_others_one": "",
+    "trash_others_few": "",
+    "trash_others_many": "",
+    "trash_others_other": ""
+  },
   "general": {
     "action": {
       "add": "Dodaj",
@@ -386,6 +405,7 @@
   },
   "sidemenu": {
     "albums": "Albumy",
+    "duplicates": "",
     "people": "Ludzie",
     "photos": "Zdjęcia",
     "places": "Miejsca",
