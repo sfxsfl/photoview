@@ -123,6 +123,14 @@
       "select_faces": "",
       "unpin": ""
     },
+    "assign_faces": {
+      "description": "",
+      "done": "",
+      "done_skipped": "",
+      "new_person": "",
+      "search": "",
+      "title": ""
+    },
     "face_group": {
       "label_placeholder": "Etykieta",
       "unlabeled": "Nieoznakowany",
@@ -167,6 +175,7 @@
     },
     "recognize_unlabeled_faces_button": "Rozpoznaj nieoznakowane twarze",
     "select_faces": {
+      "assign": "",
       "confirm": "",
       "select_all": "",
       "select_none": "",

@@ -123,6 +123,14 @@
       "select_faces": "",
       "unpin": ""
     },
+    "assign_faces": {
+      "description": "",
+      "done": "",
+      "done_skipped": "",
+      "new_person": "",
+      "search": "",
+      "title": ""
+    },
     "face_group": {
       "label_placeholder": "Метка",
       "unlabeled": "Без метки",
@@ -167,6 +175,7 @@
     },
     "recognize_unlabeled_faces_button": "Распознавать непомеченные лица",
     "select_faces": {
+      "assign": "",
       "confirm": "",
       "select_all": "",
       "select_none": "",

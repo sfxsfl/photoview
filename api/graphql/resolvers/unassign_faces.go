@@ -8,6 +8,7 @@ package resolvers
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/photoview/photoview/api/graphql/auth"
 	"github.com/photoview/photoview/api/graphql/models"
@@ -68,4 +69,108 @@ func (r *mutationResolver) UnassignImageFaces(ctx context.Context, imageFaceIDs 
 	}
 
 	return len(newGroups), nil
+}
+
+// AssignImageFaces is the resolver for the assignImageFaces field.
+func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []int, faceGroupID *int, label *string) (*models.AssignImageFacesResult, error) {
+	db := r.DB(ctx)
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, errors.New("unauthorized")
+	}
+
+	if face_detection.GlobalFaceDetector == nil {
+		return nil, ErrFaceDetectorNotInitialized
+	}
+
+	var newLabel *string
+	if faceGroupID == nil {
+		if label == nil || strings.TrimSpace(*label) == "" {
+			return nil, errors.New("choose a person or enter a name")
+		}
+		trimmed := strings.TrimSpace(*label)
+		newLabel = &trimmed
+	}
+
+	result := &models.AssignImageFacesResult{}
+	var movedIDs []int
+
+	err := db.Transaction(func(tx *gorm.DB) error {
+		var destination *models.FaceGroup
+		if faceGroupID != nil {
+			group, err := userOwnedFaceGroup(tx, user, *faceGroupID)
+			if err != nil {
+				return err
+			}
+			destination = group
+		} else {
+			destination = &models.FaceGroup{Label: newLabel}
+			if err := tx.Create(destination).Error; err != nil {
+				return err
+			}
+		}
+		result.FaceGroup = destination
+
+		imageFaces, err := getUserOwnedImageFaces(tx, user, imageFaceIDs)
+		if err != nil {
+			return err
+		}
+
+		// photos on which the destination person already has a face
+		var taken []int
+		if err := tx.Model(&models.ImageFace{}).
+			Where(faceGroupIDIsQuestion, destination.ID).
+			Pluck("media_id", &taken).Error; err != nil {
+			return err
+		}
+		takenMedia := map[int]bool{}
+		for _, mediaID := range taken {
+			takenMedia[mediaID] = true
+		}
+
+		oldGroups := []*models.FaceGroup{}
+		seenGroups := map[int]bool{}
+		for _, imageFace := range imageFaces {
+			if imageFace.FaceGroupID == destination.ID {
+				continue
+			}
+			if takenMedia[imageFace.MediaID] {
+				result.Skipped++
+				continue
+			}
+			takenMedia[imageFace.MediaID] = true
+			movedIDs = append(movedIDs, imageFace.ID)
+
+			if !seenGroups[imageFace.FaceGroupID] {
+				seenGroups[imageFace.FaceGroupID] = true
+				oldGroups = append(oldGroups, &models.FaceGroup{Model: models.Model{ID: imageFace.FaceGroupID}})
+			}
+		}
+
+		if len(movedIDs) > 0 {
+			if err := tx.Model(&models.ImageFace{}).
+				Where("id IN (?)", movedIDs).
+				Update("face_group_id", destination.ID).Error; err != nil {
+				return err
+			}
+		}
+		result.Moved = len(movedIDs)
+
+		if err := deleteEmptyFaceGroups(oldGroups, tx); err != nil {
+			return err
+		}
+
+		// a new person nobody could be moved to is not kept
+		if faceGroupID == nil && result.Moved == 0 {
+			return errors.New("none of the chosen faces could be moved")
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	face_detection.GlobalFaceDetector.MergeImageFaces(movedIDs, int32(result.FaceGroup.ID))
+
+	return result, nil
 }

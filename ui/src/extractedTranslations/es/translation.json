@@ -120,6 +120,14 @@
       "select_faces": "",
       "unpin": ""
     },
+    "assign_faces": {
+      "description": "",
+      "done": "",
+      "done_skipped": "",
+      "new_person": "",
+      "search": "",
+      "title": ""
+    },
     "face_group": {
       "label_placeholder": "Etiqueta",
       "unlabeled": "Sin etiquetar",
@@ -164,6 +172,7 @@
     },
     "recognize_unlabeled_faces_button": "Reconocer caras sin etiquetar",
     "select_faces": {
+      "assign": "",
       "confirm": "",
       "select_all": "",
       "select_none": "",

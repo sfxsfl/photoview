@@ -2,3 +2,21 @@ extend type Mutation {
   "Remove wrongly recognized faces from their person: every face becomes an unlabeled person of its own. Returns how many faces were removed"
   unassignImageFaces(imageFaceIDs: [ID!]!): Int! @isAuthorized
 }
+
+"The outcome of assigning faces to a person"
+type AssignImageFacesResult {
+  "The person the faces now belong to"
+  faceGroup: FaceGroup!
+  "How many faces were moved"
+  moved: Int!
+  "How many faces were left where they were, because the person already has a face on that photo"
+  skipped: Int!
+}
+
+extend type Mutation {
+  """
+  Give wrongly recognized faces the right name: move them to the person faceGroupID,
+  or to a new person called label when faceGroupID is not given
+  """
+  assignImageFaces(imageFaceIDs: [ID!]!, faceGroupID: ID, label: String): AssignImageFacesResult! @isAuthorized
+}

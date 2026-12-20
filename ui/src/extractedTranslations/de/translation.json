@@ -117,6 +117,14 @@
       "select_faces": "Bilder auswählen",
       "unpin": "Aus dem Menü entfernen"
     },
+    "assign_faces": {
+      "title": "Anderer Person zuordnen",
+      "description": "Wer ist auf den {{selected}} ausgewählten Gesichtern zu sehen? Wähle eine Person oder gib einen neuen Namen ein.",
+      "search": "Name der Person",
+      "new_person": "Neue Person „{{name}}“",
+      "done": "{{moved}} {{name}} zugeordnet",
+      "done_skipped": "{{moved}} {{name}} zugeordnet; {{skipped}} übersprungen, weil {{name}} auf diesem Foto schon markiert ist"
+    },
     "face_group": {
       "label_placeholder": "Zuordnung",
       "unlabeled": "Nicht zugeordnet",
@@ -161,10 +169,11 @@
     },
     "recognize_unlabeled_faces_button": "Nicht zugeordnete Gesichter erkennen",
     "select_faces": {
+      "assign": "Anderer Person zuordnen…",
       "confirm": "{{selected}} Bilder von {{name}} lösen? Jedes Gesicht wird zu einer eigenen unbenannten Person, die Fotos selbst bleiben erhalten.",
-      "selected": "{{selected}} ausgewählt",
       "select_all": "Alle auswählen",
       "select_none": "Auswahl aufheben",
+      "selected": "{{selected}} ausgewählt",
       "unassign": "Nicht {{name}} ({{selected}})"
     },
     "tableselect_face_group": {

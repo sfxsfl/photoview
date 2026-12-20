@@ -77,6 +77,12 @@ type ComplexityRoot struct {
 		UserGroup func(childComplexity int) int
 	}
 
+	AssignImageFacesResult struct {
+		FaceGroup func(childComplexity int) int
+		Moved     func(childComplexity int) int
+		Skipped   func(childComplexity int) int
+	}
+
 	AuthorizeResult struct {
 		Status  func(childComplexity int) int
 		Success func(childComplexity int) int
@@ -176,6 +182,7 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
+		AssignImageFaces            func(childComplexity int, imageFaceIDs []int, faceGroupID *int, label *string) int
 		AuthorizeGuest              func(childComplexity int) int
 		AuthorizeUser               func(childComplexity int, username string, password string) int
 		ChangeMyPassword            func(childComplexity int, currentPassword string, newPassword string) int
@@ -442,6 +449,7 @@ type MutationResolver interface {
 	ShareMediaWith(ctx context.Context, mediaID int, groupID *int, userID *int) (*models.MediaShare, error)
 	UnshareMediaWith(ctx context.Context, shareID int) (*models.MediaShare, error)
 	UnassignImageFaces(ctx context.Context, imageFaceIDs []int) (int, error)
+	AssignImageFaces(ctx context.Context, imageFaceIDs []int, faceGroupID *int, label *string) (*models.AssignImageFacesResult, error)
 	AuthorizeUser(ctx context.Context, username string, password string) (*models.AuthorizeResult, error)
 	InitialSetupWizard(ctx context.Context, username string, password string, rootPath string) (*models.AuthorizeResult, error)
 	UpdateUser(ctx context.Context, id int, username *string, password *string, admin *bool) (*models.User, error)
@@ -668,6 +676,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.AlbumShare.UserGroup(childComplexity), true
+
+	case "AssignImageFacesResult.faceGroup":
+		if e.ComplexityRoot.AssignImageFacesResult.FaceGroup == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AssignImageFacesResult.FaceGroup(childComplexity), true
+	case "AssignImageFacesResult.moved":
+		if e.ComplexityRoot.AssignImageFacesResult.Moved == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AssignImageFacesResult.Moved(childComplexity), true
+	case "AssignImageFacesResult.skipped":
+		if e.ComplexityRoot.AssignImageFacesResult.Skipped == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AssignImageFacesResult.Skipped(childComplexity), true
 
 	case "AuthorizeResult.status":
 		if e.ComplexityRoot.AuthorizeResult.Status == nil {
@@ -1075,6 +1102,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.MediaURL.Width(childComplexity), true
 
+	case "Mutation.assignImageFaces":
+		if e.ComplexityRoot.Mutation.AssignImageFaces == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_assignImageFaces_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.AssignImageFaces(childComplexity, args["imageFaceIDs"].([]int), args["faceGroupID"].(*int), args["label"].(*string)), true
 	case "Mutation.authorizeGuest":
 		if e.ComplexityRoot.Mutation.AuthorizeGuest == nil {
 			break
@@ -2398,6 +2436,18 @@ func (ec *executionContext) childFields_AlbumShare(ctx context.Context, field gr
 	return nil, fmt.Errorf("no field named %q was found under type AlbumShare", field.Name)
 }
 
+func (ec *executionContext) childFields_AssignImageFacesResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "faceGroup":
+		return ec.fieldContext_AssignImageFacesResult_faceGroup(ctx, field)
+	case "moved":
+		return ec.fieldContext_AssignImageFacesResult_moved(ctx, field)
+	case "skipped":
+		return ec.fieldContext_AssignImageFacesResult_skipped(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type AssignImageFacesResult", field.Name)
+}
+
 func (ec *executionContext) childFields_AuthorizeResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "success":
@@ -2973,6 +3023,36 @@ func (ec *executionContext) field_FaceGroup_imageFaces_args(ctx context.Context,
 		return nil, err
 	}
 	args["paginate"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_assignImageFaces_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "imageFaceIDs",
+		func(ctx context.Context, v any) ([]int, error) {
+			return ec.unmarshalNID2ᚕintᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["imageFaceIDs"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "faceGroupID",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOID2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["faceGroupID"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "label",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["label"] = arg2
 	return args, nil
 }
 
@@ -4907,6 +4987,84 @@ func (ec *executionContext) fieldContext_AlbumShare_user(_ context.Context, fiel
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _AssignImageFacesResult_faceGroup(ctx context.Context, field graphql.CollectedField, obj *models.AssignImageFacesResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AssignImageFacesResult_faceGroup(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.FaceGroup, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.FaceGroup) graphql.Marshaler {
+			return ec.marshalNFaceGroup2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceGroup(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AssignImageFacesResult_faceGroup(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AssignImageFacesResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceGroup(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AssignImageFacesResult_moved(ctx context.Context, field graphql.CollectedField, obj *models.AssignImageFacesResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AssignImageFacesResult_moved(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Moved, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AssignImageFacesResult_moved(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AssignImageFacesResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _AssignImageFacesResult_skipped(ctx context.Context, field graphql.CollectedField, obj *models.AssignImageFacesResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AssignImageFacesResult_skipped(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Skipped, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AssignImageFacesResult_skipped(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AssignImageFacesResult", field, false, false, "Int")
 }
 
 func (ec *executionContext) _AuthorizeResult_success(ctx context.Context, field graphql.CollectedField, obj *models.AuthorizeResult) (ret graphql.Marshaler) {
@@ -8212,6 +8370,63 @@ func (ec *executionContext) fieldContext_Mutation_unassignImageFaces(ctx context
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_unassignImageFaces_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_assignImageFaces(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_assignImageFaces(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().AssignImageFaces(ctx, fc.Args["imageFaceIDs"].([]int), fc.Args["faceGroupID"].(*int), fc.Args["label"].(*string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal *models.AssignImageFacesResult
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *models.AssignImageFacesResult) graphql.Marshaler {
+			return ec.marshalNAssignImageFacesResult2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐAssignImageFacesResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_assignImageFaces(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AssignImageFacesResult(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_assignImageFaces_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -13628,6 +13843,49 @@ func (ec *executionContext) _AlbumShare(ctx context.Context, sel ast.SelectionSe
 	return out
 }
 
+var assignImageFacesResultImplementors = []string{"AssignImageFacesResult"}
+
+func (ec *executionContext) _AssignImageFacesResult(ctx context.Context, sel ast.SelectionSet, obj *models.AssignImageFacesResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, assignImageFacesResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AssignImageFacesResult")
+		case "faceGroup":
+			out.Values[i] = ec._AssignImageFacesResult_faceGroup(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "moved":
+			out.Values[i] = ec._AssignImageFacesResult_moved(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "skipped":
+			out.Values[i] = ec._AssignImageFacesResult_skipped(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var authorizeResultImplementors = []string{"AuthorizeResult"}
 
 func (ec *executionContext) _AuthorizeResult(ctx context.Context, sel ast.SelectionSet, obj *models.AuthorizeResult) graphql.Marshaler {
@@ -14496,6 +14754,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "unassignImageFaces":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_unassignImageFaces(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "assignImageFaces":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_assignImageFaces(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -16012,6 +16277,14 @@ func (ec *executionContext) marshalNAny2interface(ctx context.Context, sel ast.S
 		graphql.AddInvalidNullFromMarshaler(ctx, "Any!")
 	}
 	return res
+}
+
+func (ec *executionContext) marshalNAssignImageFacesResult2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐAssignImageFacesResult(ctx context.Context, sel ast.SelectionSet, v *models.AssignImageFacesResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "AssignImageFacesResult!")
+		return graphql.Null
+	}
+	return ec._AssignImageFacesResult(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNAuthorizeResult2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐAuthorizeResult(ctx context.Context, sel ast.SelectionSet, v *models.AuthorizeResult) graphql.Marshaler {

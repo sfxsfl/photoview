@@ -1,6 +1,7 @@
 import { gql, useQuery } from '@apollo/client'
 import React, { useEffect, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import PaginateLoader from '../../../components/PaginateLoader'
 import MediaGallery from '../../../components/photoGallery/MediaGallery'
 import { mediaGalleryReducer } from '../../../components/photoGallery/mediaGalleryReducer'
@@ -53,7 +54,7 @@ type SingleFaceGroupProps = {
 const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
   const { t } = useTranslation()
 
-  const { data, error, loading, fetchMore } = useQuery<
+  const { data, error, loading, fetchMore, refetch } = useQuery<
     singleFaceGroup,
     singleFaceGroupVariables
   >(SINGLE_FACE_GROUP, {
@@ -85,6 +86,16 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
 
   const faceGroup = data?.faceGroup
   const [selecting, setSelecting] = useState(false)
+  // where to go when all faces were moved away and the person is deleted
+  const [movedTo, setMovedTo] = useState<string | null>(null)
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (selecting && data && data.faceGroup.imageFaces.length === 0) {
+      setSelecting(false)
+      navigate(movedTo ? `/people/${movedTo}` : '/people')
+    }
+  }, [data])
 
   if (error) {
     return <div>{error.message}</div>
@@ -99,12 +110,17 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
       <div>
         {selecting && faceGroup ? (
           <FaceSelectionGrid
+            faceGroupID={faceGroup.id}
             personName={
               faceGroup.label ??
               t('people_page.face_group.unlabeled_person', 'Unlabeled person')
             }
             imageFaces={faceGroup.imageFaces}
             onDone={() => setSelecting(false)}
+            onMoved={faceGroupID => {
+              setMovedTo(faceGroupID)
+              refetch()
+            }}
           />
         ) : (
           <MediaGallery

@@ -114,6 +114,14 @@
       "select_faces": "",
       "unpin": ""
     },
+    "assign_faces": {
+      "description": "",
+      "done": "",
+      "done_skipped": "",
+      "new_person": "",
+      "search": "",
+      "title": ""
+    },
     "face_group": {
       "label_placeholder": "名称",
       "unlabeled": "未命名",
@@ -158,6 +166,7 @@
     },
     "recognize_unlabeled_faces_button": "已识别的未命名面孔",
     "select_faces": {
+      "assign": "",
       "confirm": "",
       "select_all": "",
       "select_none": "",

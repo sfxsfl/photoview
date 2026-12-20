@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import classNames from 'classnames'
 import { Button } from '../../../primitives/form/Input'
 import FaceCircleImage from '../FaceCircleImage'
+import AssignFacesModal from './AssignFacesModal'
 import { singleFaceGroup_faceGroup_imageFaces } from './__generated__/singleFaceGroup'
 import {
   unassignImageFaces,
@@ -17,29 +18,37 @@ export const UNASSIGN_IMAGE_FACES_MUTATION = gql`
 `
 
 type FaceSelectionGridProps = {
+  faceGroupID: string
   personName: string
   imageFaces: singleFaceGroup_faceGroup_imageFaces[]
   onDone(): void
+  /** The faces were moved to this person, or removed from any (null): reload the list. */
+  onMoved?(faceGroupID: string | null): void
 }
 
 /** Pick faces of a person, e.g. wrongly recognized ones, and remove them from the person. */
 const FaceSelectionGrid = ({
+  faceGroupID,
   personName,
   imageFaces,
   onDone,
+  onMoved,
 }: FaceSelectionGridProps) => {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [assignOpen, setAssignOpen] = useState(false)
+  const [status, setStatus] = useState<string | null>(null)
 
   const [unassign, { loading }] = useMutation<
     unassignImageFaces,
     unassignImageFacesVariables
   >(UNASSIGN_IMAGE_FACES_MUTATION, {
-    refetchQueries: ['singleFaceGroup', 'myFaces', 'pinnedFaces'],
+    refetchQueries: ['myFaces', 'pinnedFaces'],
     awaitRefetchQueries: true,
   })
 
   const toggle = (id: string) => {
+    setStatus(null)
     const next = new Set(selected)
     if (next.has(id)) next.delete(id)
     else next.add(id)
@@ -63,6 +72,7 @@ const FaceSelectionGrid = ({
 
     unassign({ variables: { imageFaceIDs: [...selected] } })
       .then(() => {
+        onMoved?.(null)
         setSelected(new Set())
         onDone()
       })
@@ -104,8 +114,50 @@ const FaceSelectionGrid = ({
             }
           )}
         </Button>
+        <Button
+          variant="positive"
+          disabled={selected.size === 0 || loading}
+          onClick={() => setAssignOpen(true)}
+        >
+          {t('people_page.select_faces.assign', 'Assign to another person…')}
+        </Button>
         <Button onClick={onDone}>{t('general.action.cancel', 'Cancel')}</Button>
       </div>
+      {status && (
+        <p role="status" className="mb-4 text-green-700 dark:text-green-400">
+          {status}
+        </p>
+      )}
+      <AssignFacesModal
+        open={assignOpen}
+        onClose={() => setAssignOpen(false)}
+        imageFaceIDs={[...selected]}
+        currentFaceGroupID={faceGroupID}
+        onAssigned={result => {
+          onMoved?.(result.faceGroup.id)
+          setAssignOpen(false)
+          setSelected(new Set())
+          const name =
+            result.faceGroup.label ??
+            t('people_page.face_group.unlabeled', 'Unlabeled')
+          setStatus(
+            result.skipped > 0
+              ? t(
+                  'people_page.assign_faces.done_skipped',
+                  '{{moved}} assigned to {{name}}; {{skipped}} skipped, because {{name}} is already marked on that photo',
+                  { moved: result.moved, skipped: result.skipped, name }
+                )
+              : t(
+                  'people_page.assign_faces.done',
+                  '{{moved}} assigned to {{name}}',
+                  {
+                    moved: result.moved,
+                    name,
+                  }
+                )
+          )
+        }}
+      />
       <ul className="flex flex-wrap gap-4">
         {imageFaces.map(face => {
           const isSelected = selected.has(face.id)

@@ -10,6 +10,16 @@ import (
 	"time"
 )
 
+// The outcome of assigning faces to a person
+type AssignImageFacesResult struct {
+	// The person the faces now belong to
+	FaceGroup *FaceGroup `json:"faceGroup"`
+	// How many faces were moved
+	Moved int `json:"moved"`
+	// How many faces were left where they were, because the person already has a face on that photo
+	Skipped int `json:"skipped"`
+}
+
 type AuthorizeResult struct {
 	Success bool `json:"success"`
 	// A textual status message describing the result, can be used to show an error message when `success` is false

@@ -543,3 +543,58 @@ func TestUnassignImageFaces(t *testing.T) {
 	expectFaceGroupExists(t, r, 1, true)
 	expectFaceGroupExists(t, r, 2, false)
 }
+
+func TestAssignImageFaces(t *testing.T) {
+	setup := func(t *testing.T) (*mutationResolver, context.Context) {
+		r, ctx, _ := setupFaceMutationTest(t)
+		createFaceMutationFixtures(t, r)
+		testDataList := []models.ImageFace{
+			{Model: models.Model{ID: 1}, FaceGroupID: 1, MediaID: 1},
+			{Model: models.Model{ID: 2}, FaceGroupID: 1, MediaID: 2},
+			{Model: models.Model{ID: 3}, FaceGroupID: 1, MediaID: 3},
+			{Model: models.Model{ID: 4}, FaceGroupID: 2, MediaID: 3},
+		}
+		if err := r.database.Create(&testDataList).Error; err != nil {
+			t.Fatal(err)
+		}
+		return r, ctx
+	}
+
+	t.Run("moves faces to an existing person, skipping photos it is already on", func(t *testing.T) {
+		r, ctx := setup(t)
+		destination := 2
+
+		result, err := r.AssignImageFaces(ctx, []int{2, 3}, &destination, nil)
+		if err != nil {
+			t.Fatal("AssignImageFaces failed:", err)
+		}
+		if result.FaceGroup.ID != 2 || result.Moved != 1 || result.Skipped != 1 {
+			t.Fatalf("expected 1 moved and 1 skipped into group 2, got %+v", result)
+		}
+		expectFaceGroups(t, r, map[int]int{1: 1, 2: 2, 3: 1, 4: 2})
+	})
+
+	t.Run("moves faces to a new person with the given name", func(t *testing.T) {
+		r, ctx := setup(t)
+		label := "  Alicia "
+
+		result, err := r.AssignImageFaces(ctx, []int{1, 2, 3}, nil, &label)
+		if err != nil {
+			t.Fatal("AssignImageFaces failed:", err)
+		}
+		if result.Moved != 3 || result.FaceGroup.Label == nil || *result.FaceGroup.Label != "Alicia" {
+			t.Fatalf("expected 3 faces moved to a new person Alicia, got %+v", result)
+		}
+		id := result.FaceGroup.ID
+		expectFaceGroups(t, r, map[int]int{1: id, 2: id, 3: id})
+		expectFaceGroupExists(t, r, 1, false)
+	})
+
+	t.Run("needs a person or a name", func(t *testing.T) {
+		r, ctx := setup(t)
+		empty := " "
+		if _, err := r.AssignImageFaces(ctx, []int{1}, nil, &empty); err == nil {
+			t.Fatal("expected an error without a person or name")
+		}
+	})
+}

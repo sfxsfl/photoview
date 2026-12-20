@@ -117,6 +117,14 @@
       "select_faces": "Select photos",
       "unpin": "Remove from menu"
     },
+    "assign_faces": {
+      "description": "Choose who the {{selected}} selected faces show, or type a new name.",
+      "done": "{{moved}} assigned to {{name}}",
+      "done_skipped": "{{moved}} assigned to {{name}}; {{skipped}} skipped, because {{name}} is already marked on that photo",
+      "new_person": "New person \"{{name}}\"",
+      "search": "Name of the person",
+      "title": "Assign to another person"
+    },
     "face_group": {
       "label_placeholder": "Label",
       "unlabeled": "Unlabeled",
@@ -161,6 +169,7 @@
     },
     "recognize_unlabeled_faces_button": "Recognize unlabeled faces",
     "select_faces": {
+      "assign": "Assign to another person…",
       "confirm": "Remove {{selected}} photos from {{name}}? Each face becomes an unlabeled person; the photos themselves stay.",
       "select_all": "Select all",
       "select_none": "Select none",

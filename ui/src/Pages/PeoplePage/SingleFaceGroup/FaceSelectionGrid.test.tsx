@@ -4,8 +4,22 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import FaceSelectionGrid, {
   UNASSIGN_IMAGE_FACES_MUTATION,
 } from './FaceSelectionGrid'
+import { ASSIGN_IMAGE_FACES_MUTATION } from './AssignFacesModal'
+import { MY_FACES_QUERY } from '../PeoplePage'
+import { MediaType } from '../../../__generated__/globalTypes'
+import { singleFaceGroup_faceGroup_imageFaces } from './__generated__/singleFaceGroup'
 
-const face = (id: string, title: string) => ({
+beforeAll(() => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    vi.fn(() => ({ observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() }))
+  )
+})
+
+const face = (
+  id: string,
+  title: string
+): singleFaceGroup_faceGroup_imageFaces => ({
   __typename: 'ImageFace' as const,
   id,
   rectangle: {
@@ -18,7 +32,7 @@ const face = (id: string, title: string) => ({
   media: {
     __typename: 'Media' as const,
     id: `m${id}`,
-    type: 'Photo',
+    type: MediaType.Photo,
     title,
     blurhash: null,
     thumbnail: {
@@ -50,11 +64,13 @@ test('removes the selected faces from the person', async () => {
       ]}
     >
       <FaceSelectionGrid
+        faceGroupID="7"
         personName="Lena U."
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        imageFaces={
-          [face('1', 'a.jpg'), face('2', 'b.jpg'), face('3', 'c.jpg')] as any
-        }
+        imageFaces={[
+          face('1', 'a.jpg'),
+          face('2', 'b.jpg'),
+          face('3', 'c.jpg'),
+        ]}
         onDone={done}
       />
     </MockedProvider>
@@ -73,4 +89,68 @@ test('removes the selected faces from the person', async () => {
   await waitFor(() => expect(unassigned).toHaveBeenCalled())
   await waitFor(() => expect(done).toHaveBeenCalled())
   confirm.mockRestore()
+})
+
+test('assigns the selected faces to a new person', async () => {
+  const assigned = vi.fn(() => ({
+    data: {
+      assignImageFaces: {
+        __typename: 'AssignImageFacesResult',
+        faceGroup: { __typename: 'FaceGroup', id: '9', label: 'Alicia' },
+        moved: 1,
+        skipped: 1,
+      },
+    },
+  }))
+
+  render(
+    <MockedProvider
+      mocks={[
+        {
+          request: { query: MY_FACES_QUERY },
+          result: { data: { myFaceGroups: [] } },
+        },
+        {
+          request: { query: MY_FACES_QUERY },
+          result: { data: { myFaceGroups: [] } },
+        },
+        {
+          request: {
+            query: ASSIGN_IMAGE_FACES_MUTATION,
+            variables: { imageFaceIDs: ['2', '3'], label: 'Alicia' },
+          },
+          result: assigned,
+        },
+      ]}
+    >
+      <FaceSelectionGrid
+        faceGroupID="7"
+        personName="Lena U."
+        imageFaces={[
+          face('1', 'a.jpg'),
+          face('2', 'b.jpg'),
+          face('3', 'c.jpg'),
+        ]}
+        onDone={() => undefined}
+      />
+    </MockedProvider>
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'b.jpg' }))
+  fireEvent.click(screen.getByRole('button', { name: 'c.jpg' }))
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Assign to another person…' })
+  )
+
+  fireEvent.change(await screen.findByPlaceholderText('Name of the person'), {
+    target: { value: 'Alicia' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: /New person "Alicia"/ }))
+
+  await waitFor(() => expect(assigned).toHaveBeenCalled())
+  expect(
+    await screen.findByText(
+      '1 assigned to Alicia; 1 skipped, because Alicia is already marked on that photo'
+    )
+  ).toBeInTheDocument()
 })
