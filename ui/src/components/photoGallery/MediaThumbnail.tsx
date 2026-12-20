@@ -33,7 +33,7 @@ const LazyPhoto = (photoProps: LazyPhotoProps) => {
   return <StyledPhoto {...photoProps} lazyLoading />
 }
 
-const PhotoOverlay = styled.div<{ active: boolean }>`
+const PhotoOverlay = styled.div<{ active: boolean; checked?: boolean }>`
   width: 100%;
   height: 100%;
   position: absolute;
@@ -45,6 +45,13 @@ const PhotoOverlay = styled.div<{ active: boolean }>`
     `
       outline: 4px solid rgba(65, 131, 196, 0.6);
       outline-offset: -4px;
+    `}
+
+  ${({ checked }) =>
+    checked &&
+    `
+      outline: 5px solid #2185d0;
+      outline-offset: -5px;
     `}
 `
 
@@ -129,6 +136,52 @@ const SidebarIconWrapper = styled(HoverIcon)`
   right: 0;
 `
 
+const CheckIconWrapper = styled(HoverIcon)<{ $visible: boolean }>`
+  margin: 10px !important;
+  position: absolute;
+  top: 0;
+  left: 0;
+  ${({ $visible }) => ($visible ? 'opacity: 1 !important;' : '')}
+`
+
+type CheckIconProps = {
+  checked: boolean
+  visible: boolean
+  label: string
+  onClick(e: React.MouseEvent<HTMLButtonElement, MouseEvent>): void
+}
+
+const CheckIcon = ({ checked, visible, label, onClick }: CheckIconProps) => (
+  <CheckIconWrapper
+    $visible={visible || checked}
+    onClick={onClick}
+    role="checkbox"
+    aria-checked={checked}
+    aria-label={label}
+    title={label}
+  >
+    <svg width="26" height="26" viewBox="0 0 26 26" className="m-auto">
+      <circle
+        cx="13"
+        cy="13"
+        r="11"
+        fill={checked ? '#2185d0' : 'rgba(0,0,0,0.25)'}
+        stroke="white"
+        strokeWidth="2"
+      />
+      <path
+        d="M8 13.5l3.2 3.2L18 10"
+        fill="none"
+        stroke="white"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={checked ? 1 : 0.85}
+      />
+    </svg>
+  </CheckIconWrapper>
+)
+
 const VideoThumbnailIcon = styled(VideoThumbnailIconSVG)`
   color: rgba(255, 255, 255, 0.8);
   position: absolute;
@@ -136,12 +189,22 @@ const VideoThumbnailIcon = styled(VideoThumbnailIconSVG)`
   top: calc(50% - 22px);
 `
 
+/** Marking photos with a check, e.g. to change who they show. */
+export type MediaCheck = {
+  checked: boolean
+  /** some photo is checked: show every check, and a click checks the photo */
+  checking: boolean
+  label: string
+  toggle(): void
+}
+
 type MediaThumbnailProps = {
   media: MediaGalleryFields
   active: boolean
   selectImage(): void
   clickPresent(): void
   clickFavorite(): void
+  check?: MediaCheck
 }
 
 export const MediaThumbnail = ({
@@ -150,6 +213,7 @@ export const MediaThumbnail = ({
   selectImage,
   clickPresent,
   clickFavorite,
+  check,
 }: MediaThumbnailProps) => {
   let heartIcon = null
   if (media.favorite !== undefined) {
@@ -184,7 +248,8 @@ export const MediaThumbnail = ({
         minWidth: `clamp(124px, ${minWidth}px, 100% - 8px)`,
       }}
       onClick={() => {
-        clickPresent()
+        if (check?.checking) check.toggle()
+        else clickPresent()
       }}
     >
       <div
@@ -196,8 +261,19 @@ export const MediaThumbnail = ({
       >
         <LazyPhoto src={media.thumbnail?.url} blurhash={media.blurhash} />
       </div>
-      <PhotoOverlay active={active}>
+      <PhotoOverlay active={active} checked={check?.checked}>
         {videoIcon}
+        {check && (
+          <CheckIcon
+            checked={check.checked}
+            visible={check.checking}
+            label={check.label}
+            onClick={e => {
+              e.stopPropagation()
+              check.toggle()
+            }}
+          />
+        )}
         <SidebarIcon
           onClick={e => {
             e.stopPropagation()

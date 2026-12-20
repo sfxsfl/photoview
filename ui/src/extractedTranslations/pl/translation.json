@@ -120,7 +120,6 @@
       "merge_people": "Połącz twarze",
       "move_faces": "Przenieś twarze",
       "pin": "",
-      "select_faces": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -174,13 +173,11 @@
       }
     },
     "recognize_unlabeled_faces_button": "Rozpoznaj nieoznakowane twarze",
-    "select_faces": {
+    "selection": {
       "assign": "",
-      "confirm": "",
-      "select_all": "",
-      "select_none": "",
-      "selected": "",
-      "unassign": ""
+      "clear": "",
+      "detached": "",
+      "hint": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Szukaj twarzy..."
@@ -188,6 +185,9 @@
     "tableselect_image_faces": {
       "search_images_placeholder": "Szukaj obrazów..."
     }
+  },
+  "photo_gallery": {
+    "select_photo": ""
   },
   "photos_page": {
     "title": "Oś czasu"

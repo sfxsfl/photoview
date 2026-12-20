@@ -111,7 +111,6 @@
       "merge_people": "合并面孔至",
       "move_faces": "移动面孔至",
       "pin": "",
-      "select_faces": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -165,13 +164,11 @@
       }
     },
     "recognize_unlabeled_faces_button": "已识别的未命名面孔",
-    "select_faces": {
+    "selection": {
       "assign": "",
-      "confirm": "",
-      "select_all": "",
-      "select_none": "",
-      "selected": "",
-      "unassign": ""
+      "clear": "",
+      "detached": "",
+      "hint": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "搜寻面孔..."
@@ -179,6 +176,9 @@
     "tableselect_image_faces": {
       "search_images_placeholder": "搜寻照片..."
     }
+  },
+  "photo_gallery": {
+    "select_photo": ""
   },
   "photos_page": {
     "title": "时间线"

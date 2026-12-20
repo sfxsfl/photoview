@@ -7,7 +7,6 @@ import MediaGallery from '../../../components/photoGallery/MediaGallery'
 import { mediaGalleryReducer } from '../../../components/photoGallery/mediaGalleryReducer'
 import useScrollPagination from '../../../hooks/useScrollPagination'
 import FaceGroupTitle from './FaceGroupTitle'
-import FaceSelectionGrid from './FaceSelectionGrid'
 import {
   singleFaceGroup,
   singleFaceGroupVariables,
@@ -85,17 +84,32 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
   }, [data])
 
   const faceGroup = data?.faceGroup
-  const [selecting, setSelecting] = useState(false)
-  // where to go when all faces were moved away and the person is deleted
-  const [movedTo, setMovedTo] = useState<string | null>(null)
+  // photos the user marked, by media id
+  const [selectedMedia, setSelectedMedia] = useState<Set<string>>(new Set())
+  // set after faces left this person: where to go if it was the last of them
+  const [movedTo, setMovedTo] = useState<string | null | undefined>(undefined)
   const navigate = useNavigate()
 
   useEffect(() => {
-    if (selecting && data && data.faceGroup.imageFaces.length === 0) {
-      setSelecting(false)
+    if (
+      movedTo !== undefined &&
+      data &&
+      data.faceGroup.imageFaces.length === 0
+    ) {
       navigate(movedTo ? `/people/${movedTo}` : '/people')
     }
   }, [data])
+
+  const selectedImageFaceIDs = (faceGroup?.imageFaces ?? [])
+    .filter(face => selectedMedia.has(face.media.id))
+    .map(face => face.id)
+
+  const toggleMedia = (mediaID: string) => {
+    const next = new Set(selectedMedia)
+    if (next.has(mediaID)) next.delete(mediaID)
+    else next.add(mediaID)
+    setSelectedMedia(next)
+  }
 
   if (error) {
     return <div>{error.message}</div>
@@ -105,30 +119,20 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
     <div ref={containerElem}>
       <FaceGroupTitle
         faceGroup={faceGroup}
-        onSelectFaces={() => setSelecting(true)}
+        selectedImageFaceIDs={selectedImageFaceIDs}
+        clearSelection={() => setSelectedMedia(new Set())}
+        onFacesMoved={faceGroupID => {
+          setMovedTo(faceGroupID)
+          refetch()
+        }}
       />
       <div>
-        {selecting && faceGroup ? (
-          <FaceSelectionGrid
-            faceGroupID={faceGroup.id}
-            personName={
-              faceGroup.label ??
-              t('people_page.face_group.unlabeled_person', 'Unlabeled person')
-            }
-            imageFaces={faceGroup.imageFaces}
-            onDone={() => setSelecting(false)}
-            onMoved={faceGroupID => {
-              setMovedTo(faceGroupID)
-              refetch()
-            }}
-          />
-        ) : (
-          <MediaGallery
-            loading={loading}
-            dispatchMedia={dispatchMedia}
-            mediaState={mediaState}
-          />
-        )}
+        <MediaGallery
+          loading={loading}
+          dispatchMedia={dispatchMedia}
+          mediaState={mediaState}
+          selection={{ selected: selectedMedia, toggle: toggleMedia }}
+        />
         <PaginateLoader
           active={!finishedLoadingMore && !loading}
           text={t('general.loading.paginate.media', 'Loading more media')}

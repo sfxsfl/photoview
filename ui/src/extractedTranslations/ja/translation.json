@@ -111,7 +111,6 @@
       "merge_people": "顔グループを統合",
       "move_faces": "顔グループを移動",
       "pin": "",
-      "select_faces": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -165,13 +164,11 @@
       }
     },
     "recognize_unlabeled_faces_button": "未ラベルの顔を認識",
-    "select_faces": {
+    "selection": {
       "assign": "",
-      "confirm": "",
-      "select_all": "",
-      "select_none": "",
-      "selected": "",
-      "unassign": ""
+      "clear": "",
+      "detached": "",
+      "hint": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "顔グループを検索…"
@@ -179,6 +176,9 @@
     "tableselect_image_faces": {
       "search_images_placeholder": "写真を検索…"
     }
+  },
+  "photo_gallery": {
+    "select_photo": ""
   },
   "photos_page": {
     "title": "タイムライン"

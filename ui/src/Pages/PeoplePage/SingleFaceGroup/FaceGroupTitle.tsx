@@ -24,6 +24,12 @@ import {
   setFaceGroupPinnedVariables,
 } from './__generated__/setFaceGroupPinned'
 import { PINNED_FACES_QUERY } from '../../../components/layout/PinnedPeople'
+import { UNASSIGN_IMAGE_FACES_MUTATION } from './faceActions'
+import {
+  unassignImageFaces,
+  unassignImageFacesVariables,
+} from './__generated__/unassignImageFaces'
+import AssignFacesModal from './AssignFacesModal'
 
 export const SET_FACE_GROUP_PINNED_MUTATION = gql`
   mutation setFaceGroupPinned($faceGroupID: ID!, $pinned: Boolean!) {
@@ -36,10 +42,19 @@ export const SET_FACE_GROUP_PINNED_MUTATION = gql`
 
 type FaceGroupTitleProps = {
   faceGroup?: singleFaceGroup_faceGroup
-  onSelectFaces?(): void
+  /** faces of this person on the photos the user marked */
+  selectedImageFaceIDs?: string[]
+  clearSelection?(): void
+  /** the marked faces left this person: for another one, or for none (null) */
+  onFacesMoved?(faceGroupID: string | null): void
 }
 
-const FaceGroupTitle = ({ faceGroup, onSelectFaces }: FaceGroupTitleProps) => {
+const FaceGroupTitle = ({
+  faceGroup,
+  selectedImageFaceIDs = [],
+  clearSelection,
+  onFacesMoved,
+}: FaceGroupTitleProps) => {
   const { t } = useTranslation()
 
   const [editLabel, setEditLabel] = useState(false)
@@ -62,6 +77,45 @@ const FaceGroupTitle = ({ faceGroup, onSelectFaces }: FaceGroupTitleProps) => {
   >(SET_FACE_GROUP_PINNED_MUTATION, {
     refetchQueries: [{ query: PINNED_FACES_QUERY }],
   })
+
+  const [assignModalOpen, setAssignModalOpen] = useState(false)
+  const [status, setStatus] = useState<string | null>(null)
+  const selectedCount = selectedImageFaceIDs.length
+
+  useEffect(() => {
+    if (selectedCount > 0) setStatus(null)
+  }, [selectedCount])
+
+  const [unassign, { loading: unassignLoading }] = useMutation<
+    unassignImageFaces,
+    unassignImageFacesVariables
+  >(UNASSIGN_IMAGE_FACES_MUTATION, {
+    refetchQueries: ['myFaces', 'pinnedFaces'],
+  })
+
+  const personName =
+    faceGroup?.label ??
+    t('people_page.face_group.unlabeled_person', 'Unlabeled person')
+
+  // Remove this person from the marked photos; other people on them stay
+  const detachSelected = () => {
+    const count = selectedCount
+    unassign({ variables: { imageFaceIDs: selectedImageFaceIDs } })
+      .then(() => {
+        clearSelection?.()
+        onFacesMoved?.(null)
+        setStatus(
+          t(
+            'people_page.selection.detached',
+            '{{count_photos}} photos no longer show {{name}}',
+            { count_photos: count, name: personName }
+          )
+        )
+      })
+      .catch(() => {
+        // the error link shows the error
+      })
+  }
 
   const resetLabel = () => {
     setInputValue(faceGroup?.label ?? '')
@@ -177,17 +231,27 @@ const FaceGroupTitle = ({ faceGroup, onSelectFaces }: FaceGroupTitleProps) => {
               {t('people_page.action_label.merge_face', 'Merge face')}
             </Button>
           </li>
-          {onSelectFaces && (
-            <li>
-              <Button onClick={onSelectFaces}>
-                {t('people_page.action_label.select_faces', 'Select photos')}
-              </Button>
-            </li>
-          )}
           <li>
-            <Button onClick={() => setDetachModalOpen(true)}>
-              {t('people_page.action_label.detach_images', 'Detach images')}
-            </Button>
+            {selectedCount > 0 ? (
+              <Button
+                variant="negative"
+                disabled={unassignLoading}
+                onClick={detachSelected}
+              >
+                {t('people_page.action_label.detach_images', 'Detach images')} (
+                {selectedCount})
+              </Button>
+            ) : (
+              <Button
+                title={t(
+                  'people_page.selection.hint',
+                  'Tip: mark photos with the check in their corner first'
+                )}
+                onClick={() => setDetachModalOpen(true)}
+              >
+                {t('people_page.action_label.detach_images', 'Detach images')}
+              </Button>
+            )}
           </li>
           <li>
             <Button onClick={() => setMoveModalOpen(true)}>
@@ -214,9 +278,67 @@ const FaceGroupTitle = ({ faceGroup, onSelectFaces }: FaceGroupTitleProps) => {
               </Button>
             </li>
           )}
+          {selectedCount > 0 && (
+            <>
+              <li>
+                <Button
+                  variant="positive"
+                  onClick={() => setAssignModalOpen(true)}
+                >
+                  {t(
+                    'people_page.selection.assign',
+                    'Assign to another person…'
+                  )}{' '}
+                  ({selectedCount})
+                </Button>
+              </li>
+              <li>
+                <Button onClick={() => clearSelection?.()}>
+                  {t('people_page.selection.clear', 'Clear selection')}
+                </Button>
+              </li>
+            </>
+          )}
         </ul>
+        {status && (
+          <p
+            role="status"
+            className="-mt-3 mb-6 text-green-700 dark:text-green-400"
+          >
+            {status}
+          </p>
+        )}
       </div>
       {modals}
+      {faceGroup && (
+        <AssignFacesModal
+          open={assignModalOpen}
+          onClose={() => setAssignModalOpen(false)}
+          imageFaceIDs={selectedImageFaceIDs}
+          currentFaceGroupID={faceGroup.id}
+          onAssigned={result => {
+            setAssignModalOpen(false)
+            clearSelection?.()
+            onFacesMoved?.(result.faceGroup.id)
+            const name =
+              result.faceGroup.label ??
+              t('people_page.face_group.unlabeled', 'Unlabeled')
+            setStatus(
+              result.skipped > 0
+                ? t(
+                    'people_page.assign_faces.done_skipped',
+                    '{{moved}} assigned to {{name}}; {{skipped}} skipped, because {{name}} is already marked on that photo',
+                    { moved: result.moved, skipped: result.skipped, name }
+                  )
+                : t(
+                    'people_page.assign_faces.done',
+                    '{{moved}} assigned to {{name}}',
+                    { moved: result.moved, name }
+                  )
+            )
+          }}
+        />
+      )}
     </>
   )
 }

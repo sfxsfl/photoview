@@ -2,6 +2,19 @@
   "album_upload": {
     "files": ""
   },
+  "people_page": {
+    "action_label": {
+      "select_faces": ""
+    },
+    "select_faces": {
+      "assign": "",
+      "confirm": "",
+      "select_all": "",
+      "select_none": "",
+      "selected": "",
+      "unassign": ""
+    }
+  },
   "shared_page": {
     "individual_photos_other": "",
     "individual_photos_title": ""

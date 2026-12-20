@@ -117,7 +117,6 @@
       "merge_people": "Fusionner les personnes",
       "move_faces": "Déplacer les visages",
       "pin": "",
-      "select_faces": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -171,13 +170,11 @@
       }
     },
     "recognize_unlabeled_faces_button": "Reconnaître les visages sans étiquette",
-    "select_faces": {
+    "selection": {
       "assign": "",
-      "confirm": "",
-      "select_all": "",
-      "select_none": "",
-      "selected": "",
-      "unassign": ""
+      "clear": "",
+      "detached": "",
+      "hint": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Rechercher des visages..."
@@ -185,6 +182,9 @@
     "tableselect_image_faces": {
       "search_images_placeholder": "Rechercher des images..."
     }
+  },
+  "photo_gallery": {
+    "select_photo": ""
   },
   "photos_page": {
     "title": "Photos"

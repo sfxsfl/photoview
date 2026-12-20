@@ -30,7 +30,8 @@
       "change_label": null,
       "detach_face": null,
       "merge_face": null,
-      "move_faces": null
+      "move_faces": null,
+      "select_faces": "Bilder auswählen"
     },
     "face_group": {
       "action": {
@@ -80,6 +81,14 @@
         },
         "title": null
       }
+    },
+    "select_faces": {
+      "assign": "Anderer Person zuordnen…",
+      "confirm": "{{selected}} Bilder von {{name}} lösen? Jedes Gesicht wird zu einer eigenen unbenannten Person, die Fotos selbst bleiben erhalten.",
+      "select_all": "Alle auswählen",
+      "select_none": "Auswahl aufheben",
+      "selected": "{{selected}} ausgewählt",
+      "unassign": "Nicht {{name}} ({{selected}})"
     },
     "table": {
       "select_face_group": {

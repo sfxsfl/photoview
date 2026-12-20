@@ -26,7 +26,8 @@
       "change_label": null,
       "detach_face": null,
       "merge_face": null,
-      "move_faces": null
+      "move_faces": null,
+      "select_faces": ""
     },
     "face_group": {
       "action": {
@@ -48,6 +49,14 @@
         },
         "title": "Vælg gruppe at flette med"
       }
+    },
+    "select_faces": {
+      "assign": "",
+      "confirm": "",
+      "select_all": "",
+      "select_none": "",
+      "selected": "",
+      "unassign": ""
     },
     "table": {
       "select_face_group": {

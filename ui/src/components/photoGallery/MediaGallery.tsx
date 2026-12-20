@@ -1,6 +1,7 @@
 import React, { useContext } from 'react'
 import styled from 'styled-components'
 import { MediaThumbnail, MediaPlaceholder } from './MediaThumbnail'
+import { useTranslation } from 'react-i18next'
 import PresentView from './presentView/PresentView'
 import {
   openPresentModeAction,
@@ -54,13 +55,26 @@ export const MEDIA_GALLERY_FRAGMENT = gql`
   }
 `
 
+/** Photos the user marked, by media id */
+export type MediaSelection = {
+  selected: Set<string>
+  toggle(mediaID: string): void
+}
+
 type MediaGalleryProps = {
   loading: boolean
   mediaState: MediaGalleryState
   dispatchMedia: React.Dispatch<PhotoGalleryAction>
+  /** lets the user mark photos with a check */
+  selection?: MediaSelection
 }
 
-const MediaGallery = ({ mediaState, dispatchMedia }: MediaGalleryProps) => {
+const MediaGallery = ({
+  mediaState,
+  dispatchMedia,
+  selection,
+}: MediaGalleryProps) => {
+  const { t } = useTranslation()
   const [markFavorite] = useMarkFavoriteMutation()
 
   const { media, activeIndex, presenting } = mediaState
@@ -77,6 +91,14 @@ const MediaGallery = ({ mediaState, dispatchMedia }: MediaGalleryProps) => {
           key={media.id}
           media={media}
           active={active}
+          check={
+            selection && {
+              checked: selection.selected.has(media.id),
+              checking: selection.selected.size > 0,
+              label: t('photo_gallery.select_photo', 'Select photo'),
+              toggle: () => selection.toggle(media.id),
+            }
+          }
           selectImage={() => {
             dispatchMedia({
               type: 'selectImage',

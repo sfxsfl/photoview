@@ -114,7 +114,6 @@
       "merge_people": "Sammenflet personer",
       "move_faces": "Flyt ansigter",
       "pin": "",
-      "select_faces": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -168,13 +167,11 @@
       }
     },
     "recognize_unlabeled_faces_button": "Genkend ikke navngivede ansigter",
-    "select_faces": {
+    "selection": {
       "assign": "",
-      "confirm": "",
-      "select_all": "",
-      "select_none": "",
-      "selected": "",
-      "unassign": ""
+      "clear": "",
+      "detached": "",
+      "hint": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Søg ansigter..."
@@ -182,6 +179,9 @@
     "tableselect_image_faces": {
       "search_images_placeholder": "Søg billeder..."
     }
+  },
+  "photo_gallery": {
+    "select_photo": ""
   },
   "photos_page": {
     "title": "Tidslinje"

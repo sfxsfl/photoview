@@ -22,6 +22,9 @@
     }
   },
   "people_page": {
+    "action_label": {
+      "select_faces": "Select photos"
+    },
     "face_group": {
       "action": {
         "add_label": "Add Label",
@@ -42,6 +45,14 @@
         },
         "title": "Merge Face Groups"
       }
+    },
+    "select_faces": {
+      "assign": "Assign to another person…",
+      "confirm": "Remove {{selected}} photos from {{name}}? Each face becomes an unlabeled person; the photos themselves stay.",
+      "select_all": "Select all",
+      "select_none": "Select none",
+      "selected": "{{selected}} selected",
+      "unassign": "Not {{name}} ({{selected}})"
     },
     "table": {
       "select_face_group": {
