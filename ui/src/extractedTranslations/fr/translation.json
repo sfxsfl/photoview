@@ -117,6 +117,7 @@
       "merge_people": "Fusionner les personnes",
       "move_faces": "Déplacer les visages",
       "pin": "",
+      "select_faces": "",
       "unpin": ""
     },
     "face_group": {
@@ -162,6 +163,13 @@
       }
     },
     "recognize_unlabeled_faces_button": "Reconnaître les visages sans étiquette",
+    "select_faces": {
+      "confirm": "",
+      "select_all": "",
+      "select_none": "",
+      "selected": "",
+      "unassign": ""
+    },
     "tableselect_face_group": {
       "search_faces_placeholder": "Rechercher des visages..."
     },

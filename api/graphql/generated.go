@@ -210,6 +210,7 @@ type ComplexityRoot struct {
 		ShareMedia                  func(childComplexity int, mediaID int, expire *time.Time, password *string, label *string) int
 		ShareMediaWith              func(childComplexity int, mediaID int, groupID *int, userID *int) int
 		TrashDuplicates             func(childComplexity int, keepMediaID int) int
+		UnassignImageFaces          func(childComplexity int, imageFaceIDs []int) int
 		UnshareAlbumWith            func(childComplexity int, shareID int) int
 		UnshareMediaWith            func(childComplexity int, shareID int) int
 		UpdateUser                  func(childComplexity int, id int, username *string, password *string, admin *bool) int
@@ -440,6 +441,7 @@ type MutationResolver interface {
 	UnshareAlbumWith(ctx context.Context, shareID int) (*models.AlbumShare, error)
 	ShareMediaWith(ctx context.Context, mediaID int, groupID *int, userID *int) (*models.MediaShare, error)
 	UnshareMediaWith(ctx context.Context, shareID int) (*models.MediaShare, error)
+	UnassignImageFaces(ctx context.Context, imageFaceIDs []int) (int, error)
 	AuthorizeUser(ctx context.Context, username string, password string) (*models.AuthorizeResult, error)
 	InitialSetupWizard(ctx context.Context, username string, password string, rootPath string) (*models.AuthorizeResult, error)
 	UpdateUser(ctx context.Context, id int, username *string, password *string, admin *bool) (*models.User, error)
@@ -1432,6 +1434,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.TrashDuplicates(childComplexity, args["keepMediaId"].(int)), true
+	case "Mutation.unassignImageFaces":
+		if e.ComplexityRoot.Mutation.UnassignImageFaces == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_unassignImageFaces_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.UnassignImageFaces(childComplexity, args["imageFaceIDs"].([]int)), true
 	case "Mutation.unshareAlbumWith":
 		if e.ComplexityRoot.Mutation.UnshareAlbumWith == nil {
 			break
@@ -2291,7 +2304,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/faces.graphql" "resolvers/guest.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/timeline.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
+//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/faces.graphql" "resolvers/guest.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/timeline.graphql" "resolvers/unassign_faces.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -2320,6 +2333,7 @@ var sources = []*ast.Source{
 	{Name: "resolvers/sharing.graphql", Input: sourceData("resolvers/sharing.graphql"), BuiltIn: false},
 	{Name: "resolvers/site_info.graphql", Input: sourceData("resolvers/site_info.graphql"), BuiltIn: false},
 	{Name: "resolvers/timeline.graphql", Input: sourceData("resolvers/timeline.graphql"), BuiltIn: false},
+	{Name: "resolvers/unassign_faces.graphql", Input: sourceData("resolvers/unassign_faces.graphql"), BuiltIn: false},
 	{Name: "resolvers/upload.graphql", Input: sourceData("resolvers/upload.graphql"), BuiltIn: false},
 	{Name: "resolvers/user.graphql", Input: sourceData("resolvers/user.graphql"), BuiltIn: false},
 	{Name: "resolvers/user_group.graphql", Input: sourceData("resolvers/user_group.graphql"), BuiltIn: false},
@@ -3609,6 +3623,20 @@ func (ec *executionContext) field_Mutation_trashDuplicates_args(ctx context.Cont
 		return nil, err
 	}
 	args["keepMediaId"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_unassignImageFaces_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "imageFaceIDs",
+		func(ctx context.Context, v any) ([]int, error) {
+			return ec.unmarshalNID2ᚕintᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["imageFaceIDs"] = arg0
 	return args, nil
 }
 
@@ -8127,6 +8155,63 @@ func (ec *executionContext) fieldContext_Mutation_unshareMediaWith(ctx context.C
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_unshareMediaWith_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_unassignImageFaces(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_unassignImageFaces(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().UnassignImageFaces(ctx, fc.Args["imageFaceIDs"].([]int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal int
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_unassignImageFaces(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_unassignImageFaces_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -14404,6 +14489,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "unshareMediaWith":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_unshareMediaWith(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "unassignImageFaces":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_unassignImageFaces(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++

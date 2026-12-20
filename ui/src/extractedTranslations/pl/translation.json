@@ -120,6 +120,7 @@
       "merge_people": "Połącz twarze",
       "move_faces": "Przenieś twarze",
       "pin": "",
+      "select_faces": "",
       "unpin": ""
     },
     "face_group": {
@@ -165,6 +166,13 @@
       }
     },
     "recognize_unlabeled_faces_button": "Rozpoznaj nieoznakowane twarze",
+    "select_faces": {
+      "confirm": "",
+      "select_all": "",
+      "select_none": "",
+      "selected": "",
+      "unassign": ""
+    },
     "tableselect_face_group": {
       "search_faces_placeholder": "Szukaj twarzy..."
     },

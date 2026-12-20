@@ -8,6 +8,7 @@ import {
   FieldMergeFunction,
 } from '@apollo/client'
 import { getMainDefinition } from '@apollo/client/utilities'
+import { KeySpecifier } from '@apollo/client/cache/inmemory/policies'
 import { onError } from '@apollo/client/link/error'
 import { WebSocketLink } from '@apollo/client/link/ws'
 
@@ -136,25 +137,31 @@ const linkError = onError(({ graphQLErrors, networkError }) => {
 })
 
 type PaginateCacheType = {
-  keyArgs: string[]
+  keyArgs: KeySpecifier
   merge: FieldMergeFunction<unknown[], unknown[]>
 }
 
 // Modified version of Apollo's offsetLimitPagination()
 const paginateCache = (keyArgs: string[]) =>
 ({
-  keyArgs,
+  // Lists of different page sizes are cached apart: a preview loading one
+  // face of a person must not replace the list of all its faces.
+  keyArgs: [...keyArgs, 'paginate', ['limit']],
   merge(existing, incoming, { args, fieldName }) {
-    const merged = existing ? existing.slice(0) : []
     if (args?.paginate) {
       const { offset = 0 } = args.paginate as { offset: number }
+      // Keep only the pages before this one: a page loaded again, e.g. the
+      // first one after people were merged or photos removed from a person,
+      // replaces everything after it. Otherwise the entries of a longer, older
+      // list would stay at its end.
+      const merged = existing ? existing.slice(0, offset) : []
       for (let i = 0; i < incoming.length; ++i) {
         merged[offset + i] = incoming[i]
       }
+      return merged
     } else {
       throw new Error(`Paginate argument is missing for query: ${fieldName}`)
     }
-    return merged
   },
 } as PaginateCacheType)
 

@@ -114,6 +114,7 @@
       "merge_people": "Gesichter zusammenführen",
       "move_faces": "Gesicht verschieben ",
       "pin": "Im Menü anheften",
+      "select_faces": "Bilder auswählen",
       "unpin": "Aus dem Menü entfernen"
     },
     "face_group": {
@@ -159,6 +160,13 @@
       }
     },
     "recognize_unlabeled_faces_button": "Nicht zugeordnete Gesichter erkennen",
+    "select_faces": {
+      "confirm": "{{selected}} Bilder von {{name}} lösen? Jedes Gesicht wird zu einer eigenen unbenannten Person, die Fotos selbst bleiben erhalten.",
+      "selected": "{{selected}} ausgewählt",
+      "select_all": "Alle auswählen",
+      "select_none": "Auswahl aufheben",
+      "unassign": "Nicht {{name}} ({{selected}})"
+    },
     "tableselect_face_group": {
       "search_faces_placeholder": ""
     },

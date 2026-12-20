@@ -1,0 +1,4 @@
+extend type Mutation {
+  "Remove wrongly recognized faces from their person: every face becomes an unlabeled person of its own. Returns how many faces were removed"
+  unassignImageFaces(imageFaceIDs: [ID!]!): Int! @isAuthorized
+}

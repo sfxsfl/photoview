@@ -499,3 +499,47 @@ func TestCombineFaceGroupsRejectsMissingGroups(t *testing.T) {
 		}
 	})
 }
+
+func TestUnassignImageFaces(t *testing.T) {
+	r, ctx, _ := setupFaceMutationTest(t)
+	createFaceMutationFixtures(t, r)
+
+	testDataList := []models.ImageFace{
+		{Model: models.Model{ID: 1}, FaceGroupID: 1, MediaID: 1},
+		{Model: models.Model{ID: 2}, FaceGroupID: 1, MediaID: 2},
+		{Model: models.Model{ID: 3}, FaceGroupID: 1, MediaID: 3},
+		{Model: models.Model{ID: 4}, FaceGroupID: 2, MediaID: 4},
+	}
+	if err := r.database.Create(&testDataList).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	count, err := r.UnassignImageFaces(ctx, []int{2, 3, 4})
+	if err != nil {
+		t.Fatal("UnassignImageFaces failed:", err)
+	}
+	if count != 3 {
+		t.Fatalf("expected 3 unassigned faces, got %d", count)
+	}
+
+	var faces []models.ImageFace
+	if err := r.database.Order("id").Find(&faces).Error; err != nil {
+		t.Fatal(err)
+	}
+	if faces[0].FaceGroupID != 1 {
+		t.Errorf("face 1 should stay with its person, got group %d", faces[0].FaceGroupID)
+	}
+	groups := map[int]bool{}
+	for _, face := range faces[1:] {
+		if face.FaceGroupID <= 4 {
+			t.Errorf("face %d should be in a new group, got %d", face.ID, face.FaceGroupID)
+		}
+		groups[face.FaceGroupID] = true
+	}
+	if len(groups) != 3 {
+		t.Errorf("expected every unassigned face in a group of its own, got %v", groups)
+	}
+
+	expectFaceGroupExists(t, r, 1, true)
+	expectFaceGroupExists(t, r, 2, false)
+}

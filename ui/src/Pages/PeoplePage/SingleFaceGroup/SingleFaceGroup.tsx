@@ -1,11 +1,12 @@
 import { gql, useQuery } from '@apollo/client'
-import React, { useEffect, useReducer } from 'react'
+import React, { useEffect, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import PaginateLoader from '../../../components/PaginateLoader'
 import MediaGallery from '../../../components/photoGallery/MediaGallery'
 import { mediaGalleryReducer } from '../../../components/photoGallery/mediaGalleryReducer'
 import useScrollPagination from '../../../hooks/useScrollPagination'
 import FaceGroupTitle from './FaceGroupTitle'
+import FaceSelectionGrid from './FaceSelectionGrid'
 import {
   singleFaceGroup,
   singleFaceGroupVariables,
@@ -83,6 +84,7 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
   }, [data])
 
   const faceGroup = data?.faceGroup
+  const [selecting, setSelecting] = useState(false)
 
   if (error) {
     return <div>{error.message}</div>
@@ -90,13 +92,27 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
 
   return (
     <div ref={containerElem}>
-      <FaceGroupTitle faceGroup={faceGroup} />
+      <FaceGroupTitle
+        faceGroup={faceGroup}
+        onSelectFaces={() => setSelecting(true)}
+      />
       <div>
-        <MediaGallery
-          loading={loading}
-          dispatchMedia={dispatchMedia}
-          mediaState={mediaState}
-        />
+        {selecting && faceGroup ? (
+          <FaceSelectionGrid
+            personName={
+              faceGroup.label ??
+              t('people_page.face_group.unlabeled_person', 'Unlabeled person')
+            }
+            imageFaces={faceGroup.imageFaces}
+            onDone={() => setSelecting(false)}
+          />
+        ) : (
+          <MediaGallery
+            loading={loading}
+            dispatchMedia={dispatchMedia}
+            mediaState={mediaState}
+          />
+        )}
         <PaginateLoader
           active={!finishedLoadingMore && !loading}
           text={t('general.loading.paginate.media', 'Loading more media')}

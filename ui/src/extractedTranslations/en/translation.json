@@ -114,6 +114,7 @@
       "merge_people": "Merge face",
       "move_faces": "Move faces",
       "pin": "Pin to menu",
+      "select_faces": "Select photos",
       "unpin": "Remove from menu"
     },
     "face_group": {
@@ -159,6 +160,13 @@
       }
     },
     "recognize_unlabeled_faces_button": "Recognize unlabeled faces",
+    "select_faces": {
+      "confirm": "Remove {{selected}} photos from {{name}}? Each face becomes an unlabeled person; the photos themselves stay.",
+      "select_all": "Select all",
+      "select_none": "Select none",
+      "selected": "{{selected}} selected",
+      "unassign": "Not {{name}} ({{selected}})"
+    },
     "tableselect_face_group": {
       "search_faces_placeholder": "Search faces..."
     },

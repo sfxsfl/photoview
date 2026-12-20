@@ -36,9 +36,10 @@ export const SET_FACE_GROUP_PINNED_MUTATION = gql`
 
 type FaceGroupTitleProps = {
   faceGroup?: singleFaceGroup_faceGroup
+  onSelectFaces?(): void
 }
 
-const FaceGroupTitle = ({ faceGroup }: FaceGroupTitleProps) => {
+const FaceGroupTitle = ({ faceGroup, onSelectFaces }: FaceGroupTitleProps) => {
   const { t } = useTranslation()
 
   const [editLabel, setEditLabel] = useState(false)
@@ -176,6 +177,13 @@ const FaceGroupTitle = ({ faceGroup }: FaceGroupTitleProps) => {
               {t('people_page.action_label.merge_face', 'Merge face')}
             </Button>
           </li>
+          {onSelectFaces && (
+            <li>
+              <Button onClick={onSelectFaces}>
+                {t('people_page.action_label.select_faces', 'Select photos')}
+              </Button>
+            </li>
+          )}
           <li>
             <Button onClick={() => setDetachModalOpen(true)}>
               {t('people_page.action_label.detach_images', 'Detach images')}

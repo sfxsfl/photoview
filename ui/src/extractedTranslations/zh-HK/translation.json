@@ -111,6 +111,7 @@
       "merge_people": "",
       "move_faces": "",
       "pin": "",
+      "select_faces": "",
       "unpin": ""
     },
     "face_group": {
@@ -156,6 +157,13 @@
       }
     },
     "recognize_unlabeled_faces_button": "已識別的未命名臉孔",
+    "select_faces": {
+      "confirm": "",
+      "select_all": "",
+      "select_none": "",
+      "selected": "",
+      "unassign": ""
+    },
     "tableselect_face_group": {
       "search_faces_placeholder": "搜尋臉孔..."
     },

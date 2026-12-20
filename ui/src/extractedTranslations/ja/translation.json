@@ -111,6 +111,7 @@
       "merge_people": "顔グループを統合",
       "move_faces": "顔グループを移動",
       "pin": "",
+      "select_faces": "",
       "unpin": ""
     },
     "face_group": {
@@ -156,6 +157,13 @@
       }
     },
     "recognize_unlabeled_faces_button": "未ラベルの顔を認識",
+    "select_faces": {
+      "confirm": "",
+      "select_all": "",
+      "select_none": "",
+      "selected": "",
+      "unassign": ""
+    },
     "tableselect_face_group": {
       "search_faces_placeholder": "顔グループを検索…"
     },
