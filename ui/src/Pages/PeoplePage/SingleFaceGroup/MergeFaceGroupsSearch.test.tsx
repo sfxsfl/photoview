@@ -1,0 +1,48 @@
+import React from 'react'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { MockedProvider } from '@apollo/client/testing'
+import { MemoryRouter } from 'react-router-dom'
+import MergeFaceGroupsModal, {
+  MergeFaceGroupsModalState,
+} from './MergeFaceGroupsModal'
+import { MY_FACES_QUERY } from '../PeoplePage'
+
+const groups = ['Thorsten', 'Lena U.', 'Margit', 'Lena B.'].map((label, i) => ({
+  __typename: 'FaceGroup',
+  id: String(i + 1),
+  label,
+  imageFaceCount: 1,
+  imageFaces: [],
+}))
+
+test('the search filters the people to merge', async () => {
+  render(
+    <MockedProvider
+      mocks={[
+        {
+          request: { query: MY_FACES_QUERY },
+          result: { data: { myFaceGroups: groups } },
+        },
+      ]}
+    >
+      <MemoryRouter>
+        <MergeFaceGroupsModal
+          state={MergeFaceGroupsModalState.SelectSources}
+          setState={() => undefined}
+          preselectedDestinationFaceGroup={{ __typename: 'FaceGroup', id: '4' }}
+          refetchQueries={[]}
+        />
+      </MemoryRouter>
+    </MockedProvider>
+  )
+
+  expect(await screen.findByText('Thorsten')).toBeInTheDocument()
+
+  fireEvent.change(screen.getByPlaceholderText('Search faces...'), {
+    target: { value: 'Lena' },
+  })
+
+  expect(screen.getByText('Lena U.')).toBeInTheDocument()
+  expect(screen.queryByText('Thorsten')).not.toBeInTheDocument()
+  expect(screen.queryByText('Margit')).not.toBeInTheDocument()
+})
