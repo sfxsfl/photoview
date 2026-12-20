@@ -81,6 +81,9 @@
     }
   },
   "settings": {
+    "change_password": {
+      "too_short_many": ""
+    },
     "thumbnails": {
       "method": {
         "description": "",

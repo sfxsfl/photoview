@@ -11,8 +11,8 @@ import {
 } from './__generated__/userAddRootPath'
 
 export const CREATE_USER_MUTATION = gql`
-  mutation createUser($username: String!, $admin: Boolean!) {
-    createUser(username: $username, admin: $admin) {
+  mutation createUser($username: String!, $password: String, $admin: Boolean!) {
+    createUser(username: $username, password: $password, admin: $admin) {
       id
       username
       admin
@@ -31,6 +31,7 @@ export const USER_ADD_ROOT_PATH_MUTATION = gql`
 
 const initialState = {
   username: '',
+  password: '',
   rootPath: '',
   admin: false,
   userAdded: false,
@@ -105,6 +106,15 @@ const AddUserRow = ({ setShow, show, onUserAdded }: AddUserRowProps) => {
           value={state.username}
           onChange={e => updateInput(e, 'username')}
         />
+        <TextField
+          wrapperClassName="mt-2"
+          type="password"
+          autoComplete="new-password"
+          placeholder={t('settings.users.add_user.password', 'Password')}
+          aria-label={t('settings.users.add_user.password', 'Password')}
+          value={state.password}
+          onChange={e => updateInput(e, 'password')}
+        />
       </TableCell>
       <TableCell>
         <TextField
@@ -142,6 +152,8 @@ const AddUserRow = ({ setShow, show, onUserAdded }: AddUserRowProps) => {
                 variables: {
                   username: state.username,
                   admin: state.admin,
+                  // Without a password the user cannot sign in until an admin sets one
+                  ...(state.password ? { password: state.password } : {}),
                 },
               })
             }}

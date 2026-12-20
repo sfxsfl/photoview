@@ -9,6 +9,12 @@
       }
     }
   },
+  "settings": {
+    "change_password": {
+      "too_short_few": "",
+      "too_short_many": ""
+    }
+  },
   "shared_page": {
     "individual_photos_one": "",
     "individual_photos_few": "",

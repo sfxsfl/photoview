@@ -31,6 +31,15 @@
     "start": "",
     "title": ""
   },
+  "album_view": {
+    "folders": "",
+    "grid": "",
+    "list": "",
+    "media": "",
+    "one_folder": "",
+    "one_media": "",
+    "updated": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_one": "",
@@ -168,6 +177,16 @@
     "page_not_found": "Página no encontrada"
   },
   "settings": {
+    "change_password": {
+      "current": "",
+      "done": "",
+      "mismatch": "",
+      "new": "",
+      "repeat": "",
+      "submit": "",
+      "title": "",
+      "too_short": ""
+    },
     "concurrent_workers": {
       "description": "La cantidad máxima de tareas de escaneo que pueden ejecutarse al mismo tiempo",
       "title": "Tareas de escaneo concurrentes"
@@ -241,6 +260,7 @@
     },
     "users": {
       "add_user": {
+        "password": "",
         "submit": "Añadir usuario"
       },
       "confirm_delete_user": {

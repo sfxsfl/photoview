@@ -31,6 +31,15 @@
     "start": "",
     "title": ""
   },
+  "album_view": {
+    "folders": "",
+    "grid": "",
+    "list": "",
+    "media": "",
+    "one_folder": "",
+    "one_media": "",
+    "updated": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_one": "",
@@ -171,6 +180,16 @@
     "page_not_found": "Страница не найдена"
   },
   "settings": {
+    "change_password": {
+      "current": "",
+      "done": "",
+      "mismatch": "",
+      "new": "",
+      "repeat": "",
+      "submit": "",
+      "title": "",
+      "too_short": ""
+    },
     "concurrent_workers": {
       "description": "Максимальное количество задач по сканированию разрешённых работать одновременно",
       "title": "Количество одновременных задач"
@@ -244,6 +263,7 @@
     },
     "users": {
       "add_user": {
+        "password": "",
         "submit": "Добавить пользователя"
       },
       "confirm_delete_user": {

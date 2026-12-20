@@ -26,5 +26,6 @@ export interface createUser {
 
 export interface createUserVariables {
   username: string;
+  password?: string | null;
   admin: boolean;
 }

@@ -31,6 +31,15 @@
     "start": "",
     "title": ""
   },
+  "album_view": {
+    "folders": "",
+    "grid": "",
+    "list": "",
+    "media": "",
+    "one_folder": "",
+    "one_media": "",
+    "updated": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_one": "",
@@ -165,6 +174,16 @@
     "page_not_found": "Sidan hittades inte"
   },
   "settings": {
+    "change_password": {
+      "current": "",
+      "done": "",
+      "mismatch": "",
+      "new": "",
+      "repeat": "",
+      "submit": "",
+      "title": "",
+      "too_short": ""
+    },
     "concurrent_workers": {
       "description": "Max antal skannerjobb som får köras sammtidigt",
       "title": "Samtidiga skannerarbetare"
@@ -238,6 +257,7 @@
     },
     "users": {
       "add_user": {
+        "password": "",
         "submit": "Lägg till användare"
       },
       "confirm_delete_user": {

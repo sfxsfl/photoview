@@ -31,6 +31,15 @@
     "start": "",
     "title": ""
   },
+  "album_view": {
+    "folders": "",
+    "grid": "",
+    "list": "",
+    "media": "",
+    "one_folder": "",
+    "one_media": "",
+    "updated": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_one": "",
@@ -171,6 +180,16 @@
     "page_not_found": "Сторінку не знайдено"
   },
   "settings": {
+    "change_password": {
+      "current": "",
+      "done": "",
+      "mismatch": "",
+      "new": "",
+      "repeat": "",
+      "submit": "",
+      "title": "",
+      "too_short": ""
+    },
     "concurrent_workers": {
       "description": "Максимальна кількість завдань сканування, які можна запускати одночасно",
       "title": "Кількість одночасних оброблювачів завдань"
@@ -244,6 +263,7 @@
     },
     "users": {
       "add_user": {
+        "password": "",
         "submit": "Додати користувача"
       },
       "confirm_delete_user": {

@@ -31,6 +31,15 @@
     "start": "",
     "title": ""
   },
+  "album_view": {
+    "folders": "",
+    "grid": "",
+    "list": "",
+    "media": "",
+    "one_folder": "",
+    "one_media": "",
+    "updated": ""
+  },
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_other": "",
@@ -162,6 +171,16 @@
     "page_not_found": "ページが見つかりません"
   },
   "settings": {
+    "change_password": {
+      "current": "",
+      "done": "",
+      "mismatch": "",
+      "new": "",
+      "repeat": "",
+      "submit": "",
+      "title": "",
+      "too_short": ""
+    },
     "concurrent_workers": {
       "description": "同時に実行できる自動スキャンの最大数",
       "title": "スキャン同時実行数"
@@ -235,6 +254,7 @@
     },
     "users": {
       "add_user": {
+        "password": "",
         "submit": "ユーザーを追加"
       },
       "confirm_delete_user": {

@@ -1,21 +1,27 @@
 import React from 'react'
-import { albumQuery_album_subAlbums } from '../../Pages/AlbumPage/__generated__/albumQuery'
-import { AlbumBox } from './AlbumBox'
+import { AlbumBox, AlbumBoxAlbum } from './AlbumBox'
+import AlbumListRow from './AlbumListRow'
+import AlbumViewToggle from './AlbumViewToggle'
+import { useAlbumViewMode } from './albumViewMode'
 
 type AlbumBoxesProps = {
   error?: Error
-  albums?: albumQuery_album_subAlbums[]
+  albums?: AlbumBoxAlbum[]
   getCustomLink?(albumID: string): string
 }
 
 const AlbumBoxes = ({ error, albums, getCustomLink }: AlbumBoxesProps) => {
+  const [mode] = useAlbumViewMode()
+
   if (error) return <div>Error {error.message}</div>
+
+  const Item = mode === 'list' ? AlbumListRow : AlbumBox
 
   let albumElements = []
 
   if (albums !== undefined) {
     albumElements = albums.map(album => (
-      <AlbumBox
+      <Item
         key={album.id}
         album={album}
         customLink={getCustomLink ? getCustomLink(album.id) : undefined}
@@ -23,11 +29,22 @@ const AlbumBoxes = ({ error, albums, getCustomLink }: AlbumBoxesProps) => {
     ))
   } else {
     for (let i = 0; i < 4; i++) {
-      albumElements.push(<AlbumBox key={i} />)
+      albumElements.push(<Item key={i} />)
     }
   }
 
-  return <div className="-mx-3 my-6">{albumElements}</div>
+  return (
+    <div className="my-6">
+      <div className="flex justify-end mb-2">
+        <AlbumViewToggle />
+      </div>
+      {mode === 'list' ? (
+        <div className="flex flex-col gap-3 max-w-4xl">{albumElements}</div>
+      ) : (
+        <div className="-mx-3">{albumElements}</div>
+      )}
+    </div>
+  )
 }
 
 export default AlbumBoxes

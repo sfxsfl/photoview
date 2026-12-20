@@ -123,63 +123,78 @@ func TestCombineFaceGroups(t *testing.T) {
 		}
 	})
 
-	t.Run("rejects merge when destination and source contain the same media", func(t *testing.T) {
+	t.Run("merges shared photos by keeping the larger face", func(t *testing.T) {
 		r, ctx, _ := setupFaceMutationTest(t)
 		createFaceMutationFixtures(t, r)
 
+		small := models.FaceRectangle{MinX: 0.1, MaxX: 0.2, MinY: 0.1, MaxY: 0.2}
+		large := models.FaceRectangle{MinX: 0.1, MaxX: 0.5, MinY: 0.1, MaxY: 0.5}
 		testDataList := []models.ImageFace{
-			{Model: models.Model{ID: 1}, FaceGroupID: 1, MediaID: 1},
-			{Model: models.Model{ID: 2}, FaceGroupID: 1, MediaID: 2},
-			{Model: models.Model{ID: 3}, FaceGroupID: 2, MediaID: 2},
-			{Model: models.Model{ID: 4}, FaceGroupID: 2, MediaID: 3},
+			{Model: models.Model{ID: 1}, FaceGroupID: 1, MediaID: 1, Rectangle: small},
+			{Model: models.Model{ID: 2}, FaceGroupID: 1, MediaID: 2, Rectangle: large},
+			{Model: models.Model{ID: 3}, FaceGroupID: 2, MediaID: 2, Rectangle: small},
+			{Model: models.Model{ID: 4}, FaceGroupID: 2, MediaID: 3, Rectangle: small},
 		}
 		if err := r.database.Create(&testDataList).Error; err != nil {
 			t.Fatal(err)
 		}
 
 		result, err := r.CombineFaceGroups(ctx, 1, []int{2})
-		if err == nil {
-			t.Fatal("expected CombineFaceGroups to reject duplicate media, got nil error")
+		if err != nil {
+			t.Fatal("CombineFaceGroups failed:", err)
 		}
-		if result != nil {
-			t.Fatalf("expected nil result when merge is rejected, got %#v", result)
-		}
-		if !strings.Contains(err.Error(), "duplicate images") {
-			t.Fatalf("expected duplicate image validation error, got: %v", err)
+		if result == nil || result.ID != 1 {
+			t.Fatalf("expected destination face group 1, got %#v", result)
 		}
 
-		var sourceCount int64
-		if err := r.database.Model(&models.ImageFace{}).Where("face_group_id = ?", 2).Count(&sourceCount).Error; err != nil {
-			t.Fatal(err)
-		}
-		if sourceCount != 2 {
-			t.Fatalf("expected source group image faces to remain unchanged, got %d", sourceCount)
-		}
+		expectFaceGroups(t, r, map[int]int{1: 1, 2: 1, 3: 2, 4: 1})
+		expectFaceGroupExists(t, r, 2, true)
 	})
 
-	t.Run("rejects merge when multiple sources contain the same media", func(t *testing.T) {
+	t.Run("swaps in a larger face from the source", func(t *testing.T) {
 		r, ctx, _ := setupFaceMutationTest(t)
 		createFaceMutationFixtures(t, r)
 
+		small := models.FaceRectangle{MinX: 0.1, MaxX: 0.2, MinY: 0.1, MaxY: 0.2}
+		large := models.FaceRectangle{MinX: 0.1, MaxX: 0.5, MinY: 0.1, MaxY: 0.5}
 		testDataList := []models.ImageFace{
-			{Model: models.Model{ID: 1}, FaceGroupID: 1, MediaID: 1},
-			{Model: models.Model{ID: 2}, FaceGroupID: 2, MediaID: 2},
-			{Model: models.Model{ID: 3}, FaceGroupID: 3, MediaID: 2},
+			{Model: models.Model{ID: 1}, FaceGroupID: 1, MediaID: 1, Rectangle: small},
+			{Model: models.Model{ID: 2}, FaceGroupID: 2, MediaID: 1, Rectangle: large},
 		}
 		if err := r.database.Create(&testDataList).Error; err != nil {
 			t.Fatal(err)
 		}
 
-		result, err := r.CombineFaceGroups(ctx, 1, []int{2, 3})
-		if err == nil {
-			t.Fatal("expected CombineFaceGroups to reject duplicate media across sources, got nil error")
+		if _, err := r.CombineFaceGroups(ctx, 1, []int{2}); err != nil {
+			t.Fatal("CombineFaceGroups failed:", err)
 		}
-		if result != nil {
-			t.Fatalf("expected nil result when merge is rejected, got %#v", result)
+
+		expectFaceGroups(t, r, map[int]int{1: 2, 2: 1})
+		expectFaceGroupExists(t, r, 2, true)
+	})
+
+	t.Run("merges multiple sources that share a photo", func(t *testing.T) {
+		r, ctx, _ := setupFaceMutationTest(t)
+		createFaceMutationFixtures(t, r)
+
+		small := models.FaceRectangle{MinX: 0.1, MaxX: 0.2, MinY: 0.1, MaxY: 0.2}
+		large := models.FaceRectangle{MinX: 0.1, MaxX: 0.5, MinY: 0.1, MaxY: 0.5}
+		testDataList := []models.ImageFace{
+			{Model: models.Model{ID: 1}, FaceGroupID: 1, MediaID: 1, Rectangle: small},
+			{Model: models.Model{ID: 2}, FaceGroupID: 2, MediaID: 2, Rectangle: small},
+			{Model: models.Model{ID: 3}, FaceGroupID: 3, MediaID: 2, Rectangle: large},
 		}
-		if !strings.Contains(err.Error(), "duplicate images") {
-			t.Fatalf("expected duplicate image validation error, got: %v", err)
+		if err := r.database.Create(&testDataList).Error; err != nil {
+			t.Fatal(err)
 		}
+
+		if _, err := r.CombineFaceGroups(ctx, 1, []int{2, 3}); err != nil {
+			t.Fatal("CombineFaceGroups failed:", err)
+		}
+
+		expectFaceGroups(t, r, map[int]int{1: 1, 2: 2, 3: 1})
+		expectFaceGroupExists(t, r, 2, true)
+		expectFaceGroupExists(t, r, 3, false)
 	})
 
 	t.Run("non-admin user merges owned face groups", func(t *testing.T) {
@@ -371,4 +386,28 @@ func TestGetUserOwnedImageFaces(t *testing.T) {
 			t.Fatalf("expected 0 faces for user with no albums, got %d", len(faces))
 		}
 	})
+}
+
+func expectFaceGroups(t *testing.T, r *mutationResolver, want map[int]int) {
+	t.Helper()
+	for faceID, groupID := range want {
+		var face models.ImageFace
+		if err := r.database.First(&face, faceID).Error; err != nil {
+			t.Fatal(err)
+		}
+		if face.FaceGroupID != groupID {
+			t.Errorf("image face %d: expected group %d, got %d", faceID, groupID, face.FaceGroupID)
+		}
+	}
+}
+
+func expectFaceGroupExists(t *testing.T, r *mutationResolver, groupID int, want bool) {
+	t.Helper()
+	var count int64
+	if err := r.database.Model(&models.FaceGroup{}).Where("id = ?", groupID).Count(&count).Error; err != nil {
+		t.Fatal(err)
+	}
+	if (count > 0) != want {
+		t.Errorf("face group %d: expected exists=%v, got count %d", groupID, want, count)
+	}
 }

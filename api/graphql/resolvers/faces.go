@@ -180,48 +180,48 @@ func (r *mutationResolver) CombineFaceGroups(ctx context.Context, destinationFac
 		sourceFaceGroups = append(sourceFaceGroups, sourceFaceGroup)
 	}
 
-	// Perform the merge
+	// Perform the merge. A photo can show a person only once, so when the
+	// groups share a photo, the largest face on that photo joins the
+	// destination and the other faces stay in a source group for review.
+	var plan faceGroupMergePlan
 	updateError := db.Transaction(func(tx *gorm.DB) error {
 		faceGroupIDs := append([]int{destinationFaceGroup.ID}, sourceFaceGroupIDs...)
-		hasDuplicateMedia, err := hasDuplicateMediaInFaceGroupsUnion(tx, faceGroupIDs...)
-		if err != nil {
-			return err
-		}
-		if hasDuplicateMedia {
-			return errors.New("cannot merge face groups because the destination would contain duplicate images")
-		}
 
-		if err := tx.
-			Model(&models.ImageFace{}).
-			Where(faceGroupIDsInQuestion, sourceFaceGroupIDs).
-			Update("face_group_id", destinationFaceGroup.ID).Error; err != nil {
+		var imageFaces []*models.ImageFace
+		if err := tx.Where(faceGroupIDsInQuestion, faceGroupIDs).Find(&imageFaces).Error; err != nil {
 			return err
 		}
 
-		// delete the source face groups
-		if err := deleteFaceGroups(sourceFaceGroups, tx); err != nil {
-			return err
-		}
-		subQuery := tx.Model(&models.ImageFace{}).
-			Select("MIN(id)").
-			Where("face_group_id = ?", destinationFaceGroup.ID).
-			Group("media_id")
+		plan = planFaceGroupMerge(imageFaces, destinationFaceGroup.ID)
 
-		err = tx.Where("face_group_id = ?", destinationFaceGroup.ID).
-			Where("id NOT IN (?)", subQuery).
-			Delete(&models.ImageFace{}).
-			Error
-		if err != nil {
-			return err
+		if len(plan.toDestination) > 0 {
+			if err := tx.Model(&models.ImageFace{}).
+				Where("id IN (?)", plan.toDestination).
+				Update("face_group_id", destinationFaceGroup.ID).Error; err != nil {
+				return err
+			}
 		}
-		return nil
+
+		for groupID, ids := range plan.toSource {
+			if err := tx.Model(&models.ImageFace{}).
+				Where("id IN (?)", ids).
+				Update("face_group_id", groupID).Error; err != nil {
+				return err
+			}
+		}
+
+		// delete the source face groups that have become empty
+		return deleteEmptyFaceGroups(sourceFaceGroups, tx)
 	})
 
 	if updateError != nil {
 		return nil, updateError
 	}
 
-	face_detection.GlobalFaceDetector.MergeImageFaces(sourceFaceGroupIDs, int32(destinationFaceGroupID))
+	face_detection.GlobalFaceDetector.MergeImageFaces(plan.toDestination, int32(destinationFaceGroupID))
+	for groupID, ids := range plan.toSource {
+		face_detection.GlobalFaceDetector.MergeImageFaces(ids, int32(groupID))
+	}
 
 	return destinationFaceGroup, nil
 }

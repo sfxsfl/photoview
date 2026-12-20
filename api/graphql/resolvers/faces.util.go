@@ -95,25 +95,6 @@ func getUserOwnedImageFaces(tx *gorm.DB, user *models.User, imageFaceIDs []int) 
 	return userOwnedImageFaces, nil
 }
 
-func hasDuplicateMediaInFaceGroupsUnion(db *gorm.DB, faceGroupIDs ...int) (bool, error) {
-
-	duplicateMediaQuery := db.
-		Table("image_faces").
-		Select("media_id").
-		Where("face_group_id IN ?", faceGroupIDs).
-		Group("media_id").
-		Having("COUNT(*) > 1")
-
-	var count int64
-	if err := db.
-		Table("(?) AS duplicate_media", duplicateMediaQuery).
-		Count(&count).Error; err != nil {
-		return false, err
-	}
-
-	return count > 0, nil
-}
-
 func doesFaceGroupContainImages(db *gorm.DB, faceGroupID int, imageFaceIDs []int) (bool, error) {
 	duplicateMediaQuery := db.
 		Table("image_faces AS candidate").
@@ -153,11 +134,72 @@ func deleteEmptyFaceGroups(sourceFaceGroups []*models.FaceGroup, tx *gorm.DB) er
 	return nil
 }
 
-func deleteFaceGroups(sourceFaceGroups []*models.FaceGroup, tx *gorm.DB) error {
-	for _, faceGroup := range sourceFaceGroups {
-		if err := tx.Delete(&faceGroup).Error; err != nil {
-			return fmt.Errorf("Delete FaceGroup(%d) error: %w", faceGroup.ID, err)
+// faceGroupMergePlan says where each image face goes when face groups are merged.
+type faceGroupMergePlan struct {
+	// image faces that move into the destination group
+	toDestination []int
+	// image faces that move into (or stay in) a source group, by group id
+	toSource map[int][]int
+	// number of photos that had a face in more than one of the groups
+	conflicts int
+}
+
+func faceArea(face *models.ImageFace) float64 {
+	r := face.Rectangle
+	return (r.MaxX - r.MinX) * (r.MaxY - r.MinY)
+}
+
+// planFaceGroupMerge decides how to merge the given faces into destID. On a
+// photo with faces from several of the groups, the largest face wins (on a
+// tie: the one already in the destination, then the lowest id). The other
+// faces of that photo are not merged: a losing source face stays in its
+// group, and a losing destination face moves into the winner's group.
+func planFaceGroupMerge(faces []*models.ImageFace, destID int) faceGroupMergePlan {
+	plan := faceGroupMergePlan{toSource: map[int][]int{}}
+
+	byMedia := map[int][]*models.ImageFace{}
+	mediaOrder := []int{}
+	for _, face := range faces {
+		if _, seen := byMedia[face.MediaID]; !seen {
+			mediaOrder = append(mediaOrder, face.MediaID)
+		}
+		byMedia[face.MediaID] = append(byMedia[face.MediaID], face)
+	}
+
+	better := func(a, b *models.ImageFace) bool {
+		if faceArea(a) != faceArea(b) {
+			return faceArea(a) > faceArea(b)
+		}
+		if (a.FaceGroupID == destID) != (b.FaceGroupID == destID) {
+			return a.FaceGroupID == destID
+		}
+		return a.ID < b.ID
+	}
+
+	for _, mediaID := range mediaOrder {
+		group := byMedia[mediaID]
+		winner := group[0]
+		for _, face := range group[1:] {
+			if better(face, winner) {
+				winner = face
+			}
+		}
+		if len(group) > 1 {
+			plan.conflicts++
+		}
+
+		if winner.FaceGroupID != destID {
+			plan.toDestination = append(plan.toDestination, winner.ID)
+		}
+		for _, face := range group {
+			if face == winner || face.FaceGroupID != destID {
+				continue
+			}
+			// the destination's own face on this photo lost: swap it into
+			// the winner's former group
+			plan.toSource[winner.FaceGroupID] = append(plan.toSource[winner.FaceGroupID], face.ID)
 		}
 	}
-	return nil
+
+	return plan
 }

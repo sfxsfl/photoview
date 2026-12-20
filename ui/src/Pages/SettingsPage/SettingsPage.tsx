@@ -5,6 +5,7 @@ import { useIsAdmin } from '../../components/routes/AuthorizedRoute'
 import Layout from '../../components/layout/Layout'
 import ScannerSection from './ScannerSection'
 import UserPreferences from './UserPreferences'
+import ChangeOwnPassword from './ChangeOwnPassword'
 import UsersTable from './Users/UsersTable'
 import GroupsTable from './Groups/GroupsTable'
 import GuestLogin from './GuestLogin'
@@ -44,6 +45,7 @@ const SettingsPage = () => {
   return (
     <Layout title={t('title.settings', 'Settings')}>
       <UserPreferences />
+      <ChangeOwnPassword />
       {isAdmin && (
         <>
           <ScannerSection />

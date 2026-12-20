@@ -37,8 +37,20 @@ const AlbumBoxImage = ({ src, ...props }: AlbumBoxImageProps) => {
   )
 }
 
+/** An album as album lists show it; the counts are only shown in the list view. */
+export type AlbumBoxAlbum = Pick<
+  albumQuery_album_subAlbums,
+  'id' | 'title' | 'thumbnail'
+> &
+  Partial<
+    Pick<
+      albumQuery_album_subAlbums,
+      'mediaCount' | 'subAlbumCount' | 'updatedAt'
+    >
+  >
+
 type AlbumBoxProps = {
-  album?: albumQuery_album_subAlbums
+  album?: AlbumBoxAlbum
   customLink?: string
 }
 

@@ -34,6 +34,18 @@ export interface getMyAlbums_myAlbums {
    * An image in this album used for previewing this album
    */
   thumbnail: getMyAlbums_myAlbums_thumbnail | null;
+  /**
+   * Number of photos and videos directly in this album, without the trashed ones
+   */
+  mediaCount: number;
+  /**
+   * Number of albums directly inside this album
+   */
+  subAlbumCount: number;
+  /**
+   * When the album was last updated by the scanner
+   */
+  updatedAt: Time;
 }
 
 export interface getMyAlbums {

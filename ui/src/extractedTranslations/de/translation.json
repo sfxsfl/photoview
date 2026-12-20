@@ -31,6 +31,15 @@
     "start": "Hochladen ({{files}})",
     "title": "Fotos hochladen"
   },
+  "album_view": {
+    "folders": "{{folders}} Ordner",
+    "grid": "Als Kacheln anzeigen",
+    "list": "Als Liste anzeigen",
+    "media": "{{media}} Fotos",
+    "one_folder": "1 Ordner",
+    "one_media": "1 Foto",
+    "updated": "Aktualisiert am {{date}}"
+  },
   "duplicates_page": {
     "admin_only": "Nur Administratoren können Kopien in den Papierkorb verschieben.",
     "confirm_trash_one": "„{{path}}“ behalten und die andere Kopie in den Papierkorb verschieben? Die Datei bleibt auf der Festplatte.",
@@ -165,6 +174,16 @@
     "page_not_found": "Seite nicht gefunden"
   },
   "settings": {
+    "change_password": {
+      "current": "Aktuelles Passwort",
+      "done": "Dein Passwort wurde geändert",
+      "mismatch": "Die Passwörter stimmen nicht überein",
+      "new": "Neues Passwort",
+      "repeat": "Neues Passwort wiederholen",
+      "submit": "Passwort ändern",
+      "title": "Passwort ändern",
+      "too_short": "Mindestens {{min}} Zeichen"
+    },
     "concurrent_workers": {
       "description": "Die maximale erlaubte Anzahl an gleichzeitig laufenden Scanner Jobs",
       "title": "Anzahl an Workern"
@@ -238,6 +257,7 @@
     },
     "users": {
       "add_user": {
+        "password": "Passwort",
         "submit": "Benutzer hinzufügen"
       },
       "confirm_delete_user": {

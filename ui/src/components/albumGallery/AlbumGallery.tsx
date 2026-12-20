@@ -4,6 +4,7 @@ import MediaGallery, {
   MEDIA_GALLERY_FRAGMENT,
 } from '../photoGallery/MediaGallery'
 import AlbumBoxes from './AlbumBoxes'
+import { AlbumBoxAlbum } from './AlbumBox'
 import AlbumFilter from '../album/AlbumFilter'
 import {
   mediaGalleryReducer,
@@ -28,6 +29,9 @@ export const ALBUM_GALLERY_FRAGMENT = gql`
           url
         }
       }
+      mediaCount
+      subAlbumCount
+      updatedAt
     }
     media(
       paginate: { limit: $limit, offset: $offset }
@@ -40,7 +44,8 @@ export const ALBUM_GALLERY_FRAGMENT = gql`
 `
 
 type AlbumGalleryProps = {
-  album?: AlbumGalleryFields
+  // public share pages don't load the album counts of the list view
+  album?: Omit<AlbumGalleryFields, 'subAlbums'> & { subAlbums: AlbumBoxAlbum[] }
   loading?: boolean
   customAlbumLink?(albumID: string): string
   showFilter?: boolean

@@ -23,6 +23,9 @@ const getAlbumsQuery = gql`
           url
         }
       }
+      mediaCount
+      subAlbumCount
+      updatedAt
     }
   }
 `

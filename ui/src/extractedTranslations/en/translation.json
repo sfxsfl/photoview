@@ -31,6 +31,15 @@
     "start": "Upload ({{files}})",
     "title": "Upload photos"
   },
+  "album_view": {
+    "folders": "{{folders}} folders",
+    "grid": "Show as tiles",
+    "list": "Show as list",
+    "media": "{{media}} photos",
+    "one_folder": "1 folder",
+    "one_media": "1 photo",
+    "updated": "Updated {{date}}"
+  },
   "duplicates_page": {
     "admin_only": "Only administrators can move copies to the trash.",
     "confirm_trash_one": "Keep \"{{path}}\" and move the other copy to the trash? The file stays on disk.",
@@ -165,6 +174,16 @@
     "page_not_found": "Page not found"
   },
   "settings": {
+    "change_password": {
+      "current": "Current password",
+      "done": "Your password was changed",
+      "mismatch": "The passwords do not match",
+      "new": "New password",
+      "repeat": "Repeat new password",
+      "submit": "Change password",
+      "title": "Change password",
+      "too_short": "At least {{min}} characters"
+    },
     "concurrent_workers": {
       "description": "The maximum amount of scanner jobs that is allowed to run at once",
       "title": "Scanner concurrent workers"
@@ -238,6 +257,7 @@
     },
     "users": {
       "add_user": {
+        "password": "Password",
         "submit": "Add user"
       },
       "confirm_delete_user": {

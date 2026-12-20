@@ -91,3 +91,51 @@ test('Add user with only username', async () => {
 
   expect(setShow).not.toHaveBeenCalled()
 })
+
+test('Add user with a password', async () => {
+  const userAdded = vi.fn()
+
+  render(
+    <MockedProvider
+      addTypename={true}
+      mocks={[
+        {
+          request: {
+            query: CREATE_USER_MUTATION,
+            variables: {
+              username: 'mama',
+              admin: false,
+              password: 'geheim123',
+            },
+          },
+          result: {
+            data: {
+              createUser: {
+                id: '124',
+                username: 'mama',
+                admin: false,
+                __typename: 'User',
+              },
+            },
+          },
+        },
+      ]}
+    >
+      <table>
+        <tbody>
+          <AddUserRow onUserAdded={userAdded} setShow={vi.fn()} show={true} />
+        </tbody>
+      </table>
+    </MockedProvider>
+  )
+
+  fireEvent.change(screen.getByPlaceholderText('Username'), {
+    target: { value: 'mama' },
+  })
+  const password = screen.getByPlaceholderText('Password')
+  expect(password).toHaveAttribute('type', 'password')
+  fireEvent.change(password, { target: { value: 'geheim123' } })
+  fireEvent.click(screen.getByText('Add user'))
+
+  await waitFor(() => expect(userAdded).toHaveBeenCalledTimes(1))
+})
