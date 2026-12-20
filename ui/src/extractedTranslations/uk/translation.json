@@ -118,7 +118,9 @@
       "detach_images": "Від’єднати обличчя",
       "merge_face": "",
       "merge_people": "Обʼєднати обличчя",
-      "move_faces": "Перемістити обличчя"
+      "move_faces": "Перемістити обличчя",
+      "pin": "",
+      "unpin": ""
     },
     "face_group": {
       "label_placeholder": "Мітка",

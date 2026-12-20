@@ -118,7 +118,9 @@
       "detach_images": "Odłącz twarz",
       "merge_face": "",
       "merge_people": "Połącz twarze",
-      "move_faces": "Przenieś twarze"
+      "move_faces": "Przenieś twarze",
+      "pin": "",
+      "unpin": ""
     },
     "face_group": {
       "label_placeholder": "Etykieta",

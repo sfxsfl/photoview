@@ -1,0 +1,14 @@
+extend type FaceGroup {
+  "Whether the logged in user pinned this person to the side menu"
+  pinned: Boolean!
+}
+
+extend type Query {
+  "The people the logged in user pinned to the side menu, in the order they were pinned"
+  myPinnedFaceGroups: [FaceGroup!]! @isAuthorized
+}
+
+extend type Mutation {
+  "Pin a person to the side menu of the logged in user, or unpin it"
+  setFaceGroupPinned(faceGroupID: ID!, pinned: Boolean!): FaceGroup! @isAuthorized
+}

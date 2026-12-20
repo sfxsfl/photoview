@@ -411,3 +411,91 @@ func expectFaceGroupExists(t *testing.T, r *mutationResolver, groupID int, want 
 		t.Errorf("face group %d: expected exists=%v, got count %d", groupID, want, count)
 	}
 }
+
+func TestCombineFaceGroupsMovesPins(t *testing.T) {
+	r, ctx, user := setupFaceMutationTest(t)
+	createFaceMutationFixtures(t, r)
+
+	testDataList := []models.ImageFace{
+		{Model: models.Model{ID: 1}, FaceGroupID: 1, MediaID: 1},
+		{Model: models.Model{ID: 2}, FaceGroupID: 2, MediaID: 2},
+	}
+	if err := r.database.Create(&testDataList).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := r.database.Create(&models.PinnedFaceGroup{UserID: user.ID, FaceGroupID: 2}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := r.CombineFaceGroups(ctx, 1, []int{2}); err != nil {
+		t.Fatal("CombineFaceGroups failed:", err)
+	}
+
+	var pins []models.PinnedFaceGroup
+	if err := r.database.Where("user_id = ?", user.ID).Find(&pins).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(pins) != 1 || pins[0].FaceGroupID != 1 {
+		t.Fatalf("expected the pin to move to face group 1, got %+v", pins)
+	}
+}
+
+func TestCombineFaceGroupsRejectsMissingGroups(t *testing.T) {
+	t.Run("a source that no longer exists", func(t *testing.T) {
+		r, ctx, _ := setupFaceMutationTest(t)
+		createFaceMutationFixtures(t, r)
+		if err := r.database.Create(&models.ImageFace{FaceGroupID: 1, MediaID: 1}).Error; err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := r.CombineFaceGroups(ctx, 1, []int{99}); err != ErrFaceGroupNotFound {
+			t.Fatalf("expected ErrFaceGroupNotFound, got %v", err)
+		}
+	})
+
+	t.Run("a destination that no longer exists", func(t *testing.T) {
+		r, ctx, _ := setupFaceMutationTest(t)
+		createFaceMutationFixtures(t, r)
+		if err := r.database.Create(&models.ImageFace{FaceGroupID: 2, MediaID: 2}).Error; err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := r.CombineFaceGroups(ctx, 99, []int{2}); err != ErrFaceGroupNotFound {
+			t.Fatalf("expected ErrFaceGroupNotFound, got %v", err)
+		}
+
+		var face models.ImageFace
+		if err := r.database.Where("media_id = ?", 2).First(&face).Error; err != nil {
+			t.Fatal(err)
+		}
+		if face.FaceGroupID != 2 {
+			t.Fatalf("expected the face to stay in group 2, got %d", face.FaceGroupID)
+		}
+	})
+
+	t.Run("a group of another user's photos", func(t *testing.T) {
+		r, _, _ := setupFaceMutationTest(t)
+		createFaceMutationFixtures(t, r)
+		_, ctx := setupNonAdminUserWithAlbum(t, r)
+
+		other := models.Album{Title: "Other", Path: "/other-album"}
+		if err := r.database.Create(&other).Error; err != nil {
+			t.Fatal(err)
+		}
+		otherMedia := models.Media{Path: "other1", AlbumID: other.ID}
+		if err := r.database.Create(&otherMedia).Error; err != nil {
+			t.Fatal(err)
+		}
+		faces := []models.ImageFace{
+			{FaceGroupID: 1, MediaID: 1},
+			{FaceGroupID: 2, MediaID: otherMedia.ID},
+		}
+		if err := r.database.Create(&faces).Error; err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := r.CombineFaceGroups(ctx, 1, []int{2}); err != ErrFaceGroupNotFound {
+			t.Fatalf("expected ErrFaceGroupNotFound, got %v", err)
+		}
+	})
+}

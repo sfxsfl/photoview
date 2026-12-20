@@ -112,7 +112,9 @@
       "detach_images": "Løsriv billeder",
       "merge_face": "",
       "merge_people": "Sammenflet personer",
-      "move_faces": "Flyt ansigter"
+      "move_faces": "Flyt ansigter",
+      "pin": "",
+      "unpin": ""
     },
     "face_group": {
       "label_placeholder": "Navn",

@@ -2,7 +2,6 @@ package resolvers
 
 import (
 	"errors"
-	"fmt"
 
 	"github.com/photoview/photoview/api/graphql/models"
 	"gorm.io/gorm"
@@ -15,11 +14,18 @@ const imageFacesIDInQuestion = "image_faces.id IN (?)"
 
 var ErrFaceDetectorNotInitialized = errors.New("face detector not initialized")
 
+// ErrFaceGroupNotFound is returned for a person that was deleted, e.g. merged
+// into another one, or whose photos the user does not own.
+var ErrFaceGroupNotFound = errors.New("this person no longer exists or belongs to another user's photos; please reload the page")
+
 func userOwnedFaceGroup(db *gorm.DB, user *models.User, faceGroupID int) (*models.FaceGroup, error) {
 	if user.Admin {
 		var faceGroup models.FaceGroup
 		if err := db.Where("id = ?", faceGroupID).Find(&faceGroup).Error; err != nil {
 			return nil, err
+		}
+		if faceGroup.ID == 0 {
+			return nil, ErrFaceGroupNotFound
 		}
 
 		return &faceGroup, nil
@@ -49,10 +55,12 @@ func userOwnedFaceGroup(db *gorm.DB, user *models.User, faceGroupID int) (*model
 
 	var faceGroup models.FaceGroup
 	if err := faceGroupQuery.Find(&faceGroup).Error; err != nil {
-		if err == gorm.ErrRecordNotFound {
-			return nil, fmt.Errorf("face group does not exist or is not owned by the user: %w", err)
-		}
 		return nil, err
+	}
+	// Find reports no error when nothing matches: without this check an empty
+	// face group would be merged into, or deleted without a WHERE condition
+	if faceGroup.ID == 0 {
+		return nil, ErrFaceGroupNotFound
 	}
 
 	return &faceGroup, nil
@@ -126,6 +134,9 @@ func deleteEmptyFaceGroups(sourceFaceGroups []*models.FaceGroup, tx *gorm.DB) er
 		}
 
 		if count == 0 {
+			if err := tx.Where(faceGroupIDIsQuestion, faceGroup.ID).Delete(&models.PinnedFaceGroup{}).Error; err != nil {
+				return err
+			}
 			if err := tx.Delete(&faceGroup).Error; err != nil {
 				return err
 			}

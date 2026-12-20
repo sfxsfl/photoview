@@ -19,6 +19,7 @@ test('single face group', async () => {
             __typename: 'FaceGroup',
             id: '2',
             label: 'Face Group Name',
+            pinned: false,
             imageFaces: [
               {
                 __typename: 'ImageFace',

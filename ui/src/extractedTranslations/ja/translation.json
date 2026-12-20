@@ -109,7 +109,9 @@
       "detach_images": "顔グループを分割",
       "merge_face": "顔グループを統合",
       "merge_people": "顔グループを統合",
-      "move_faces": "顔グループを移動"
+      "move_faces": "顔グループを移動",
+      "pin": "",
+      "unpin": ""
     },
     "face_group": {
       "label_placeholder": "ラベル",

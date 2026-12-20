@@ -12,6 +12,7 @@ import (
 	api "github.com/photoview/photoview/api/graphql"
 	"github.com/photoview/photoview/api/graphql/auth"
 	"github.com/photoview/photoview/api/graphql/models"
+	"github.com/photoview/photoview/api/graphql/models/actions"
 	"github.com/photoview/photoview/api/scanner/face_detection"
 	"gorm.io/gorm"
 )
@@ -208,6 +209,11 @@ func (r *mutationResolver) CombineFaceGroups(ctx context.Context, destinationFac
 				Update("face_group_id", groupID).Error; err != nil {
 				return err
 			}
+		}
+
+		// keep the merged person in the side menu of whoever pinned a source
+		if err := actions.MovePinsToFaceGroup(tx, sourceFaceGroupIDs, destinationFaceGroup.ID); err != nil {
+			return err
 		}
 
 		// delete the source face groups that have become empty

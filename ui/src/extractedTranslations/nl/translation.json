@@ -112,7 +112,9 @@
       "detach_images": "Gezicht loskoppelen",
       "merge_face": "Gezicht samenvoegen",
       "merge_people": "Gezichten samenvoegen",
-      "move_faces": "Gezichten verplaatsen"
+      "move_faces": "Gezichten verplaatsen",
+      "pin": "",
+      "unpin": ""
     },
     "face_group": {
       "label_placeholder": "Label",

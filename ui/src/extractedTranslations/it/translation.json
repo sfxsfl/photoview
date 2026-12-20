@@ -115,7 +115,9 @@
       "detach_images": "Separa viso",
       "merge_face": "",
       "merge_people": "Unisci viso",
-      "move_faces": "Sposta visi"
+      "move_faces": "Sposta visi",
+      "pin": "",
+      "unpin": ""
     },
     "face_group": {
       "label_placeholder": "Etichetta",

@@ -81,6 +81,10 @@ export interface singleFaceGroup_faceGroup {
    * The name of the person
    */
   label: string | null;
+  /**
+   * Whether the logged in user pinned this person to the side menu
+   */
+  pinned: boolean;
   imageFaces: singleFaceGroup_faceGroup_imageFaces[];
 }
 

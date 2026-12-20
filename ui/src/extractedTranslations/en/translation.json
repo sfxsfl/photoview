@@ -112,7 +112,9 @@
       "detach_images": "Detach face",
       "merge_face": "Merge face",
       "merge_people": "Merge face",
-      "move_faces": "Move faces"
+      "move_faces": "Move faces",
+      "pin": "Pin to menu",
+      "unpin": "Remove from menu"
     },
     "face_group": {
       "label_placeholder": "Label",

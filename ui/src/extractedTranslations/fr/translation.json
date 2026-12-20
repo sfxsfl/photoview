@@ -115,7 +115,9 @@
       "detach_images": "Détacher le visage",
       "merge_face": "Fusionner le visage",
       "merge_people": "Fusionner les personnes",
-      "move_faces": "Déplacer les visages"
+      "move_faces": "Déplacer les visages",
+      "pin": "",
+      "unpin": ""
     },
     "face_group": {
       "label_placeholder": "Étiquette",

@@ -109,7 +109,9 @@
       "detach_images": "",
       "merge_face": "",
       "merge_people": "",
-      "move_faces": ""
+      "move_faces": "",
+      "pin": "",
+      "unpin": ""
     },
     "face_group": {
       "label_placeholder": "名稱",

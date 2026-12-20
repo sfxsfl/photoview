@@ -1,4 +1,4 @@
-import { useMutation } from '@apollo/client'
+import { gql, useMutation } from '@apollo/client'
 import React, {
   useState,
   useEffect,
@@ -19,6 +19,20 @@ import MergeFaceGroupsModal, {
 } from './MergeFaceGroupsModal'
 import MoveImageFacesModal from './MoveImageFacesModal'
 import { singleFaceGroup_faceGroup } from './__generated__/singleFaceGroup'
+import {
+  setFaceGroupPinned,
+  setFaceGroupPinnedVariables,
+} from './__generated__/setFaceGroupPinned'
+import { PINNED_FACES_QUERY } from '../../../components/layout/PinnedPeople'
+
+export const SET_FACE_GROUP_PINNED_MUTATION = gql`
+  mutation setFaceGroupPinned($faceGroupID: ID!, $pinned: Boolean!) {
+    setFaceGroupPinned(faceGroupID: $faceGroupID, pinned: $pinned) {
+      id
+      pinned
+    }
+  }
+`
 
 type FaceGroupTitleProps = {
   faceGroup?: singleFaceGroup_faceGroup
@@ -40,6 +54,13 @@ const FaceGroupTitle = ({ faceGroup }: FaceGroupTitleProps) => {
     setGroupLabel,
     setGroupLabelVariables
   >(SET_GROUP_LABEL_MUTATION)
+
+  const [setPinned, { loading: pinLoading }] = useMutation<
+    setFaceGroupPinned,
+    setFaceGroupPinnedVariables
+  >(SET_FACE_GROUP_PINNED_MUTATION, {
+    refetchQueries: [{ query: PINNED_FACES_QUERY }],
+  })
 
   const resetLabel = () => {
     setInputValue(faceGroup?.label ?? '')
@@ -148,10 +169,10 @@ const FaceGroupTitle = ({ faceGroup }: FaceGroupTitleProps) => {
           </li>
           <li>
             <Button
-                onClick={() =>
-                  setMergeModalState(MergeFaceGroupsModalState.SelectDestination)
-                }
-              >
+              onClick={() =>
+                setMergeModalState(MergeFaceGroupsModalState.SelectDestination)
+              }
+            >
               {t('people_page.action_label.merge_face', 'Merge face')}
             </Button>
           </li>
@@ -165,6 +186,26 @@ const FaceGroupTitle = ({ faceGroup }: FaceGroupTitleProps) => {
               {t('people_page.action_label.move_faces', 'Move faces')}
             </Button>
           </li>
+          {faceGroup && (
+            <li>
+              <Button
+                disabled={pinLoading}
+                aria-pressed={faceGroup.pinned}
+                onClick={() =>
+                  setPinned({
+                    variables: {
+                      faceGroupID: faceGroup.id,
+                      pinned: !faceGroup.pinned,
+                    },
+                  })
+                }
+              >
+                {faceGroup.pinned
+                  ? t('people_page.action_label.unpin', 'Remove from menu')
+                  : t('people_page.action_label.pin', 'Pin to menu')}
+              </Button>
+            </li>
+          )}
         </ul>
       </div>
       {modals}

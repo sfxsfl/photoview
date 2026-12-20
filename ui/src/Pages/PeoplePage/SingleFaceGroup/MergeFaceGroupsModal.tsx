@@ -1,4 +1,10 @@
-import { gql, PureQueryOptions, useMutation, useQuery } from '@apollo/client'
+import {
+  gql,
+  PureQueryOptions,
+  useApolloClient,
+  useMutation,
+  useQuery,
+} from '@apollo/client'
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -63,8 +69,11 @@ const MergeFaceGroupsModal = ({
     combineFaces,
     combineFacesVariables
   >(COMBINE_FACES_MUTATION, {
-    refetchQueries: refetchQueries,
+    // reload every list of people, whatever page it shows: a merged person
+    // is gone, and must not be offered for another merge
+    refetchQueries: [...refetchQueries, 'myFaces', 'pinnedFaces'],
   })
+  const apolloClient = useApolloClient()
 
   // The destination face group
   const [selectedDestinationFaceGroup, setSelectedDestinationFaceGroup] =
@@ -120,15 +129,16 @@ const MergeFaceGroupsModal = ({
     setDestinationFaceGroup(destinationFaceGroup)
   }, [state, preselectedDestinationFaceGroup])
 
-  function handleFaceGroupToggled(newValue: myFaces_myFaceGroups | singleFaceGroup_faceGroup) {
+  function handleFaceGroupToggled(
+    newValue: myFaces_myFaceGroups | singleFaceGroup_faceGroup
+  ) {
     switch (state) {
       case MergeFaceGroupsModalState.SelectDestination:
         setSelectedDestinationFaceGroup(newValue)
         setSelectedFaceGroups(new Set([newValue]))
         break
       case MergeFaceGroupsModalState.SelectSources:
-        if (selectedFaceGroups.has(newValue))
-          removeSelectedFaceGroup(newValue)
+        if (selectedFaceGroups.has(newValue)) removeSelectedFaceGroup(newValue)
         else addSelectedFaceGroup(newValue)
         break
     }
@@ -136,11 +146,11 @@ const MergeFaceGroupsModal = ({
 
   // Show all face groups on the destination page, but filter out the destination group on the source page
   const filteredFaceGroups =
-  data?.myFaceGroups.filter(
-    x =>
-      state === MergeFaceGroupsModalState.SelectDestination ||
-      x.id != selectedDestinationFaceGroup?.id
-  ) ?? []
+    data?.myFaceGroups.filter(
+      x =>
+        state === MergeFaceGroupsModalState.SelectDestination ||
+        x.id != selectedDestinationFaceGroup?.id
+    ) ?? []
 
   const goNext = () => {
     if (isNil(selectedDestinationFaceGroup))
@@ -154,9 +164,11 @@ const MergeFaceGroupsModal = ({
     if (isNil(selectedDestinationFaceGroup))
       throw new Error('No selected destination face group')
 
-    const sourceGroupIDs: string[] = [...selectedFaceGroups].filter(fc => fc !== null).map(fc => fc.id)
+    const sourceGroupIDs: string[] = [...selectedFaceGroups]
+      .filter(fc => fc !== null)
+      .map(fc => fc.id)
 
-    if(sourceGroupIDs.length < 1)
+    if (sourceGroupIDs.length < 1)
       throw new Error('No selected source face groups')
 
     combineFacesMutation({
@@ -164,10 +176,17 @@ const MergeFaceGroupsModal = ({
         srcIDs: sourceGroupIDs,
         destID: selectedDestinationFaceGroup.id,
       },
-    }).then(() => {
-      setState(MergeFaceGroupsModalState.Closed)
-      navigate(`/people/${selectedDestinationFaceGroup.id}`)
     })
+      .then(() => {
+        setState(MergeFaceGroupsModalState.Closed)
+        navigate(`/people/${selectedDestinationFaceGroup.id}`)
+      })
+      .catch(() => {
+        // the error itself is shown by the error link; refresh the lists so
+        // that people deleted in the meantime disappear
+        setState(MergeFaceGroupsModalState.Closed)
+        apolloClient.refetchQueries({ include: ['myFaces', 'pinnedFaces'] })
+      })
   }
 
   const closeModal = () => {
@@ -250,10 +269,16 @@ const MergeFaceGroupsModal = ({
     <Modal {...modalContent.props}>
       <SelectFaceGroupTable
         title={modalContent.searchTitle}
-        frozen={state === MergeFaceGroupsModalState.SelectDestination && preselectedDestinationFaceGroup !== undefined}
+        frozen={
+          state === MergeFaceGroupsModalState.SelectDestination &&
+          preselectedDestinationFaceGroup !== undefined
+        }
         faceGroups={filteredFaceGroups}
         selectedFaceGroups={selectedFaceGroups}
-        toggleSelectedFaceGroup={(face) => { if(face === null) return; handleFaceGroupToggled(face) }}
+        toggleSelectedFaceGroup={face => {
+          if (face === null) return
+          handleFaceGroupToggled(face)
+        }}
       />
     </Modal>
   )

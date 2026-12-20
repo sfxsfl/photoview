@@ -173,6 +173,7 @@ var database_models []interface{} = []interface{}{
 	// Face detection
 	&models.FaceGroup{},
 	&models.ImageFace{},
+	&models.PinnedFaceGroup{},
 }
 
 func MigrateDatabase(db *gorm.DB) error {

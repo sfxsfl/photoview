@@ -7,6 +7,7 @@ import { mapboxEnabledQuery } from '../../__generated__/mapboxEnabledQuery'
 import { tailwindClassNames } from '../../helpers/utils'
 import { faceDetectionEnabled } from './__generated__/faceDetectionEnabled'
 import { useIsAdmin } from '../routes/AuthorizedRoute'
+import PinnedPeople from './PinnedPeople'
 
 export const MAPBOX_QUERY = gql`
   query mapboxEnabledQuery {
@@ -160,6 +161,9 @@ export const MainMenu = () => {
             </svg>
           }
         />
+        {faceDetectionEnabled ? (
+          <PinnedPeople separator={<MenuSeparator />} />
+        ) : null}
         <MenuSeparator />
         <MenuButton
           to="/duplicates"

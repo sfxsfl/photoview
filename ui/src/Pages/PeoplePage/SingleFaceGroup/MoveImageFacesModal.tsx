@@ -39,7 +39,7 @@ const MOVE_IMAGE_FACES_MUTATION = gql`
 type MoveImageFacesModalProps = {
   open: boolean
   setOpen: React.Dispatch<React.SetStateAction<boolean>>
-  faceGroup: singleFaceGroup_faceGroup
+  faceGroup: Omit<singleFaceGroup_faceGroup, 'pinned'>
   preselectedImageFaces?: (
     | singleFaceGroup_faceGroup_imageFaces
     | myFaces_myFaceGroups_imageFaces
