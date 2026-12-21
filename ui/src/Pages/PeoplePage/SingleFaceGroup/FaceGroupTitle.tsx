@@ -214,9 +214,13 @@ const FaceGroupTitle = ({
 
   return (
     <>
-      <div>
+      {/* stays below the header while scrolling through the photos */}
+      <div
+        data-testid="face-group-title"
+        className="sticky top-[72px] lg:top-[70px] z-[9] -mx-3 px-3 lg:-mx-2 lg:px-2 pt-2 pb-3 mb-3 bg-white dark:bg-dark-bg"
+      >
         <div className="mb-2">{title}</div>
-        <ul className="flex gap-2 flex-wrap mb-6">
+        <ul className="flex gap-2 flex-wrap">
           <li>
             <Button onClick={() => setEditLabel(true)}>
               {t('people_page.action_label.change_label', 'Change label')}
@@ -301,10 +305,7 @@ const FaceGroupTitle = ({
           )}
         </ul>
         {status && (
-          <p
-            role="status"
-            className="-mt-3 mb-6 text-green-700 dark:text-green-400"
-          >
+          <p role="status" className="mt-2 text-green-700 dark:text-green-400">
             {status}
           </p>
         )}
