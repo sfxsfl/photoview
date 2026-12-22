@@ -126,6 +126,7 @@ type ComplexityRoot struct {
 		Album         func(childComplexity int) int
 		Blurhash      func(childComplexity int) int
 		CanShare      func(childComplexity int) int
+		Checksum      func(childComplexity int) int
 		Date          func(childComplexity int) int
 		Downloads     func(childComplexity int) int
 		Exif          func(childComplexity int) int
@@ -135,6 +136,7 @@ type ComplexityRoot struct {
 		HighRes       func(childComplexity int) int
 		ID            func(childComplexity int) int
 		Path          func(childComplexity int) int
+		Rotation      func(childComplexity int) int
 		SharedWith    func(childComplexity int) int
 		Shares        func(childComplexity int) int
 		Thumbnail     func(childComplexity int) int
@@ -202,6 +204,7 @@ type ComplexityRoot struct {
 		RecognizeUnlabeledFaces     func(childComplexity int) int
 		RenameUserGroup             func(childComplexity int, id int, name string) int
 		ResetAlbumCover             func(childComplexity int, albumID int) int
+		RotateMedia                 func(childComplexity int, mediaID int, degrees int) int
 		ScanAll                     func(childComplexity int) int
 		ScanUser                    func(childComplexity int, userID int) int
 		SetAlbumCover               func(childComplexity int, coverID int) int
@@ -218,6 +221,7 @@ type ComplexityRoot struct {
 		ShareMedia                  func(childComplexity int, mediaID int, expire *time.Time, password *string, label *string) int
 		ShareMediaWith              func(childComplexity int, mediaID int, groupID *int, userID *int) int
 		TrashDuplicates             func(childComplexity int, keepMediaID int) int
+		TrashMedia                  func(childComplexity int, mediaIds []int) int
 		UnassignImageFaces          func(childComplexity int, imageFaceIDs []int) int
 		UnshareAlbumWith            func(childComplexity int, shareID int) int
 		UnshareMediaWith            func(childComplexity int, shareID int) int
@@ -424,6 +428,7 @@ type MutationResolver interface {
 	ResetAlbumCover(ctx context.Context, albumID int) (*models.Album, error)
 	SetAlbumCover(ctx context.Context, coverID int) (*models.Album, error)
 	TrashDuplicates(ctx context.Context, keepMediaID int) ([]*models.Media, error)
+	TrashMedia(ctx context.Context, mediaIds []int) ([]*models.Media, error)
 	SetFaceGroupLabel(ctx context.Context, faceGroupID int, label *string) (*models.FaceGroup, error)
 	CombineFaceGroups(ctx context.Context, destinationFaceGroupID int, sourceFaceGroupIDs []int) (*models.FaceGroup, error)
 	MoveImageFaces(ctx context.Context, imageFaceIDs []int, destinationFaceGroupID int) (*models.FaceGroup, error)
@@ -433,6 +438,7 @@ type MutationResolver interface {
 	SetGuestUser(ctx context.Context, userID *int) (*models.User, error)
 	FavoriteMedia(ctx context.Context, mediaID int, favorite bool) (*models.Media, error)
 	SetMediaTrashed(ctx context.Context, mediaID int, trashed bool) (*models.Media, error)
+	RotateMedia(ctx context.Context, mediaID int, degrees int) (*models.Media, error)
 	ChangeMyPassword(ctx context.Context, currentPassword string, newPassword string) (bool, error)
 	SetFaceGroupPinned(ctx context.Context, faceGroupID int, pinned bool) (*models.FaceGroup, error)
 	ScanAll(ctx context.Context) (*models.ScannerResult, error)
@@ -852,6 +858,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Media.CanShare(childComplexity), true
+	case "Media.checksum":
+		if e.ComplexityRoot.Media.Checksum == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Media.Checksum(childComplexity), true
 	case "Media.date":
 		if e.ComplexityRoot.Media.Date == nil {
 			break
@@ -906,6 +918,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Media.Path(childComplexity), true
+	case "Media.rotation":
+		if e.ComplexityRoot.Media.Rotation == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Media.Rotation(childComplexity), true
 	case "Media.sharedWith":
 		if e.ComplexityRoot.Media.SharedWith == nil {
 			break
@@ -1308,6 +1326,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.ResetAlbumCover(childComplexity, args["albumID"].(int)), true
+	case "Mutation.rotateMedia":
+		if e.ComplexityRoot.Mutation.RotateMedia == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_rotateMedia_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.RotateMedia(childComplexity, args["mediaId"].(int), args["degrees"].(int)), true
 	case "Mutation.scanAll":
 		if e.ComplexityRoot.Mutation.ScanAll == nil {
 			break
@@ -1479,6 +1508,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.TrashDuplicates(childComplexity, args["keepMediaId"].(int)), true
+	case "Mutation.trashMedia":
+		if e.ComplexityRoot.Mutation.TrashMedia == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_trashMedia_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.TrashMedia(childComplexity, args["mediaIds"].([]int)), true
 	case "Mutation.unassignImageFaces":
 		if e.ComplexityRoot.Mutation.UnassignImageFaces == nil {
 			break
@@ -2564,6 +2604,8 @@ func (ec *executionContext) childFields_Media(ctx context.Context, field graphql
 		return ec.fieldContext_Media_date(ctx, field)
 	case "blurhash":
 		return ec.fieldContext_Media_blurhash(ctx, field)
+	case "rotation":
+		return ec.fieldContext_Media_rotation(ctx, field)
 	case "shares":
 		return ec.fieldContext_Media_shares(ctx, field)
 	case "downloads":
@@ -2572,6 +2614,8 @@ func (ec *executionContext) childFields_Media(ctx context.Context, field graphql
 		return ec.fieldContext_Media_faces(ctx, field)
 	case "fileSize":
 		return ec.fieldContext_Media_fileSize(ctx, field)
+	case "checksum":
+		return ec.fieldContext_Media_checksum(ctx, field)
 	case "canShare":
 		return ec.fieldContext_Media_canShare(ctx, field)
 	case "sharedWith":
@@ -3402,6 +3446,28 @@ func (ec *executionContext) field_Mutation_resetAlbumCover_args(ctx context.Cont
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_rotateMedia_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "mediaId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNID2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["mediaId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "degrees",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["degrees"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_scanUser_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -3729,6 +3795,20 @@ func (ec *executionContext) field_Mutation_trashDuplicates_args(ctx context.Cont
 		return nil, err
 	}
 	args["keepMediaId"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_trashMedia_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "mediaIds",
+		func(ctx context.Context, v any) ([]int, error) {
+			return ec.unmarshalNID2ᚕintᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["mediaIds"] = arg0
 	return args, nil
 }
 
@@ -6033,6 +6113,29 @@ func (ec *executionContext) fieldContext_Media_blurhash(_ context.Context, field
 	return graphql.NewScalarFieldContext("Media", field, false, false, "String")
 }
 
+func (ec *executionContext) _Media_rotation(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Media_rotation(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Rotation, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Media_rotation(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Media", field, false, false, "Int")
+}
+
 func (ec *executionContext) _Media_shares(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -6150,6 +6253,29 @@ func (ec *executionContext) _Media_fileSize(ctx context.Context, field graphql.C
 }
 func (ec *executionContext) fieldContext_Media_fileSize(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Media", field, false, false, "Int")
+}
+
+func (ec *executionContext) _Media_checksum(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Media_checksum(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Checksum, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Media_checksum(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Media", field, false, false, "String")
 }
 
 func (ec *executionContext) _Media_canShare(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
@@ -7016,6 +7142,63 @@ func (ec *executionContext) fieldContext_Mutation_trashDuplicates(ctx context.Co
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_trashMedia(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_trashMedia(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().TrashMedia(ctx, fc.Args["mediaIds"].([]int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAdmin == nil {
+					var zeroVal []*models.Media
+					return zeroVal, errors.New("directive isAdmin is not implemented")
+				}
+				return ec.Directives.IsAdmin(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []*models.Media) graphql.Marshaler {
+			return ec.marshalNMedia2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMediaᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_trashMedia(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Media(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_trashMedia_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_setFaceGroupLabel(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -7486,6 +7669,63 @@ func (ec *executionContext) fieldContext_Mutation_setMediaTrashed(ctx context.Co
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_setMediaTrashed_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_rotateMedia(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_rotateMedia(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().RotateMedia(ctx, fc.Args["mediaId"].(int), fc.Args["degrees"].(int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal *models.Media
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *models.Media) graphql.Marshaler {
+			return ec.marshalNMedia2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMedia(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_rotateMedia(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Media(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_rotateMedia_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -14325,6 +14565,11 @@ func (ec *executionContext) _Media(ctx context.Context, sel ast.SelectionSet, ob
 			if out.Values[i] == graphql.RequiredNull {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "rotation":
+			out.Values[i] = ec._Media_rotation(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
 		case "shares":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -14345,6 +14590,11 @@ func (ec *executionContext) _Media(ctx context.Context, sel ast.SelectionSet, ob
 				})
 		case "fileSize":
 			out.Values[i] = ec._Media_fileSize(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "checksum":
+			out.Values[i] = ec._Media_checksum(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
@@ -14654,6 +14904,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "trashMedia":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_trashMedia(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "setFaceGroupLabel":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_setFaceGroupLabel(ctx, field)
@@ -14713,6 +14970,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "setMediaTrashed":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_setMediaTrashed(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "rotateMedia":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_rotateMedia(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++

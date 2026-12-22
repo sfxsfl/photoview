@@ -8,6 +8,9 @@
   "albums_page": {
     "title": "Alben"
   },
+  "duplicates_page": {
+    "largest": "Größte Datei, vermutlich beste Qualität"
+  },
   "general": {
     "action": {
       "more": "Mehr"

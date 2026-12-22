@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { gql, useMutation, useQuery } from '@apollo/client'
+import { ApolloCache, gql, useMutation, useQuery } from '@apollo/client'
 import { useTranslation } from 'react-i18next'
 import Layout from '../../components/layout/Layout'
 import { ProtectedImage } from '../../components/photoGallery/ProtectedMedia'
@@ -20,6 +20,12 @@ import {
 import { SET_MEDIA_TRASHED_MUTATION } from '../../components/sidebar/MediaSidebar/MediaSidebarTrash'
 import classNames from 'classnames'
 import {
+  classifyNameSet,
+  NameSetStatus,
+  NameSetVerdict,
+} from './classifyNameSet'
+import { trashMedia, trashMediaVariables } from './__generated__/trashMedia'
+import {
   trashDuplicates,
   trashDuplicatesVariables,
 } from './__generated__/trashDuplicates'
@@ -34,6 +40,7 @@ export const DUPLICATE_MEDIA_QUERY = gql`
         title
         path
         fileSize
+        checksum
         date
         blurhash
         thumbnail {
@@ -47,6 +54,12 @@ export const DUPLICATE_MEDIA_QUERY = gql`
         album {
           id
           title
+        }
+        exif {
+          id
+          camera
+          maker
+          dateShot
         }
       }
     }
@@ -187,35 +200,150 @@ const DuplicateSet = ({ set, canTrash }: DuplicateSetProps) => {
   )
 }
 
+export const TRASH_MEDIA_MUTATION = gql`
+  mutation trashMedia($mediaIds: [ID!]!) {
+    trashMedia(mediaIds: $mediaIds) {
+      id
+      trashed
+      album {
+        id
+      }
+    }
+  }
+`
+
+const STATUS_STYLE: Record<NameSetStatus, string> = {
+  keep: 'border-green-500',
+  identical: 'border-transparent',
+  smaller: 'border-transparent',
+  larger: 'border-amber-400',
+  other: 'border-transparent',
+  unknown: 'border-transparent',
+}
+
+/** The camera model, with the maker unless the model already names it */
+export const cameraName = (
+  exif: { maker: string | null; camera: string | null } | null
+) => {
+  const { maker, camera } = exif ?? { maker: null, camera: null }
+  if (!camera) return maker ?? ''
+  if (!maker || camera.toLowerCase().startsWith(maker.toLowerCase()))
+    return camera
+  return `${maker} ${camera}`
+}
+
 type SameNameSetProps = {
   set: myDuplicateMedia_myDuplicateMedia
   canTrash: boolean
 }
 
-/** Files with the same name and different content: each is kept or trashed on its own. */
+/**
+ * Files with the same name: grouped by their checksum and compared by size,
+ * resolution and EXIF data, so it is clear which one to keep.
+ */
 const SameNameSet = ({ set, canTrash }: SameNameSetProps) => {
   const { t } = useTranslation()
+  const [keepId, setKeepId] = useState<string | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
 
-  const [setTrashed, { loading }] = useMutation<
+  const analysis = classifyNameSet(set.media, keepId)
+  const keep = keepId ?? analysis.proposedKeepId
+
+  const onCompleted = {
+    update: (
+      cache: ApolloCache<unknown>,
+      {
+        data,
+      }: {
+        data?: trashMedia | setMediaTrashed | null
+      }
+    ) => {
+      if (!data) return
+      const trashed =
+        'trashMedia' in data ? data.trashMedia : [data.setMediaTrashed]
+      trashed.forEach(media => evictTrashedMedia(cache, media.id))
+    },
+    refetchQueries: ['myDuplicateMedia'],
+    onError: (error: Error) => setError(error.message),
+  }
+
+  const [trashOne, { loading: trashingOne }] = useMutation<
     setMediaTrashed,
     setMediaTrashedVariables
-  >(SET_MEDIA_TRASHED_MUTATION, {
-    refetchQueries: ['myDuplicateMedia'],
-    onError: error => setError(error.message),
-  })
+  >(SET_MEDIA_TRASHED_MUTATION, onCompleted)
+  const [trashMany, { loading: trashingMany }] = useMutation<
+    trashMedia,
+    trashMediaVariables
+  >(TRASH_MEDIA_MUTATION, onCompleted)
+  const loading = trashingOne || trashingMany
 
-  const largest = set.media.reduce<number | null>(
-    (max, media) =>
-      media.fileSize !== null && (max === null || media.fileSize > max)
-        ? media.fileSize
-        : max,
-    null
-  )
+  const others = set.media.filter(media => media.id !== keep)
+  const keepMedia = set.media.find(media => media.id === keep)
+
+  const trashCopies = () => {
+    if (
+      !confirm(
+        t(
+          'duplicates_page.confirm_trash_copies',
+          'Move the {{copies}} identical copies to the trash? Of each file one copy stays, the files stay on disk.',
+          { copies: analysis.copyIds.length }
+        )
+      )
+    )
+      return
+    setError(null)
+    trashMany({ variables: { mediaIds: analysis.copyIds } })
+  }
+
+  const trashOthers = () => {
+    if (
+      !confirm(
+        t(
+          'duplicates_page.confirm_trash_others',
+          'Keep "{{path}}" and move the {{others}} other files to the trash? The files stay on disk.',
+          { path: keepMedia?.path, others: others.length }
+        )
+      )
+    )
+      return
+    setError(null)
+    trashMany({ variables: { mediaIds: others.map(media => media.id) } })
+  }
+
+  const verdictText: Record<NameSetVerdict, string> = {
+    identical: t(
+      'duplicates_page.verdict.identical',
+      'All files are identical (same checksum).'
+    ),
+    same_shot: t(
+      'duplicates_page.verdict.same_shot',
+      'Same shot (camera and time match) in different files, probably resized or edited versions.'
+    ),
+    different: t(
+      'duplicates_page.verdict.different',
+      'Probably different photos (other camera or time, or no EXIF data): please check yourself.'
+    ),
+    unknown: t(
+      'duplicates_page.verdict.unknown',
+      'The checksum of a file is not known yet: scan again first.'
+    ),
+  }
+
+  const statusText: Record<NameSetStatus, string | null> = {
+    keep:
+      keep === analysis.proposedKeepId
+        ? t('duplicates_page.status.keep_proposed', 'Keep: largest file')
+        : t('duplicates_page.status.keep', 'Keep'),
+    identical: t('duplicates_page.status.identical', 'Identical copy'),
+    smaller: t('duplicates_page.status.smaller', 'Smaller version'),
+    larger: t('duplicates_page.status.larger', 'Larger version'),
+    other: null,
+    unknown: t('duplicates_page.status.unknown', 'Checksum missing'),
+  }
 
   return (
-    <li className="mb-8" data-testid="duplicate-set">
-      <h2 className="font-semibold mb-2 break-all">
+    <li className="mb-10" data-testid="duplicate-set">
+      <h2 className="font-semibold break-all">
         {t(
           'duplicates_page.same_name_title',
           '{{files}} files named "{{name}}"',
@@ -225,55 +353,99 @@ const SameNameSet = ({ set, canTrash }: SameNameSetProps) => {
           }
         )}
       </h2>
+      <p
+        className="mb-3 text-sm text-gray-700 dark:text-gray-300"
+        data-testid="duplicate-verdict"
+      >
+        {verdictText[analysis.verdict]}
+      </p>
       <ul className="flex flex-wrap gap-4">
         {set.media.map(media => {
-          const isLargest =
-            largest !== null &&
-            media.fileSize === largest &&
-            set.media.filter(m => m.fileSize === largest).length === 1
+          const status = analysis.status[media.id]
+          const camera = cameraName(media.exif)
           return (
-            <li key={media.id} className="w-56">
-              <div
-                className={classNames(
-                  'relative w-56 h-40 bg-gray-100 dark:bg-dark-bg2 rounded overflow-hidden mb-1 border-4',
-                  isLargest ? 'border-green-500' : 'border-transparent'
-                )}
-              >
-                <ProtectedImage
-                  className="w-full h-full object-cover"
-                  src={media.thumbnail?.url}
-                  blurhash={media.blurhash}
-                  alt={media.title}
-                  lazyLoading
-                />
-              </div>
-              <div className="text-sm break-all">{media.path}</div>
-              <div className="text-xs text-gray-600 dark:text-gray-400">
-                {[
-                  formatFileSize(media.fileSize),
-                  media.highRes &&
-                    `${media.highRes.width} × ${media.highRes.height}`,
-                  new Date(media.date).toLocaleString(),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </div>
-              {isLargest && (
-                <div className="text-xs text-green-700 dark:text-green-400">
-                  {t(
-                    'duplicates_page.largest',
-                    'Largest file, probably the best quality'
+            <li key={media.id} className="w-56" data-status={status}>
+              <label className="block cursor-pointer">
+                <div
+                  className={classNames(
+                    'relative w-56 h-40 bg-gray-100 dark:bg-dark-bg2 rounded overflow-hidden mb-1 border-4',
+                    STATUS_STYLE[status]
                   )}
+                >
+                  <ProtectedImage
+                    className="w-full h-full object-cover"
+                    src={media.thumbnail?.url}
+                    blurhash={media.blurhash}
+                    alt={media.title}
+                    lazyLoading
+                  />
                 </div>
-              )}
-              {canTrash && (
+                <div className="flex items-start gap-2">
+                  {canTrash && analysis.canTrashOthers && (
+                    <input
+                      type="radio"
+                      className="mt-1"
+                      name={`keep-${set.key}`}
+                      checked={keep === media.id}
+                      onChange={() => setKeepId(media.id)}
+                      aria-label={t('duplicates_page.keep', 'Keep {{path}}', {
+                        path: media.path,
+                      })}
+                    />
+                  )}
+                  <div className="min-w-0">
+                    {statusText[status] && (
+                      <div
+                        className={classNames(
+                          'text-xs font-semibold',
+                          status === 'keep'
+                            ? 'text-green-700 dark:text-green-400'
+                            : status === 'larger'
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-gray-700 dark:text-gray-300'
+                        )}
+                      >
+                        {statusText[status]}
+                      </div>
+                    )}
+                    <div className="text-sm break-all">{media.path}</div>
+                    <div className="text-xs text-gray-600 dark:text-gray-400">
+                      {[
+                        formatFileSize(media.fileSize),
+                        media.highRes &&
+                          `${media.highRes.width} × ${media.highRes.height}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                    <div className="text-xs text-gray-600 dark:text-gray-400">
+                      {[
+                        camera,
+                        media.exif?.dateShot &&
+                          new Date(media.exif.dateShot).toLocaleString(),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') ||
+                        t('duplicates_page.no_exif', 'No EXIF data')}
+                    </div>
+                    {media.checksum && (
+                      <div
+                        className="text-xs text-gray-500 font-mono"
+                        title={media.checksum}
+                      >
+                        {media.checksum.slice(0, 10)}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </label>
+              {canTrash && status !== 'keep' && (
                 <Button
                   className="mt-1"
-                  variant="negative"
                   disabled={loading}
                   onClick={() => {
                     setError(null)
-                    setTrashed({
+                    trashOne({
                       variables: { mediaId: media.id, trashed: true },
                     })
                   }}
@@ -285,6 +457,34 @@ const SameNameSet = ({ set, canTrash }: SameNameSetProps) => {
           )
         })}
       </ul>
+      {canTrash && analysis.canTrashOthers && (
+        <Button
+          className="mt-3"
+          variant="negative"
+          disabled={loading}
+          onClick={trashOthers}
+        >
+          {t(
+            'duplicates_page.trash_other_files',
+            'Keep selected, move {{others}} others to trash',
+            { others: others.length }
+          )}
+        </Button>
+      )}
+      {canTrash && !analysis.canTrashOthers && analysis.copyIds.length > 0 && (
+        <Button
+          className="mt-3"
+          variant="negative"
+          disabled={loading}
+          onClick={trashCopies}
+        >
+          {t(
+            'duplicates_page.trash_copies',
+            'Move {{copies}} identical copies to trash',
+            { copies: analysis.copyIds.length }
+          )}
+        </Button>
+      )}
       {error && (
         <p role="alert" className="mt-2 text-red-600">
           {error}
@@ -313,17 +513,6 @@ const DuplicatesPage = () => {
       <h1 className="text-2xl mb-2">
         {t('duplicates_page.title', 'Duplicates')}
       </h1>
-      <p className="mb-6 text-gray-600 dark:text-gray-400 max-w-3xl">
-        {t(
-          'duplicates_page.description',
-          'Files with exactly the same content, among the photos and videos you can see. Files appear here once a scan has computed their checksum.'
-        )}{' '}
-        {isAdmin === false &&
-          t(
-            'duplicates_page.admin_only',
-            'Only administrators can move copies to the trash.'
-          )}
-      </p>
       <div className="flex gap-2 mb-6" role="group">
         {[
           {
@@ -345,14 +534,22 @@ const DuplicatesPage = () => {
           </Button>
         ))}
       </div>
-      {match === DuplicateMatch.FILE_NAME && (
-        <p className="mb-6 text-gray-600 dark:text-gray-400 max-w-3xl">
-          {t(
-            'duplicates_page.match_name_description',
-            'Files with the same name but different content, e.g. resized, edited or WhatsApp copies. Check each one: different cameras also reuse names like IMG_0001.jpg.'
+      <p className="mb-6 text-gray-600 dark:text-gray-400 max-w-3xl">
+        {match === DuplicateMatch.CONTENT
+          ? t(
+              'duplicates_page.description',
+              'Files with exactly the same content, among the photos and videos you can see. Files appear here once a scan has computed their checksum.'
+            )
+          : t(
+              'duplicates_page.match_name_description',
+              'Files with the same name, sorted by content, size and EXIF data. Identical files and smaller versions of the same shot can go to the trash together; files of other cameras with the same name, like IMG_0001.jpg, only one by one.'
+            )}{' '}
+        {isAdmin === false &&
+          t(
+            'duplicates_page.admin_only',
+            'Only administrators can move copies to the trash.'
           )}
-        </p>
-      )}
+      </p>
       <Loader active={loading && !data} />
       {error && <div>{error.message}</div>}
       {!loading && !error && sets.length === 0 && (

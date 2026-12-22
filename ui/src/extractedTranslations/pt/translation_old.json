@@ -2,6 +2,9 @@
   "album_upload": {
     "files": ""
   },
+  "duplicates_page": {
+    "largest": ""
+  },
   "people_page": {
     "action_label": {
       "change_label": null,

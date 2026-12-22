@@ -70,3 +70,88 @@ func SetMediaTrashed(db *gorm.DB, user *models.User, mediaID int, trashed bool) 
 
 	return &media, nil
 }
+
+// ErrInvalidRotation is returned for a rotation that is no multiple of 90 degrees
+var ErrInvalidRotation = errors.New("rotation must be a multiple of 90 degrees")
+
+// RotateMedia turns a photo clockwise by degrees (a multiple of 90, negative
+// turns it counterclockwise). Only the database changes: the face rectangles
+// turn with the photo, and the cached thumbnail and high-res image are
+// removed, so the next processing of the photo generates them rotated. It
+// returns the paths of the cache files to delete, after the change committed.
+func RotateMedia(db *gorm.DB, user *models.User, mediaID int, degrees int) (*models.Media, []string, error) {
+	if degrees%90 != 0 {
+		return nil, nil, ErrInvalidRotation
+	}
+
+	var media models.Media
+	if err := db.First(&media, mediaID).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil, errors.New("media not found")
+		}
+		return nil, nil, fmt.Errorf("get media from database: %w", err)
+	}
+
+	if media.Type != models.MediaTypePhoto {
+		return nil, nil, errors.New("only photos can be rotated")
+	}
+
+	var album models.Album
+	if err := db.First(&album, media.AlbumID).Error; err != nil {
+		return nil, nil, fmt.Errorf("get album of media from database: %w", err)
+	}
+
+	ownsAlbum, err := user.OwnsAlbum(db, &album)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !ownsAlbum {
+		return nil, nil, errors.New("forbidden")
+	}
+
+	turn := ((degrees % 360) + 360) % 360
+	if turn == 0 {
+		return &media, nil, nil
+	}
+
+	var cacheFiles []string
+	err = db.Transaction(func(tx *gorm.DB) error {
+		var faces []models.ImageFace
+		if err := tx.Where("media_id = ?", media.ID).Find(&faces).Error; err != nil {
+			return fmt.Errorf("get faces of media: %w", err)
+		}
+		for _, face := range faces {
+			if err := tx.Model(&models.ImageFace{}).Where("id = ?", face.ID).
+				Update("rectangle", face.Rectangle.Rotated(turn)).Error; err != nil {
+				return fmt.Errorf("rotate face rectangle: %w", err)
+			}
+		}
+
+		var urls []models.MediaURL
+		if err := tx.Where("media_id = ? AND purpose IN ?", media.ID,
+			[]models.MediaPurpose{models.PhotoThumbnail, models.PhotoHighRes}).Find(&urls).Error; err != nil {
+			return fmt.Errorf("get cached images of media: %w", err)
+		}
+		for _, url := range urls {
+			url.Media = &media
+			if path, err := url.CachedPath(); err == nil {
+				cacheFiles = append(cacheFiles, path)
+			}
+			if err := tx.Delete(&models.MediaURL{}, url.ID).Error; err != nil {
+				return fmt.Errorf("delete cached image of media: %w", err)
+			}
+		}
+
+		media.Rotation = (media.Rotation + turn) % 360
+		return tx.Model(&media).Updates(map[string]interface{}{
+			"rotation": media.Rotation,
+			"blurhash": nil,
+		}).Error
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	media.Blurhash = nil
+
+	return &media, cacheFiles, nil
+}

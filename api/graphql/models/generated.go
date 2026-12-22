@@ -152,7 +152,7 @@ type DuplicateMatch string
 const (
 	// Files with exactly the same content (SHA-256)
 	DuplicateMatchContent DuplicateMatch = "CONTENT"
-	// Files with the same name but different content, e.g. resized or edited copies
+	// Files with the same name, whether their content is the same or not, e.g. copies, resized or edited versions
 	DuplicateMatchFileName DuplicateMatch = "FILE_NAME"
 )
 

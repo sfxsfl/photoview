@@ -23,6 +23,7 @@ import ExifDetails from './MediaSidebarExif'
 import MediaSidebarPeople from './MediaSidebarPeople'
 import MediaSidebarMap from './MediaSidebarMap'
 import MediaSidebarTrashButton from './MediaSidebarTrash'
+import MediaSidebarRotate from './MediaSidebarRotate'
 import {
   sidebarMediaQuery,
   sidebarMediaQueryVariables,
@@ -232,6 +233,7 @@ const SidebarContent = ({ media, hidePreview }: SidebarContentProps) => {
           </div>
         )}
       </div>
+      <MediaSidebarRotate media={media} />
       <ExifDetails media={media} />
       {albumPath}
       <MediaSidebarPeople media={media} />

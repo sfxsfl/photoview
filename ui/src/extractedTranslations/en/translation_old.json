@@ -5,6 +5,9 @@
   "albums_page": {
     "title": "Albums"
   },
+  "duplicates_page": {
+    "largest": "Largest file, probably the best quality"
+  },
   "general": {
     "action": {
       "more": "More"

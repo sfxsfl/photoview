@@ -8,6 +8,9 @@
   "albums_page": {
     "title": "Albumy"
   },
+  "duplicates_page": {
+    "largest": ""
+  },
   "general": {
     "action": {
       "more": "Więcej"

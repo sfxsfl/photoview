@@ -33,11 +33,25 @@ func (cli *MagickWand) IsInstalled() bool {
 }
 
 func (cli *MagickWand) EncodeJpeg(inputPath string, outputPath string, jpegQuality uint) error {
+	return cli.EncodeJpegRotated(inputPath, outputPath, jpegQuality, 0)
+}
+
+// EncodeJpegRotated encodes inputPath as a JPEG, after turning it upright by
+// its EXIF orientation and then rotating it clockwise by the given degrees.
+func (cli *MagickWand) EncodeJpegRotated(inputPath string, outputPath string, jpegQuality uint, degrees int) error {
 	wand, err := cli.createWandFromFile(inputPath)
 	if err != nil {
 		return err
 	}
 	defer wand.Destroy()
+
+	if degrees%360 != 0 {
+		background := imagick.NewPixelWand()
+		defer background.Destroy()
+		if err := wand.RotateImage(background, float64(degrees)); err != nil {
+			return fmt.Errorf("ImagickWand rotate %q by %d degrees error: %w", inputPath, degrees, err)
+		}
+	}
 
 	if err := wand.SetFormat("JPEG"); err != nil {
 		return fmt.Errorf("ImagickWand set JPEG format for %q error: %w", inputPath, err)

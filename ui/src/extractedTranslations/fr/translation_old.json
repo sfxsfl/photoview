@@ -5,6 +5,9 @@
   "albums_page": {
     "title": "Albums"
   },
+  "duplicates_page": {
+    "largest": ""
+  },
   "general": {
     "action": {
       "more": "Plus"

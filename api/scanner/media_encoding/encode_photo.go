@@ -136,6 +136,21 @@ func (img *EncodeMediaData) EncodeHighRes(outputPath string) error {
 		return errors.New("could not convert photo as file format is not supported")
 	}
 
+	// A photo the user rotated gets a rotated high-res copy, even when the
+	// browser could show the original file
+	if contentType.IsImage() && img.Media.Rotation%360 != 0 {
+		imgPath := img.Media.Path
+		if img.CounterpartPath != nil {
+			imgPath = *img.CounterpartPath
+		}
+
+		err := executable_worker.Magick.EncodeJpegRotated(imgPath, outputPath, 90, img.Media.Rotation)
+		if err != nil {
+			return fmt.Errorf("failed to rotate photo %q: %w", imgPath, err)
+		}
+		return nil
+	}
+
 	// Use magick if there is no counterpart JPEG file to use instead
 	if contentType.IsImage() && !contentType.IsWebCompatible() {
 		imgPath := img.Media.Path

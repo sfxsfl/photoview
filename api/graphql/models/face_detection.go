@@ -79,6 +79,20 @@ type FaceRectangle struct {
 	MinY, MaxY float64
 }
 
+// Rotated returns the rectangle in the image rotated clockwise by degrees,
+// a multiple of 90.
+func (fr FaceRectangle) Rotated(degrees int) FaceRectangle {
+	turns := ((degrees/90)%4 + 4) % 4
+	for i := 0; i < turns; i++ {
+		// a point (x, y) moves to (1-y, x)
+		fr = FaceRectangle{
+			MinX: 1 - fr.MaxY, MaxX: 1 - fr.MinY,
+			MinY: fr.MinX, MaxY: fr.MaxX,
+		}
+	}
+	return fr
+}
+
 // GormDataType datatype used in database
 func (fr FaceRectangle) GormDataType() string {
 	return "VARCHAR(64)"

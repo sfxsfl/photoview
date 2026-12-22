@@ -55,7 +55,7 @@ func (t ProcessPhotoTask) ProcessMedia(ctx scanner_task.TaskContext, mediaData *
 			return []*models.MediaURL{}, err
 		}
 
-		if !contentType.IsWebCompatible() {
+		if !contentType.IsWebCompatible() || photo.Rotation%360 != 0 {
 			highresName := generateUniqueMediaNamePrefixed("highres", photo.Path, ".jpg")
 			baseImagePath = path.Join(mediaCachePath, highresName)
 

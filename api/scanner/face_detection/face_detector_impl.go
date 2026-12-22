@@ -123,8 +123,13 @@ func (fd *faceDetector) DetectFaces(db *gorm.DB, media *models.Media) error {
 		return err
 	}
 
+	imageData, err := faceImageData(thumbnailPath)
+	if err != nil {
+		return err
+	}
+
 	fd.mutex.Lock()
-	faces, err := fd.rec.RecognizeFile(thumbnailPath)
+	faces, err := fd.rec.Recognize(imageData)
 	fd.mutex.Unlock()
 
 	if err != nil {

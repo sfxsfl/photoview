@@ -43,18 +43,36 @@
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_other": "",
+    "confirm_trash_copies": "",
+    "confirm_trash_others": "",
     "description": "",
     "empty": "",
     "keep": "",
-    "largest": "",
     "match_content": "",
     "match_name": "",
     "match_name_description": "",
+    "no_exif": "",
     "same_name_title": "",
     "set_title_other": "",
+    "status": {
+      "identical": "",
+      "keep": "",
+      "keep_proposed": "",
+      "larger": "",
+      "smaller": "",
+      "unknown": ""
+    },
     "title": "",
+    "trash_copies": "",
+    "trash_other_files": "",
     "trash_others_other": "",
-    "trash_this": ""
+    "trash_this": "",
+    "verdict": {
+      "different": "",
+      "identical": "",
+      "same_shot": "",
+      "unknown": ""
+    }
   },
   "general": {
     "action": {
@@ -452,6 +470,14 @@
           "lens": "鏡頭",
           "maker": "製造商"
         }
+      },
+      "rotate": {
+        "description": "",
+        "forbidden": "",
+        "left": "",
+        "loading": "",
+        "right": "",
+        "title": ""
       },
       "trash": {
         "move_to_trash": "",

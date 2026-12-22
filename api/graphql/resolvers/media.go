@@ -8,12 +8,15 @@ package resolvers
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/photoview/photoview/api/dataloader"
 	api "github.com/photoview/photoview/api/graphql"
 	"github.com/photoview/photoview/api/graphql/auth"
 	"github.com/photoview/photoview/api/graphql/models"
 	"github.com/photoview/photoview/api/graphql/models/actions"
+	"github.com/photoview/photoview/api/log"
+	"github.com/photoview/photoview/api/scanner"
 	"github.com/photoview/photoview/api/scanner/face_detection"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -165,6 +168,34 @@ func (r *mutationResolver) SetMediaTrashed(ctx context.Context, mediaID int, tra
 	}
 
 	return actions.SetMediaTrashed(r.DB(ctx), user, mediaID, trashed)
+}
+
+// RotateMedia is the resolver for the rotateMedia field.
+func (r *mutationResolver) RotateMedia(ctx context.Context, mediaID int, degrees int) (*models.Media, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, auth.ErrUnauthorized
+	}
+
+	db := r.DB(ctx)
+	media, cacheFiles, err := actions.RotateMedia(db, user, mediaID, degrees)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, file := range cacheFiles {
+		if err := os.Remove(file); err != nil && !os.IsNotExist(err) {
+			log.Warn(ctx, "Could not remove cached image of rotated photo", "file", file, "error", err)
+		}
+	}
+
+	if degrees%360 != 0 {
+		if err := scanner.ProcessSingleMedia(ctx, db, media); err != nil {
+			return nil, fmt.Errorf("generate rotated images: %w", err)
+		}
+	}
+
+	return media, nil
 }
 
 // MyMedia is the resolver for the myMedia field.

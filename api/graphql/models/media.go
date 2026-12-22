@@ -39,6 +39,11 @@ type Media struct {
 	Checksum    *string `gorm:"size:64;index"`
 	FileSize    *int64
 	FileModTime *int64
+	// Rotation in degrees clockwise (0, 90, 180 or 270) set by a user, for
+	// photos without or with a wrong EXIF orientation. The file on disk is
+	// never changed: the thumbnail and the high-res image in the cache are
+	// generated rotated.
+	Rotation int `gorm:"not null;default:0"`
 }
 
 // WhereNotTrashed limits a query on the media table to media that is not in the trash.

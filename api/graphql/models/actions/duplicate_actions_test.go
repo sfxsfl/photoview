@@ -164,7 +164,7 @@ func TestDuplicatesByFileName(t *testing.T) {
 		// a WhatsApp copy: same name, other content
 		{Title: "IMG-1.jpg", Path: "/photos/a/IMG-1.jpg", AlbumID: album.ID, Checksum: sum("big")},
 		{Title: "img-1.JPG", Path: "/photos/b/img-1.JPG", AlbumID: album.ID, Checksum: sum("small")},
-		// identical copies are found by content, not here
+		// identical copies have the same name too
 		{Title: "same.jpg", Path: "/photos/a/same.jpg", AlbumID: album.ID, Checksum: sum("s")},
 		{Title: "same.jpg", Path: "/photos/b/same.jpg", AlbumID: album.ID, Checksum: sum("s")},
 		// a checksum not computed yet still counts
@@ -180,6 +180,47 @@ func TestDuplicatesByFileName(t *testing.T) {
 	assert.Equal(t, []duplicateSet{
 		{"img-1.jpg", []string{"IMG-1.jpg", "img-1.JPG"}},
 		{"new.jpg", []string{"new.jpg", "new.jpg"}},
+		{"same.jpg", []string{"same.jpg", "same.jpg"}},
 	}, duplicateSets(t, sets))
 	assert.Nil(t, sets[0].Checksum)
+}
+
+func TestTrashMediaList(t *testing.T) {
+	db := test_utils.DatabaseTest(t)
+
+	password := "1234"
+	admin, err := models.RegisterUser(db, "admin", &password, true)
+	require.NoError(t, err)
+
+	own := models.Album{Title: "own", Path: "/photos"}
+	other := models.Album{Title: "other", Path: "/other"}
+	require.NoError(t, db.Save(&own).Error)
+	require.NoError(t, db.Save(&other).Error)
+	require.NoError(t, db.Model(&admin).Association("Albums").Append(&own))
+
+	media := []models.Media{
+		{Title: "a.jpg", Path: "/photos/a.jpg", AlbumID: own.ID},
+		{Title: "b.jpg", Path: "/photos/b.jpg", AlbumID: own.ID},
+		{Title: "c.jpg", Path: "/other/c.jpg", AlbumID: other.ID},
+	}
+	require.NoError(t, db.Create(&media).Error)
+
+	trashedIDs := func() []int {
+		var ids []int
+		require.NoError(t, db.Model(&models.Media{}).Where("trashed = ?", true).Order("id").Pluck("id", &ids).Error)
+		return ids
+	}
+
+	_, err = actions.TrashMedia(db, admin, []int{media[1].ID, media[2].ID})
+	assert.Error(t, err)
+	assert.Empty(t, trashedIDs())
+
+	_, err = actions.TrashMedia(db, admin, []int{media[0].ID, 9999})
+	assert.Error(t, err)
+	assert.Empty(t, trashedIDs())
+
+	trashed, err := actions.TrashMedia(db, admin, []int{media[0].ID, media[1].ID})
+	require.NoError(t, err)
+	assert.Len(t, trashed, 2)
+	assert.Equal(t, []int{media[0].ID, media[1].ID}, trashedIDs())
 }

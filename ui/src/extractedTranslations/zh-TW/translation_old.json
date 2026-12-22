@@ -5,6 +5,9 @@
   "albums_page": {
     "title": "相簿"
   },
+  "duplicates_page": {
+    "largest": ""
+  },
   "general": {
     "action": {
       "more": "更多"

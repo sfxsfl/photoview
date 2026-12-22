@@ -6,7 +6,9 @@ import { MockedProvider, MockedResponse } from '@apollo/client/testing'
 import DuplicatesPage, {
   DUPLICATE_MEDIA_QUERY,
   TRASH_DUPLICATES_MUTATION,
+  TRASH_MEDIA_MUTATION,
   formatFileSize,
+  cameraName,
 } from './DuplicatesPage'
 import { useIsAdmin } from '../../components/routes/AuthorizedRoute'
 import { SET_MEDIA_TRASHED_MUTATION } from '../../components/sidebar/MediaSidebar/MediaSidebarTrash'
@@ -28,6 +30,7 @@ const media = (id: string, path: string) => ({
   title: path.split('/').pop(),
   path,
   fileSize: 2 * 1024 * 1024,
+  checksum: 'aaa' as string | null,
   date: '2024-05-01T10:00:00Z',
   blurhash: null,
   thumbnail: { __typename: 'MediaURL', url: `/api/photo/thumb_${id}.jpg` },
@@ -38,6 +41,13 @@ const media = (id: string, path: string) => ({
     height: 3000,
   },
   album: { __typename: 'Album', id: '7', title: 'family' },
+  exif: null as null | {
+    __typename: 'MediaEXIF'
+    id: string
+    camera: string | null
+    maker: string | null
+    dateShot: string | null
+  },
 })
 
 const duplicatesQuery = (
@@ -187,9 +197,7 @@ describe('keeping one copy', () => {
   })
 })
 
-test('lists files with the same name and trashes a single one', async () => {
-  isAdmin.mockReturnValue(true)
-
+describe('same file name', () => {
   const byName = (sets: ReturnType<typeof media>[][]): MockedResponse => ({
     request: {
       query: DUPLICATE_MEDIA_QUERY,
@@ -207,41 +215,141 @@ test('lists files with the same name and trashes a single one', async () => {
     },
   })
 
-  const small = media('1', '/photos/IMG_1.jpg')
-  const large = { ...media('2', '/photos/old/IMG_1.jpg'), fileSize: 5000000 }
+  const shot = (id: string) => ({
+    __typename: 'MediaEXIF' as const,
+    id,
+    camera: 'Pixel 7',
+    maker: 'Google',
+    dateShot: '2024-05-01T10:00:00Z',
+  })
 
-  render(
-    <MockedProvider
-      mocks={[
-        duplicatesQuery([]),
-        byName([[small, large]]),
-        {
-          request: {
-            query: SET_MEDIA_TRASHED_MUTATION,
-            variables: { mediaId: '1', trashed: true },
-          },
-          result: {
-            data: {
-              setMediaTrashed: { __typename: 'Media', id: '1', trashed: true },
+  const small = {
+    ...media('1', '/photos/whatsapp/IMG_1.jpg'),
+    checksum: 'small',
+    fileSize: 200000,
+    exif: shot('1'),
+  }
+  const large = {
+    ...media('2', '/photos/camera/IMG_1.jpg'),
+    checksum: 'large',
+    fileSize: 5000000,
+    exif: shot('2'),
+  }
+
+  test('proposes the largest version of the same shot and trashes the others', async () => {
+    isAdmin.mockReturnValue(true)
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+    render(
+      <MockedProvider
+        mocks={[
+          duplicatesQuery([]),
+          byName([[small, large]]),
+          {
+            request: {
+              query: TRASH_MEDIA_MUTATION,
+              variables: { mediaIds: ['1'] },
+            },
+            result: {
+              data: {
+                trashMedia: [
+                  {
+                    __typename: 'Media',
+                    id: '1',
+                    trashed: true,
+                    album: { __typename: 'Album', id: '7' },
+                  },
+                ],
+              },
             },
           },
-        },
-        byName([]),
-      ]}
-    >
-      <DuplicatesPage />
-    </MockedProvider>
+          byName([]),
+        ]}
+      >
+        <DuplicatesPage />
+      </MockedProvider>
+    )
+
+    await userEvent.click(await screen.findByText('Same file name'))
+    expect(
+      await screen.findByText('/photos/camera/IMG_1.jpg')
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('duplicate-verdict')).toHaveTextContent(
+      'Same shot'
+    )
+    expect(screen.getByText('Keep: largest file')).toBeInTheDocument()
+    expect(screen.getByText('Smaller version')).toBeInTheDocument()
+    expect(screen.getByLabelText('Keep /photos/camera/IMG_1.jpg')).toBeChecked()
+
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Keep selected, move 1 others to trash',
+      })
+    )
+
+    expect(await screen.findByText('No duplicates found')).toBeInTheDocument()
+  })
+
+  test('offers no bulk action for probably different photos', async () => {
+    isAdmin.mockReturnValue(true)
+
+    const otherCamera = {
+      ...small,
+      exif: { ...shot('1'), camera: 'EOS 5D', maker: 'Canon' },
+    }
+
+    render(
+      <MockedProvider
+        mocks={[
+          duplicatesQuery([]),
+          byName([[otherCamera, large]]),
+          {
+            request: {
+              query: SET_MEDIA_TRASHED_MUTATION,
+              variables: { mediaId: '1', trashed: true },
+            },
+            result: {
+              data: {
+                setMediaTrashed: {
+                  __typename: 'Media',
+                  id: '1',
+                  trashed: true,
+                },
+              },
+            },
+          },
+          byName([]),
+        ]}
+      >
+        <DuplicatesPage />
+      </MockedProvider>
+    )
+
+    await userEvent.click(await screen.findByText('Same file name'))
+    expect(await screen.findByTestId('duplicate-verdict')).toHaveTextContent(
+      'Probably different photos'
+    )
+    expect(
+      screen.queryByRole('button', { name: /move 1 others to trash/ })
+    ).toBeNull()
+
+    // neither file is proposed to keep, each can go on its own
+    expect(screen.queryByText(/^Keep/)).toBeNull()
+    const trash = screen.getAllByRole('button', { name: 'Move to trash' })
+    expect(trash).toHaveLength(2)
+    await userEvent.click(trash[0])
+
+    expect(await screen.findByText('No duplicates found')).toBeInTheDocument()
+  })
+})
+
+test('names the camera without repeating the maker', () => {
+  expect(cameraName({ maker: 'Canon', camera: 'Canon EOS 400D' })).toBe(
+    'Canon EOS 400D'
   )
-
-  await userEvent.click(await screen.findByText('Same file name'))
-  expect(await screen.findByText('/photos/old/IMG_1.jpg')).toBeInTheDocument()
-  expect(
-    screen.getByText('Largest file, probably the best quality')
-  ).toBeInTheDocument()
-
-  const trash = screen.getAllByRole('button', { name: 'Move to trash' })
-  expect(trash).toHaveLength(2)
-  await userEvent.click(trash[0])
-
-  expect(await screen.findByText('No duplicates found')).toBeInTheDocument()
+  expect(cameraName({ maker: 'Google', camera: 'Pixel 7' })).toBe(
+    'Google Pixel 7'
+  )
+  expect(cameraName({ maker: 'Apple', camera: null })).toBe('Apple')
+  expect(cameraName(null)).toBe('')
 })

@@ -1,13 +1,15 @@
 extend type Media {
   "Size of the file in bytes, known once the scanner has computed its checksum"
   fileSize: Int
+  "SHA-256 checksum of the file, known once the scanner has computed it"
+  checksum: String
 }
 
 "How duplicates are found"
 enum DuplicateMatch {
   "Files with exactly the same content (SHA-256)"
   CONTENT
-  "Files with the same name but different content, e.g. resized or edited copies"
+  "Files with the same name, whether their content is the same or not, e.g. copies, resized or edited versions"
   FILE_NAME
 }
 
@@ -36,4 +38,11 @@ extend type Mutation {
   trashing anything if the user doesn't own one of the copies.
   """
   trashDuplicates(keepMediaId: ID!): [Media!]! @isAdmin
+
+  """
+  Move the given media into the trash, e.g. the smaller versions of a photo
+  found by file name. Nothing is deleted from disk. Fails without trashing
+  anything if the user doesn't own one of them.
+  """
+  trashMedia(mediaIds: [ID!]!): [Media!]! @isAdmin
 }

@@ -44,20 +44,38 @@
     "admin_only": "Nur Administratoren können Kopien in den Papierkorb verschieben.",
     "confirm_trash_one": "„{{path}}“ behalten und die andere Kopie in den Papierkorb verschieben? Die Datei bleibt auf der Festplatte.",
     "confirm_trash_other": "„{{path}}“ behalten und die {{count}} anderen Kopien in den Papierkorb verschieben? Die Dateien bleiben auf der Festplatte.",
+    "confirm_trash_copies": "Die {{copies}} identischen Kopien in den Papierkorb verschieben? Von jeder Datei bleibt eine erhalten, die Dateien bleiben auf der Festplatte.",
+    "confirm_trash_others": "„{{path}}“ behalten und die {{others}} anderen Dateien in den Papierkorb verschieben? Die Dateien bleiben auf der Festplatte.",
     "description": "Dateien mit genau gleichem Inhalt, unter den Fotos und Videos, die du sehen kannst. Dateien erscheinen hier, sobald ein Scan ihre Prüfsumme berechnet hat.",
     "empty": "Keine Duplikate gefunden",
     "keep": "{{path}} behalten",
-    "largest": "Größte Datei, vermutlich beste Qualität",
     "match_content": "Gleicher Inhalt",
     "match_name": "Gleicher Dateiname",
-    "match_name_description": "Dateien mit gleichem Namen, aber anderem Inhalt, z. B. verkleinerte, bearbeitete oder WhatsApp-Kopien. Bitte einzeln prüfen: Verschiedene Kameras vergeben auch gleiche Namen wie IMG_0001.jpg.",
+    "match_name_description": "Dateien mit gleichem Namen, eingeordnet nach Inhalt, Größe und EXIF-Daten. Identische Dateien und kleinere Versionen derselben Aufnahme können gemeinsam in den Papierkorb; gleichnamige Dateien anderer Kameras, z. B. IMG_0001.jpg, nur einzeln.",
+    "no_exif": "Keine EXIF-Daten",
     "same_name_title": "{{files}} Dateien mit dem Namen „{{name}}“",
     "set_title_one": "{{count}} identische Datei",
     "set_title_other": "{{count}} identische Dateien",
+    "status": {
+      "identical": "Identische Kopie",
+      "keep": "Behalten",
+      "keep_proposed": "Behalten: größte Datei",
+      "larger": "Größere Version",
+      "smaller": "Kleinere Version",
+      "unknown": "Prüfsumme fehlt"
+    },
     "title": "Duplikate",
+    "trash_copies": "{{copies}} identische Kopien in den Papierkorb",
+    "trash_other_files": "Auswahl behalten, {{others}} andere in den Papierkorb",
     "trash_others_one": "Auswahl behalten, die andere Kopie in den Papierkorb",
     "trash_others_other": "Auswahl behalten, {{count}} andere in den Papierkorb",
-    "trash_this": "In den Papierkorb"
+    "trash_this": "In den Papierkorb",
+    "verdict": {
+      "different": "Vermutlich verschiedene Fotos (andere Kamera oder Zeit, oder keine EXIF-Daten): bitte selbst prüfen.",
+      "identical": "Alle Dateien sind identisch (gleiche Prüfsumme).",
+      "same_shot": "Gleiche Aufnahme (Kamera und Zeitpunkt stimmen überein) in unterschiedlichen Dateien, vermutlich verkleinerte oder bearbeitete Versionen.",
+      "unknown": "Die Prüfsumme einer Datei ist noch nicht bekannt: bitte zuerst erneut scannen."
+    }
   },
   "general": {
     "action": {
@@ -460,6 +478,14 @@
           "lens": "Objektiv",
           "maker": "Hersteller"
         }
+      },
+      "rotate": {
+        "description": "Nur die Ansicht ändert sich, die Datei bleibt unverändert.",
+        "forbidden": "Nur der Besitzer des Albums kann dieses Foto drehen.",
+        "left": "Nach links drehen",
+        "loading": "Wird gedreht…",
+        "right": "Nach rechts drehen",
+        "title": "Drehen"
       },
       "trash": {
         "move_to_trash": "In den Papierkorb verschieben",

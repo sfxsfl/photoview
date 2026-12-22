@@ -39,6 +39,23 @@ export interface myDuplicateMedia_myDuplicateMedia_media_album {
   title: string
 }
 
+export interface myDuplicateMedia_myDuplicateMedia_media_exif {
+  __typename: 'MediaEXIF'
+  id: string
+  /**
+   * The model name of the camera
+   */
+  camera: string | null
+  /**
+   * The maker of the camera
+   */
+  maker: string | null
+  /**
+   * The date the image was taken
+   */
+  dateShot: string | null
+}
+
 export interface myDuplicateMedia_myDuplicateMedia_media {
   __typename: 'Media'
   id: string
@@ -51,6 +68,10 @@ export interface myDuplicateMedia_myDuplicateMedia_media {
    * Size of the file in bytes, known once the scanner has computed its checksum
    */
   fileSize: number | null
+  /**
+   * SHA-256 checksum of the file, known once the scanner has computed it
+   */
+  checksum: string | null
   /**
    * The date the image was shot or the date it was imported as a fallback
    */
@@ -71,6 +92,7 @@ export interface myDuplicateMedia_myDuplicateMedia_media {
    * The album that holds the media
    */
   album: myDuplicateMedia_myDuplicateMedia_media_album
+  exif: myDuplicateMedia_myDuplicateMedia_media_exif | null
 }
 
 export interface myDuplicateMedia_myDuplicateMedia {

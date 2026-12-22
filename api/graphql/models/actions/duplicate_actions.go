@@ -87,8 +87,7 @@ func visibleUntrashedMediaAnyChecksum(db *gorm.DB, query *gorm.DB, user *models.
 func duplicateMediaByName(db *gorm.DB, user *models.User, paginate *models.Pagination) ([]*models.DuplicateMediaSet, error) {
 	nameQuery := visibleUntrashedMediaAnyChecksum(db, db.Table("media"), user).
 		Group("LOWER(media.title)").
-		// identical files are already found by content
-		Having("COUNT(*) > 1 AND (COUNT(DISTINCT media.checksum) > 1 OR COUNT(media.checksum) < COUNT(*))").
+		Having("COUNT(*) > 1").
 		Order("LOWER(media.title)")
 
 	if paginate != nil {
@@ -196,4 +195,40 @@ func TrashDuplicates(db *gorm.DB, user *models.User, keepMediaID int) ([]*models
 	}
 
 	return copies, nil
+}
+
+// TrashMedia moves the given media into the trash, e.g. the smaller versions
+// of a photo found by file name. The user must own all of them; otherwise
+// nothing is trashed.
+func TrashMedia(db *gorm.DB, user *models.User, mediaIDs []int) ([]*models.Media, error) {
+	if len(mediaIDs) == 0 {
+		return []*models.Media{}, nil
+	}
+
+	var media []*models.Media
+	if err := db.Preload("Album").Where("id IN ?", mediaIDs).Find(&media).Error; err != nil {
+		return nil, err
+	}
+	if len(media) != len(mediaIDs) {
+		return nil, errors.New("media not found")
+	}
+
+	for _, m := range media {
+		owns, err := user.OwnsAlbum(db, &m.Album)
+		if err != nil {
+			return nil, err
+		}
+		if !owns {
+			return nil, errors.Errorf("%q is in a folder you don't own, nothing was moved to the trash", m.Path)
+		}
+	}
+
+	if err := db.Model(&models.Media{}).Where("id IN ?", mediaIDs).Update("trashed", true).Error; err != nil {
+		return nil, err
+	}
+	for _, m := range media {
+		m.Trashed = true
+	}
+
+	return media, nil
 }

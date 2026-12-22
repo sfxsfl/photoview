@@ -44,20 +44,38 @@
     "admin_only": "Only administrators can move copies to the trash.",
     "confirm_trash_one": "Keep \"{{path}}\" and move the other copy to the trash? The file stays on disk.",
     "confirm_trash_other": "Keep \"{{path}}\" and move the {{count}} other copies to the trash? The files stay on disk.",
+    "confirm_trash_copies": "Move the {{copies}} identical copies to the trash? Of each file one copy stays, the files stay on disk.",
+    "confirm_trash_others": "Keep \"{{path}}\" and move the {{others}} other files to the trash? The files stay on disk.",
     "description": "Files with exactly the same content, among the photos and videos you can see. Files appear here once a scan has computed their checksum.",
     "empty": "No duplicates found",
     "keep": "Keep {{path}}",
-    "largest": "Largest file, probably the best quality",
     "match_content": "Same content",
     "match_name": "Same file name",
     "match_name_description": "Files with the same name but different content, e.g. resized, edited or WhatsApp copies. Check each one: different cameras also reuse names like IMG_0001.jpg.",
+    "no_exif": "No EXIF data",
     "same_name_title": "{{files}} files named \"{{name}}\"",
     "set_title_one": "{{count}} identical files",
     "set_title_other": "{{count}} identical files",
+    "status": {
+      "identical": "Identical copy",
+      "keep": "Keep",
+      "keep_proposed": "Keep: largest file",
+      "larger": "Larger version",
+      "smaller": "Smaller version",
+      "unknown": "Checksum missing"
+    },
     "title": "Duplicates",
+    "trash_copies": "Move {{copies}} identical copies to trash",
+    "trash_other_files": "Keep selected, move {{others}} others to trash",
     "trash_others_one": "Keep selected, move the other copy to trash",
     "trash_others_other": "Keep selected, move {{count}} others to trash",
-    "trash_this": "Move to trash"
+    "trash_this": "Move to trash",
+    "verdict": {
+      "different": "Probably different photos (other camera or time, or no EXIF data): please check yourself.",
+      "identical": "All files are identical (same checksum).",
+      "same_shot": "Same shot (camera and time match) in different files, probably resized or edited versions.",
+      "unknown": "The checksum of a file is not known yet: scan again first."
+    }
   },
   "general": {
     "action": {
@@ -460,6 +478,14 @@
           "lens": "Lens",
           "maker": "Maker"
         }
+      },
+      "rotate": {
+        "description": "Only the view changes, the file stays as it is.",
+        "forbidden": "Only the owner of the album can rotate this photo.",
+        "left": "Rotate left",
+        "loading": "Rotating…",
+        "right": "Rotate right",
+        "title": "Rotate"
       },
       "trash": {
         "move_to_trash": "Move to trash",

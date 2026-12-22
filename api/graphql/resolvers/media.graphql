@@ -95,6 +95,8 @@ type Media {
   date: Time!
   "A short string that can be used to generate a blured version of the media, to show while the original is loading"
   blurhash: String
+  "Degrees (0, 90, 180 or 270) a user turned the photo clockwise, applied to its thumbnail and high-res image"
+  rotation: Int!
 
   "A list of share tokens pointing to this media, owned byt the logged in user"
   shares: [ShareToken!]!
@@ -131,4 +133,11 @@ extend type Mutation {
   The file is never touched on disk, trashed media is only hidden from the gallery.
   """
   setMediaTrashed(mediaId: ID!, trashed: Boolean!): Media! @isAdmin
+
+  """
+  Turn a photo clockwise by degrees, a multiple of 90; negative turns it counterclockwise.
+  The file is never touched on disk: only its thumbnail and high-res image are generated again.
+  The user must own the album of the photo.
+  """
+  rotateMedia(mediaId: ID!, degrees: Int!): Media! @isAuthorized
 }
