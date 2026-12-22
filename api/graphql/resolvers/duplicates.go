@@ -24,11 +24,15 @@ func (r *mutationResolver) TrashDuplicates(ctx context.Context, keepMediaID int)
 }
 
 // MyDuplicateMedia is the resolver for the myDuplicateMedia field.
-func (r *queryResolver) MyDuplicateMedia(ctx context.Context, paginate *models.Pagination) ([]*models.DuplicateMediaSet, error) {
+func (r *queryResolver) MyDuplicateMedia(ctx context.Context, paginate *models.Pagination, match *models.DuplicateMatch) ([]*models.DuplicateMediaSet, error) {
 	user := auth.UserFromContext(ctx)
 	if user == nil {
 		return nil, auth.ErrUnauthorized
 	}
 
-	return actions.MyDuplicateMedia(r.DB(ctx), user, paginate)
+	m := models.DuplicateMatchContent
+	if match != nil {
+		m = *match
+	}
+	return actions.MyDuplicateMediaMatching(r.DB(ctx), user, paginate, m)
 }

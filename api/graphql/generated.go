@@ -96,13 +96,14 @@ type ComplexityRoot struct {
 
 	DuplicateMediaSet struct {
 		Checksum func(childComplexity int) int
+		Key      func(childComplexity int) int
 		Media    func(childComplexity int) int
 	}
 
 	FaceGroup struct {
 		ID             func(childComplexity int) int
 		ImageFaceCount func(childComplexity int) int
-		ImageFaces     func(childComplexity int, paginate *models.Pagination) int
+		ImageFaces     func(childComplexity int, paginate *models.Pagination, order *models.PhotoOrder, seed *int) int
 		Label          func(childComplexity int) int
 		Pinned         func(childComplexity int) int
 	}
@@ -247,12 +248,12 @@ type ComplexityRoot struct {
 		Media                      func(childComplexity int, id int, tokenCredentials *models.ShareTokenCredentials) int
 		MediaList                  func(childComplexity int, ids []int) int
 		MyAlbums                   func(childComplexity int, order *models.Ordering, paginate *models.Pagination, onlyRoot *bool, showEmpty *bool, onlyWithFavorites *bool) int
-		MyDuplicateMedia           func(childComplexity int, paginate *models.Pagination) int
+		MyDuplicateMedia           func(childComplexity int, paginate *models.Pagination, match *models.DuplicateMatch) int
 		MyFaceGroups               func(childComplexity int, paginate *models.Pagination) int
 		MyMedia                    func(childComplexity int, order *models.Ordering, paginate *models.Pagination) int
 		MyMediaGeoJSON             func(childComplexity int) int
 		MyPinnedFaceGroups         func(childComplexity int) int
-		MyTimeline                 func(childComplexity int, paginate *models.Pagination, onlyFavorites *bool, fromDate *time.Time) int
+		MyTimeline                 func(childComplexity int, paginate *models.Pagination, onlyFavorites *bool, fromDate *time.Time, order *models.PhotoOrder, seed *int) int
 		MyTrashedMedia             func(childComplexity int, order *models.Ordering, paginate *models.Pagination) int
 		MyUser                     func(childComplexity int) int
 		MyUserPreferences          func(childComplexity int) int
@@ -392,7 +393,7 @@ type AlbumResolver interface {
 	CanUpload(ctx context.Context, obj *models.Album) (bool, error)
 }
 type FaceGroupResolver interface {
-	ImageFaces(ctx context.Context, obj *models.FaceGroup, paginate *models.Pagination) ([]*models.ImageFace, error)
+	ImageFaces(ctx context.Context, obj *models.FaceGroup, paginate *models.Pagination, order *models.PhotoOrder, seed *int) ([]*models.ImageFace, error)
 	ImageFaceCount(ctx context.Context, obj *models.FaceGroup) (int, error)
 	Pinned(ctx context.Context, obj *models.FaceGroup) (bool, error)
 }
@@ -469,7 +470,7 @@ type MutationResolver interface {
 type QueryResolver interface {
 	MyAlbums(ctx context.Context, order *models.Ordering, paginate *models.Pagination, onlyRoot *bool, showEmpty *bool, onlyWithFavorites *bool) ([]*models.Album, error)
 	Album(ctx context.Context, id int, tokenCredentials *models.ShareTokenCredentials) (*models.Album, error)
-	MyDuplicateMedia(ctx context.Context, paginate *models.Pagination) ([]*models.DuplicateMediaSet, error)
+	MyDuplicateMedia(ctx context.Context, paginate *models.Pagination, match *models.DuplicateMatch) ([]*models.DuplicateMediaSet, error)
 	MyFaceGroups(ctx context.Context, paginate *models.Pagination) ([]*models.FaceGroup, error)
 	FaceGroup(ctx context.Context, id int) (*models.FaceGroup, error)
 	MyMedia(ctx context.Context, order *models.Ordering, paginate *models.Pagination) ([]*models.Media, error)
@@ -488,7 +489,7 @@ type QueryResolver interface {
 	SharedWithMeMedia(ctx context.Context, sharedByID *int, orderBy *models.SharedMediaOrder, orderDirection *models.OrderDirection) ([]*models.SharedMediaItem, error)
 	SharedByMeMedia(ctx context.Context, groupID *int, userID *int, orderBy *models.SharedMediaOrder, orderDirection *models.OrderDirection) ([]*models.SharedMediaItem, error)
 	SiteInfo(ctx context.Context) (*models.SiteInfo, error)
-	MyTimeline(ctx context.Context, paginate *models.Pagination, onlyFavorites *bool, fromDate *time.Time) ([]*models.Media, error)
+	MyTimeline(ctx context.Context, paginate *models.Pagination, onlyFavorites *bool, fromDate *time.Time, order *models.PhotoOrder, seed *int) ([]*models.Media, error)
 	UploadFolders(ctx context.Context) ([]*actions.UploadFolder, error)
 	User(ctx context.Context, order *models.Ordering, paginate *models.Pagination) ([]*models.User, error)
 	MyUser(ctx context.Context) (*models.User, error)
@@ -734,6 +735,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.DuplicateMediaSet.Checksum(childComplexity), true
+	case "DuplicateMediaSet.key":
+		if e.ComplexityRoot.DuplicateMediaSet.Key == nil {
+			break
+		}
+
+		return e.ComplexityRoot.DuplicateMediaSet.Key(childComplexity), true
 	case "DuplicateMediaSet.media":
 		if e.ComplexityRoot.DuplicateMediaSet.Media == nil {
 			break
@@ -763,7 +770,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.FaceGroup.ImageFaces(childComplexity, args["paginate"].(*models.Pagination)), true
+		return e.ComplexityRoot.FaceGroup.ImageFaces(childComplexity, args["paginate"].(*models.Pagination), args["order"].(*models.PhotoOrder), args["seed"].(*int)), true
 	case "FaceGroup.label":
 		if e.ComplexityRoot.FaceGroup.Label == nil {
 			break
@@ -1704,7 +1711,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.MyDuplicateMedia(childComplexity, args["paginate"].(*models.Pagination)), true
+		return e.ComplexityRoot.Query.MyDuplicateMedia(childComplexity, args["paginate"].(*models.Pagination), args["match"].(*models.DuplicateMatch)), true
 	case "Query.myFaceGroups":
 		if e.ComplexityRoot.Query.MyFaceGroups == nil {
 			break
@@ -1749,7 +1756,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.MyTimeline(childComplexity, args["paginate"].(*models.Pagination), args["onlyFavorites"].(*bool), args["fromDate"].(*time.Time)), true
+		return e.ComplexityRoot.Query.MyTimeline(childComplexity, args["paginate"].(*models.Pagination), args["onlyFavorites"].(*bool), args["fromDate"].(*time.Time), args["order"].(*models.PhotoOrder), args["seed"].(*int)), true
 	case "Query.myTrashedMedia":
 		if e.ComplexityRoot.Query.MyTrashedMedia == nil {
 			break
@@ -2342,7 +2349,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/faces.graphql" "resolvers/guest.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/timeline.graphql" "resolvers/unassign_faces.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
+//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/faces.graphql" "resolvers/guest.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/photo_order.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/timeline.graphql" "resolvers/unassign_faces.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -2363,6 +2370,7 @@ var sources = []*ast.Source{
 	{Name: "resolvers/media_geo_json.graphql", Input: sourceData("resolvers/media_geo_json.graphql"), BuiltIn: false},
 	{Name: "resolvers/notification.graphql", Input: sourceData("resolvers/notification.graphql"), BuiltIn: false},
 	{Name: "resolvers/password.graphql", Input: sourceData("resolvers/password.graphql"), BuiltIn: false},
+	{Name: "resolvers/photo_order.graphql", Input: sourceData("resolvers/photo_order.graphql"), BuiltIn: false},
 	{Name: "resolvers/pinned_faces.graphql", Input: sourceData("resolvers/pinned_faces.graphql"), BuiltIn: false},
 	{Name: "resolvers/root.graphql", Input: sourceData("resolvers/root.graphql"), BuiltIn: false},
 	{Name: "resolvers/scanner.graphql", Input: sourceData("resolvers/scanner.graphql"), BuiltIn: false},
@@ -2472,6 +2480,8 @@ func (ec *executionContext) childFields_Coordinates(ctx context.Context, field g
 
 func (ec *executionContext) childFields_DuplicateMediaSet(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
+	case "key":
+		return ec.fieldContext_DuplicateMediaSet_key(ctx, field)
 	case "checksum":
 		return ec.fieldContext_DuplicateMediaSet_checksum(ctx, field)
 	case "media":
@@ -3023,6 +3033,22 @@ func (ec *executionContext) field_FaceGroup_imageFaces_args(ctx context.Context,
 		return nil, err
 	}
 	args["paginate"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "order",
+		func(ctx context.Context, v any) (*models.PhotoOrder, error) {
+			return ec.unmarshalOPhotoOrder2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐPhotoOrder(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["order"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "seed",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["seed"] = arg2
 	return args, nil
 }
 
@@ -4061,6 +4087,14 @@ func (ec *executionContext) field_Query_myDuplicateMedia_args(ctx context.Contex
 		return nil, err
 	}
 	args["paginate"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "match",
+		func(ctx context.Context, v any) (*models.DuplicateMatch, error) {
+			return ec.unmarshalODuplicateMatch2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐDuplicateMatch(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["match"] = arg1
 	return args, nil
 }
 
@@ -4127,6 +4161,22 @@ func (ec *executionContext) field_Query_myTimeline_args(ctx context.Context, raw
 		return nil, err
 	}
 	args["fromDate"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "order",
+		func(ctx context.Context, v any) (*models.PhotoOrder, error) {
+			return ec.unmarshalOPhotoOrder2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐPhotoOrder(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["order"] = arg3
+	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "seed",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["seed"] = arg4
 	return args, nil
 }
 
@@ -5182,6 +5232,29 @@ func (ec *executionContext) fieldContext_Coordinates_longitude(_ context.Context
 	return graphql.NewScalarFieldContext("Coordinates", field, false, false, "Float")
 }
 
+func (ec *executionContext) _DuplicateMediaSet_key(ctx context.Context, field graphql.CollectedField, obj *models.DuplicateMediaSet) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_DuplicateMediaSet_key(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Key, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_DuplicateMediaSet_key(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("DuplicateMediaSet", field, false, false, "String")
+}
+
 func (ec *executionContext) _DuplicateMediaSet_checksum(ctx context.Context, field graphql.CollectedField, obj *models.DuplicateMediaSet) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -5194,11 +5267,11 @@ func (ec *executionContext) _DuplicateMediaSet_checksum(ctx context.Context, fie
 			return obj.Checksum, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
 		},
 		true,
-		true,
+		false,
 	)
 }
 func (ec *executionContext) fieldContext_DuplicateMediaSet_checksum(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -5293,7 +5366,7 @@ func (ec *executionContext) _FaceGroup_imageFaces(ctx context.Context, field gra
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.FaceGroup().ImageFaces(ctx, obj, fc.Args["paginate"].(*models.Pagination))
+			return ec.Resolvers.FaceGroup().ImageFaces(ctx, obj, fc.Args["paginate"].(*models.Pagination), fc.Args["order"].(*models.PhotoOrder), fc.Args["seed"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*models.ImageFace) graphql.Marshaler {
@@ -9557,7 +9630,7 @@ func (ec *executionContext) _Query_myDuplicateMedia(ctx context.Context, field g
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().MyDuplicateMedia(ctx, fc.Args["paginate"].(*models.Pagination))
+			return ec.Resolvers.Query().MyDuplicateMedia(ctx, fc.Args["paginate"].(*models.Pagination), fc.Args["match"].(*models.DuplicateMatch))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next
@@ -10447,7 +10520,7 @@ func (ec *executionContext) _Query_myTimeline(ctx context.Context, field graphql
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().MyTimeline(ctx, fc.Args["paginate"].(*models.Pagination), fc.Args["onlyFavorites"].(*bool), fc.Args["fromDate"].(*time.Time))
+			return ec.Resolvers.Query().MyTimeline(ctx, fc.Args["paginate"].(*models.Pagination), fc.Args["onlyFavorites"].(*bool), fc.Args["fromDate"].(*time.Time), fc.Args["order"].(*models.PhotoOrder), fc.Args["seed"].(*int))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next
@@ -13978,9 +14051,14 @@ func (ec *executionContext) _DuplicateMediaSet(ctx context.Context, sel ast.Sele
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("DuplicateMediaSet")
+		case "key":
+			out.Values[i] = ec._DuplicateMediaSet_key(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "checksum":
 			out.Values[i] = ec._DuplicateMediaSet_checksum(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		case "media":
@@ -16985,6 +17063,22 @@ func (ec *executionContext) marshalOCoordinates2ᚖgithubᚗcomᚋphotoviewᚋph
 	return ec._Coordinates(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalODuplicateMatch2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐDuplicateMatch(ctx context.Context, v any) (*models.DuplicateMatch, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(models.DuplicateMatch)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalODuplicateMatch2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐDuplicateMatch(ctx context.Context, sel ast.SelectionSet, v *models.DuplicateMatch) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
+}
+
 func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v any) (*float64, error) {
 	if v == nil {
 		return nil, nil
@@ -17123,6 +17217,22 @@ func (ec *executionContext) unmarshalOPagination2ᚖgithubᚗcomᚋphotoviewᚋp
 	}
 	res, err := ec.unmarshalInputPagination(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalOPhotoOrder2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐPhotoOrder(ctx context.Context, v any) (*models.PhotoOrder, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(models.PhotoOrder)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOPhotoOrder2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐPhotoOrder(ctx context.Context, sel ast.SelectionSet, v *models.PhotoOrder) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
 }
 
 func (ec *executionContext) unmarshalOShareTokenCredentials2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐShareTokenCredentials(ctx context.Context, v any) (*models.ShareTokenCredentials, error) {

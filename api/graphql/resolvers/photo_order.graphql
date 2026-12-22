@@ -1,0 +1,9 @@
+"How to order photos"
+enum PhotoOrder {
+  "By the date the photo was taken (EXIF), the newest first"
+  NEWEST_FIRST
+  "By the date the photo was taken (EXIF), the oldest first"
+  OLDEST_FIRST
+  "In a random order: the same seed gives the same order, so pages fit together"
+  RANDOM
+}

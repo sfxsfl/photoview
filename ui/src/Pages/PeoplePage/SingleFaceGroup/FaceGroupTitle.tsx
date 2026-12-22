@@ -47,6 +47,8 @@ type FaceGroupTitleProps = {
   clearSelection?(): void
   /** the marked faces left this person: for another one, or for none (null) */
   onFacesMoved?(faceGroupID: string | null): void
+  /** sorting of the photos, shown with the actions */
+  orderControl?: React.ReactNode
 }
 
 const FaceGroupTitle = ({
@@ -54,6 +56,7 @@ const FaceGroupTitle = ({
   selectedImageFaceIDs = [],
   clearSelection,
   onFacesMoved,
+  orderControl,
 }: FaceGroupTitleProps) => {
   const { t } = useTranslation()
 
@@ -219,7 +222,10 @@ const FaceGroupTitle = ({
         data-testid="face-group-title"
         className="sticky top-[72px] lg:top-[70px] z-[9] -mx-3 px-3 lg:-mx-2 lg:px-2 pt-2 pb-3 mb-3 bg-white dark:bg-dark-bg"
       >
-        <div className="mb-2">{title}</div>
+        <div className="mb-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <div>{title}</div>
+          {orderControl}
+        </div>
         <ul className="flex gap-2 flex-wrap">
           <li>
             <Button onClick={() => setEditLabel(true)}>

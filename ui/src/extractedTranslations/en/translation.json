@@ -47,11 +47,17 @@
     "description": "Files with exactly the same content, among the photos and videos you can see. Files appear here once a scan has computed their checksum.",
     "empty": "No duplicates found",
     "keep": "Keep {{path}}",
+    "largest": "Largest file, probably the best quality",
+    "match_content": "Same content",
+    "match_name": "Same file name",
+    "match_name_description": "Files with the same name but different content, e.g. resized, edited or WhatsApp copies. Check each one: different cameras also reuse names like IMG_0001.jpg.",
+    "same_name_title": "{{files}} files named \"{{name}}\"",
     "set_title_one": "{{count}} identical files",
     "set_title_other": "{{count}} identical files",
     "title": "Duplicates",
     "trash_others_one": "Keep selected, move the other copy to trash",
-    "trash_others_other": "Keep selected, move {{count}} others to trash"
+    "trash_others_other": "Keep selected, move {{count}} others to trash",
+    "trash_this": "Move to trash"
   },
   "general": {
     "action": {
@@ -182,6 +188,13 @@
   },
   "photo_gallery": {
     "select_photo": "Select photo"
+  },
+  "photo_order": {
+    "label": "Order",
+    "newest_first": "Date taken, newest first",
+    "oldest_first": "Date taken, oldest first",
+    "random": "Random",
+    "reshuffle": "Shuffle again"
   },
   "photos_page": {
     "title": "Timeline"

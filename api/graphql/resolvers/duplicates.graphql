@@ -3,11 +3,21 @@ extend type Media {
   fileSize: Int
 }
 
-"Media files with identical content"
+"How duplicates are found"
+enum DuplicateMatch {
+  "Files with exactly the same content (SHA-256)"
+  CONTENT
+  "Files with the same name but different content, e.g. resized or edited copies"
+  FILE_NAME
+}
+
+"Media files that are duplicates of each other"
 type DuplicateMediaSet {
-  "SHA-256 checksum of the content the files share"
-  checksum: String!
-  "The identical files, at least two, ordered by path"
+  "What the files share: their checksum, or their file name in lower case"
+  key: String!
+  "SHA-256 checksum of the content the files share, null for FILE_NAME sets"
+  checksum: String
+  "The files, at least two, ordered by path"
   media: [Media!]!
 }
 
@@ -16,7 +26,7 @@ extend type Query {
   Sets of identical files among the media the user can see: their own albums
   and their groups' albums. Media in the trash is left out.
   """
-  myDuplicateMedia(paginate: Pagination): [DuplicateMediaSet!]! @isAuthorized
+  myDuplicateMedia(paginate: Pagination, match: DuplicateMatch): [DuplicateMediaSet!]! @isAuthorized
 }
 
 extend type Mutation {

@@ -46,11 +46,28 @@ export enum NotificationType {
 }
 
 /**
+ * How duplicates are found
+ */
+export enum DuplicateMatch {
+  CONTENT = "CONTENT",
+  FILE_NAME = "FILE_NAME",
+}
+
+/**
  * Used to specify which order to sort items in
  */
 export enum OrderDirection {
   ASC = "ASC",
   DESC = "DESC",
+}
+
+/**
+ * How to order photos
+ */
+export enum PhotoOrder {
+  NEWEST_FIRST = "NEWEST_FIRST",
+  OLDEST_FIRST = "OLDEST_FIRST",
+  RANDOM = "RANDOM",
 }
 
 /**

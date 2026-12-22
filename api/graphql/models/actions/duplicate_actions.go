@@ -1,6 +1,8 @@
 package actions
 
 import (
+	"strings"
+
 	"github.com/photoview/photoview/api/graphql/models"
 	"github.com/pkg/errors"
 	"gorm.io/gorm"
@@ -19,6 +21,16 @@ func visibleUntrashedMedia(db *gorm.DB, query *gorm.DB, user *models.User) *gorm
 // media the user can see, ordered by the path of their first file.
 // Pagination counts sets, not files.
 func MyDuplicateMedia(db *gorm.DB, user *models.User, paginate *models.Pagination) ([]*models.DuplicateMediaSet, error) {
+	return MyDuplicateMediaMatching(db, user, paginate, models.DuplicateMatchContent)
+}
+
+// MyDuplicateMediaMatching finds duplicates by content, or by file name:
+// files with the same name, ignoring case, whose contents differ.
+func MyDuplicateMediaMatching(db *gorm.DB, user *models.User, paginate *models.Pagination, match models.DuplicateMatch) ([]*models.DuplicateMediaSet, error) {
+	if match == models.DuplicateMatchFileName {
+		return duplicateMediaByName(db, user, paginate)
+	}
+
 	checksumQuery := visibleUntrashedMedia(db, db.Table("media"), user).
 		Group("media.checksum").
 		Having("COUNT(*) > 1").
@@ -53,13 +65,69 @@ func MyDuplicateMedia(db *gorm.DB, user *models.User, paginate *models.Paginatio
 
 	setByChecksum := make(map[string]*models.DuplicateMediaSet, len(checksums))
 	for _, checksum := range checksums {
-		set := &models.DuplicateMediaSet{Checksum: checksum}
+		set := &models.DuplicateMediaSet{Key: checksum, Checksum: &checksum}
 		setByChecksum[checksum] = set
 		sets = append(sets, set)
 	}
 	for _, m := range media {
 		set := setByChecksum[*m.Checksum]
 		set.Media = append(set.Media, m)
+	}
+
+	return sets, nil
+}
+
+// visibleUntrashedMediaAnyChecksum is visibleUntrashedMedia without needing a checksum.
+func visibleUntrashedMediaAnyChecksum(db *gorm.DB, query *gorm.DB, user *models.User) *gorm.DB {
+	return query.
+		Where("(media.album_id IN (?) OR media.id IN (?))", models.ViewableAlbumIDs(db, user.ID), models.SharedMediaIDs(db, user.ID)).
+		Where("media.trashed = ?", false)
+}
+
+func duplicateMediaByName(db *gorm.DB, user *models.User, paginate *models.Pagination) ([]*models.DuplicateMediaSet, error) {
+	nameQuery := visibleUntrashedMediaAnyChecksum(db, db.Table("media"), user).
+		Group("LOWER(media.title)").
+		// identical files are already found by content
+		Having("COUNT(*) > 1 AND (COUNT(DISTINCT media.checksum) > 1 OR COUNT(media.checksum) < COUNT(*))").
+		Order("LOWER(media.title)")
+
+	if paginate != nil {
+		if paginate.Limit != nil {
+			nameQuery = nameQuery.Limit(*paginate.Limit)
+		}
+		if paginate.Offset != nil {
+			nameQuery = nameQuery.Offset(*paginate.Offset)
+		}
+	}
+
+	var names []string
+	if err := nameQuery.Pluck("LOWER(media.title)", &names).Error; err != nil {
+		return nil, errors.Wrap(err, "find duplicate file names")
+	}
+
+	sets := make([]*models.DuplicateMediaSet, 0, len(names))
+	if len(names) == 0 {
+		return sets, nil
+	}
+
+	var media []*models.Media
+	if err := visibleUntrashedMediaAnyChecksum(db, db.Model(&models.Media{}), user).
+		Where("LOWER(media.title) IN ?", names).
+		Order("media.path").
+		Find(&media).Error; err != nil {
+		return nil, errors.Wrap(err, "load duplicate media")
+	}
+
+	setByName := make(map[string]*models.DuplicateMediaSet, len(names))
+	for _, name := range names {
+		set := &models.DuplicateMediaSet{Key: name}
+		setByName[name] = set
+		sets = append(sets, set)
+	}
+	for _, m := range media {
+		if set := setByName[strings.ToLower(m.Title)]; set != nil {
+			set.Media = append(set.Media, m)
+		}
 	}
 
 	return sets, nil

@@ -46,6 +46,10 @@ func (r *mutationResolver) UnassignImageFaces(ctx context.Context, imageFaceIDs 
 				oldGroups = append(oldGroups, &models.FaceGroup{Model: models.Model{ID: imageFace.FaceGroupID}})
 			}
 
+			if err := models.RejectFaces(tx, []int{imageFace.ID}, imageFace.FaceGroupID); err != nil {
+				return err
+			}
+
 			group := models.FaceGroup{}
 			if err := tx.Create(&group).Error; err != nil {
 				return err
@@ -140,6 +144,9 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 			}
 			takenMedia[imageFace.MediaID] = true
 			movedIDs = append(movedIDs, imageFace.ID)
+			if err := models.RejectFaces(tx, []int{imageFace.ID}, imageFace.FaceGroupID); err != nil {
+				return err
+			}
 
 			if !seenGroups[imageFace.FaceGroupID] {
 				seenGroups[imageFace.FaceGroupID] = true
@@ -148,6 +155,11 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 		}
 
 		if len(movedIDs) > 0 {
+			// the user put them there on purpose: forget an earlier "not this person"
+			if err := tx.Where("image_face_id IN (?) AND face_group_id = ?", movedIDs, destination.ID).
+				Delete(&models.FaceRejection{}).Error; err != nil {
+				return err
+			}
 			if err := tx.Model(&models.ImageFace{}).
 				Where("id IN (?)", movedIDs).
 				Update("face_group_id", destination.ID).Error; err != nil {

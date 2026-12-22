@@ -45,12 +45,12 @@ const wsLink = new WebSocketLink({
       const token = authToken()
       if (token) {
         return {
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         }
       }
       return {}
-    }
-  }
+    },
+  },
 })
 
 const link = split(
@@ -117,8 +117,9 @@ const linkError = onError(({ graphQLErrors, networkError }) => {
     } else if (errors.length > 1) {
       errorMessages.push({
         header: 'Multiple server errors',
-        content: `Received ${graphQLErrors?.length || 0
-          } errors from the server. You are being logged out in an attempt to recover.`,
+        content: `Received ${
+          graphQLErrors?.length || 0
+        } errors from the server. You are being logged out in an attempt to recover.`,
       })
     }
   }
@@ -143,27 +144,27 @@ type PaginateCacheType = {
 
 // Modified version of Apollo's offsetLimitPagination()
 const paginateCache = (keyArgs: string[]) =>
-({
-  // Lists of different page sizes are cached apart: a preview loading one
-  // face of a person must not replace the list of all its faces.
-  keyArgs: [...keyArgs, 'paginate', ['limit']],
-  merge(existing, incoming, { args, fieldName }) {
-    if (args?.paginate) {
-      const { offset = 0 } = args.paginate as { offset: number }
-      // Keep only the pages before this one: a page loaded again, e.g. the
-      // first one after people were merged or photos removed from a person,
-      // replaces everything after it. Otherwise the entries of a longer, older
-      // list would stay at its end.
-      const merged = existing ? existing.slice(0, offset) : []
-      for (let i = 0; i < incoming.length; ++i) {
-        merged[offset + i] = incoming[i]
+  ({
+    // Lists of different page sizes are cached apart: a preview loading one
+    // face of a person must not replace the list of all its faces.
+    keyArgs: [...keyArgs, 'paginate', ['limit']],
+    merge(existing, incoming, { args, fieldName }) {
+      if (args?.paginate) {
+        const { offset = 0 } = args.paginate as { offset: number }
+        // Keep only the pages before this one: a page loaded again, e.g. the
+        // first one after people were merged or photos removed from a person,
+        // replaces everything after it. Otherwise the entries of a longer, older
+        // list would stay at its end.
+        const merged = existing ? existing.slice(0, offset) : []
+        for (let i = 0; i < incoming.length; ++i) {
+          merged[offset + i] = incoming[i]
+        }
+        return merged
+      } else {
+        throw new Error(`Paginate argument is missing for query: ${fieldName}`)
       }
-      return merged
-    } else {
-      throw new Error(`Paginate argument is missing for query: ${fieldName}`)
-    }
-  },
-} as PaginateCacheType)
+    },
+  } as PaginateCacheType)
 
 const memoryCache = new InMemoryCache({
   typePolicies: {
@@ -182,12 +183,12 @@ const memoryCache = new InMemoryCache({
     },
     FaceGroup: {
       fields: {
-        imageFaces: paginateCache([]),
+        imageFaces: paginateCache(['order', 'seed']),
       },
     },
     Query: {
       fields: {
-        myTimeline: paginateCache(['onlyFavorites']),
+        myTimeline: paginateCache(['onlyFavorites', 'order', 'seed']),
         myFaceGroups: paginateCache([]),
       },
     },

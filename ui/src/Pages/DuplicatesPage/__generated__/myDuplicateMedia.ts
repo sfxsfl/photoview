@@ -3,6 +3,8 @@
 // @generated
 // This file was automatically generated and should not be edited.
 
+import { DuplicateMatch } from './../../../__generated__/globalTypes'
+
 // ====================================================
 // GraphQL query operation: myDuplicateMedia
 // ====================================================
@@ -13,6 +15,22 @@ export interface myDuplicateMedia_myDuplicateMedia_media_thumbnail {
    * URL for previewing the image
    */
   url: string
+}
+
+export interface myDuplicateMedia_myDuplicateMedia_media_highRes {
+  __typename: 'MediaURL'
+  /**
+   * URL for previewing the image
+   */
+  url: string
+  /**
+   * Width of the image in pixels
+   */
+  width: number
+  /**
+   * Height of the image in pixels
+   */
+  height: number
 }
 
 export interface myDuplicateMedia_myDuplicateMedia_media_album {
@@ -46,6 +64,10 @@ export interface myDuplicateMedia_myDuplicateMedia_media {
    */
   thumbnail: myDuplicateMedia_myDuplicateMedia_media_thumbnail | null
   /**
+   * URL to display the photo in full resolution, will be null for videos
+   */
+  highRes: myDuplicateMedia_myDuplicateMedia_media_highRes | null
+  /**
    * The album that holds the media
    */
   album: myDuplicateMedia_myDuplicateMedia_media_album
@@ -54,11 +76,15 @@ export interface myDuplicateMedia_myDuplicateMedia_media {
 export interface myDuplicateMedia_myDuplicateMedia {
   __typename: 'DuplicateMediaSet'
   /**
-   * SHA-256 checksum of the content the files share
+   * What the files share: their checksum, or their file name in lower case
    */
-  checksum: string
+  key: string
   /**
-   * The identical files, at least two, ordered by path
+   * SHA-256 checksum of the content the files share, null for FILE_NAME sets
+   */
+  checksum: string | null
+  /**
+   * The files, at least two, ordered by path
    */
   media: myDuplicateMedia_myDuplicateMedia_media[]
 }
@@ -69,4 +95,8 @@ export interface myDuplicateMedia {
    * and their groups' albums. Media in the trash is left out.
    */
   myDuplicateMedia: myDuplicateMedia_myDuplicateMedia[]
+}
+
+export interface myDuplicateMediaVariables {
+  match?: DuplicateMatch | null
 }

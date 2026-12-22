@@ -47,11 +47,17 @@
     "description": "Dateien mit genau gleichem Inhalt, unter den Fotos und Videos, die du sehen kannst. Dateien erscheinen hier, sobald ein Scan ihre Prüfsumme berechnet hat.",
     "empty": "Keine Duplikate gefunden",
     "keep": "{{path}} behalten",
+    "largest": "Größte Datei, vermutlich beste Qualität",
+    "match_content": "Gleicher Inhalt",
+    "match_name": "Gleicher Dateiname",
+    "match_name_description": "Dateien mit gleichem Namen, aber anderem Inhalt, z. B. verkleinerte, bearbeitete oder WhatsApp-Kopien. Bitte einzeln prüfen: Verschiedene Kameras vergeben auch gleiche Namen wie IMG_0001.jpg.",
+    "same_name_title": "{{files}} Dateien mit dem Namen „{{name}}“",
     "set_title_one": "{{count}} identische Datei",
     "set_title_other": "{{count}} identische Dateien",
     "title": "Duplikate",
     "trash_others_one": "Auswahl behalten, die andere Kopie in den Papierkorb",
-    "trash_others_other": "Auswahl behalten, {{count}} andere in den Papierkorb"
+    "trash_others_other": "Auswahl behalten, {{count}} andere in den Papierkorb",
+    "trash_this": "In den Papierkorb"
   },
   "general": {
     "action": {
@@ -182,6 +188,13 @@
   },
   "photo_gallery": {
     "select_photo": "Bild markieren"
+  },
+  "photo_order": {
+    "label": "Sortierung",
+    "newest_first": "Aufnahmedatum, neueste zuerst",
+    "oldest_first": "Aufnahmedatum, älteste zuerst",
+    "random": "Zufällig",
+    "reshuffle": "Neu mischen"
   },
   "photos_page": {
     "title": "Fotos"

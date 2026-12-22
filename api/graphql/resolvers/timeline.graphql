@@ -5,7 +5,11 @@ extend type Query {
   myTimeline(
     paginate: Pagination,
     onlyFavorites: Boolean,
-    "Only fetch media that is older than this date"
+    "Only fetch media that is older than this date (newer, with order OLDEST_FIRST)"
     fromDate: Time
+    "Newest first when not given"
+    order: PhotoOrder
+    "For order RANDOM: another seed gives another order"
+    seed: Int
   ): [Media!]! @isAuthorized
 }

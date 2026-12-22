@@ -85,17 +85,26 @@ const DateSelector = ({ filterDate, setFilterDate }: DateSelectorProps) => {
   )
 }
 
-type TimelineFiltersProps = DateSelectorProps & FavoriteCheckboxProps
+type TimelineFiltersProps = DateSelectorProps &
+  FavoriteCheckboxProps & {
+    showDateFilter?: boolean
+    orderControl?: React.ReactNode
+  }
 
 const TimelineFilters = ({
   onlyFavorites,
   setOnlyFavorites,
   filterDate,
   setFilterDate,
+  showDateFilter = true,
+  orderControl,
 }: TimelineFiltersProps) => {
   return (
     <div className="flex items-end gap-4 flex-wrap mb-4">
-      <DateSelector filterDate={filterDate} setFilterDate={setFilterDate} />
+      {orderControl}
+      {showDateFilter && (
+        <DateSelector filterDate={filterDate} setFilterDate={setFilterDate} />
+      )}
       <FavoritesCheckbox
         onlyFavorites={onlyFavorites}
         setOnlyFavorites={setOnlyFavorites}

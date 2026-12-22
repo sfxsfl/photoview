@@ -174,6 +174,7 @@ var database_models []interface{} = []interface{}{
 	&models.FaceGroup{},
 	&models.ImageFace{},
 	&models.PinnedFaceGroup{},
+	&models.FaceRejection{},
 }
 
 func MigrateDatabase(db *gorm.DB) error {
@@ -214,6 +215,9 @@ func MigrateDatabase(db *gorm.DB) error {
 	if db.Migrator().HasColumn(&models.SiteInfo{}, "thumbnail_method") {
 		db.Migrator().DropColumn(&models.SiteInfo{}, "thumbnail_method")
 	}
+
+	// Faces found twice by scans that made new thumbnails
+	removeDuplicateImageFaces(db)
 
 	return nil
 }

@@ -64,7 +64,11 @@ const MergeFaceGroupsModal = ({
   const { t } = useTranslation()
 
   const navigate = useNavigate()
-  const { data } = useQuery<myFaces, myFacesVariables>(MY_FACES_QUERY)
+  // all people with a face each: only loaded once the dialog opens, as the
+  // dialog is part of every person's page
+  const { data } = useQuery<myFaces, myFacesVariables>(MY_FACES_QUERY, {
+    skip: state === MergeFaceGroupsModalState.Closed,
+  })
   const [combineFacesMutation] = useMutation<
     combineFaces,
     combineFacesVariables

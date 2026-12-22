@@ -35,11 +35,13 @@ type Coordinates struct {
 	Longitude float64 `json:"longitude"`
 }
 
-// Media files with identical content
+// Media files that are duplicates of each other
 type DuplicateMediaSet struct {
-	// SHA-256 checksum of the content the files share
-	Checksum string `json:"checksum"`
-	// The identical files, at least two, ordered by path
+	// What the files share: their checksum, or their file name in lower case
+	Key string `json:"key"`
+	// SHA-256 checksum of the content the files share, null for FILE_NAME sets
+	Checksum *string `json:"checksum,omitempty"`
+	// The files, at least two, ordered by path
 	Media []*Media `json:"media"`
 }
 
@@ -142,6 +144,64 @@ type TimelineGroup struct {
 	MediaTotal int `json:"mediaTotal"`
 	// The day shared for all media in this timeline group
 	Date time.Time `json:"date"`
+}
+
+// How duplicates are found
+type DuplicateMatch string
+
+const (
+	// Files with exactly the same content (SHA-256)
+	DuplicateMatchContent DuplicateMatch = "CONTENT"
+	// Files with the same name but different content, e.g. resized or edited copies
+	DuplicateMatchFileName DuplicateMatch = "FILE_NAME"
+)
+
+var AllDuplicateMatch = []DuplicateMatch{
+	DuplicateMatchContent,
+	DuplicateMatchFileName,
+}
+
+func (e DuplicateMatch) IsValid() bool {
+	switch e {
+	case DuplicateMatchContent, DuplicateMatchFileName:
+		return true
+	}
+	return false
+}
+
+func (e DuplicateMatch) String() string {
+	return string(e)
+}
+
+func (e *DuplicateMatch) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = DuplicateMatch(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid DuplicateMatch", str)
+	}
+	return nil
+}
+
+func (e DuplicateMatch) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *DuplicateMatch) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e DuplicateMatch) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }
 
 // Supported language translations of the user interface
@@ -346,6 +406,67 @@ func (e *OrderDirection) UnmarshalJSON(b []byte) error {
 }
 
 func (e OrderDirection) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// How to order photos
+type PhotoOrder string
+
+const (
+	// By the date the photo was taken (EXIF), the newest first
+	PhotoOrderNewestFirst PhotoOrder = "NEWEST_FIRST"
+	// By the date the photo was taken (EXIF), the oldest first
+	PhotoOrderOldestFirst PhotoOrder = "OLDEST_FIRST"
+	// In a random order: the same seed gives the same order, so pages fit together
+	PhotoOrderRandom PhotoOrder = "RANDOM"
+)
+
+var AllPhotoOrder = []PhotoOrder{
+	PhotoOrderNewestFirst,
+	PhotoOrderOldestFirst,
+	PhotoOrderRandom,
+}
+
+func (e PhotoOrder) IsValid() bool {
+	switch e {
+	case PhotoOrderNewestFirst, PhotoOrderOldestFirst, PhotoOrderRandom:
+		return true
+	}
+	return false
+}
+
+func (e PhotoOrder) String() string {
+	return string(e)
+}
+
+func (e *PhotoOrder) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = PhotoOrder(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid PhotoOrder", str)
+	}
+	return nil
+}
+
+func (e PhotoOrder) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *PhotoOrder) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e PhotoOrder) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

@@ -1,3 +1,4 @@
+import { PhotoOrder } from '../../../__generated__/globalTypes'
 import React from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MockedProvider } from '@apollo/client/testing'
@@ -11,7 +12,13 @@ test('single face group', async () => {
     {
       request: {
         query: SINGLE_FACE_GROUP,
-        variables: { limit: 200, offset: 0, id: '123' },
+        variables: {
+          limit: 200,
+          offset: 0,
+          id: '123',
+          order: PhotoOrder.NEWEST_FIRST,
+          seed: 1,
+        },
       },
       result: {
         data: {

@@ -49,6 +49,11 @@
     "description": "",
     "empty": "",
     "keep": "",
+    "largest": "",
+    "match_content": "",
+    "match_name": "",
+    "match_name_description": "",
+    "same_name_title": "",
     "set_title_one": "",
     "set_title_few": "",
     "set_title_many": "",
@@ -57,7 +62,8 @@
     "trash_others_one": "",
     "trash_others_few": "",
     "trash_others_many": "",
-    "trash_others_other": ""
+    "trash_others_other": "",
+    "trash_this": ""
   },
   "general": {
     "action": {
@@ -188,6 +194,13 @@
   },
   "photo_gallery": {
     "select_photo": ""
+  },
+  "photo_order": {
+    "label": "",
+    "newest_first": "",
+    "oldest_first": "",
+    "random": "",
+    "reshuffle": ""
   },
   "photos_page": {
     "title": "Фотографии"

@@ -9,16 +9,25 @@ import { Button } from '../../primitives/form/Input'
 import Loader from '../../primitives/Loader'
 import {
   myDuplicateMedia,
+  myDuplicateMediaVariables,
   myDuplicateMedia_myDuplicateMedia,
 } from './__generated__/myDuplicateMedia'
+import { DuplicateMatch } from '../../__generated__/globalTypes'
+import {
+  setMediaTrashed,
+  setMediaTrashedVariables,
+} from '../../components/sidebar/MediaSidebar/__generated__/setMediaTrashed'
+import { SET_MEDIA_TRASHED_MUTATION } from '../../components/sidebar/MediaSidebar/MediaSidebarTrash'
+import classNames from 'classnames'
 import {
   trashDuplicates,
   trashDuplicatesVariables,
 } from './__generated__/trashDuplicates'
 
 export const DUPLICATE_MEDIA_QUERY = gql`
-  query myDuplicateMedia {
-    myDuplicateMedia {
+  query myDuplicateMedia($match: DuplicateMatch) {
+    myDuplicateMedia(match: $match) {
+      key
       checksum
       media {
         id
@@ -29,6 +38,11 @@ export const DUPLICATE_MEDIA_QUERY = gql`
         blurhash
         thumbnail {
           url
+        }
+        highRes {
+          url
+          width
+          height
         }
         album {
           id
@@ -117,7 +131,7 @@ const DuplicateSet = ({ set, canTrash }: DuplicateSetProps) => {
         {set.media.map(media => (
           <li key={media.id} className="w-56">
             <label className="block cursor-pointer">
-              <div className="w-56 h-40 bg-gray-100 dark:bg-dark-bg2 rounded overflow-hidden mb-1">
+              <div className="relative w-56 h-40 bg-gray-100 dark:bg-dark-bg2 rounded overflow-hidden mb-1">
                 <ProtectedImage
                   className="w-full h-full object-cover"
                   src={media.thumbnail?.url}
@@ -131,7 +145,7 @@ const DuplicateSet = ({ set, canTrash }: DuplicateSetProps) => {
                   <input
                     type="radio"
                     className="mt-1"
-                    name={`keep-${set.checksum}`}
+                    name={`keep-${set.key}`}
                     checked={keepId === media.id}
                     onChange={() => setKeepId(media.id)}
                     aria-label={t('duplicates_page.keep', 'Keep {{path}}', {
@@ -173,13 +187,124 @@ const DuplicateSet = ({ set, canTrash }: DuplicateSetProps) => {
   )
 }
 
+type SameNameSetProps = {
+  set: myDuplicateMedia_myDuplicateMedia
+  canTrash: boolean
+}
+
+/** Files with the same name and different content: each is kept or trashed on its own. */
+const SameNameSet = ({ set, canTrash }: SameNameSetProps) => {
+  const { t } = useTranslation()
+  const [error, setError] = useState<string | null>(null)
+
+  const [setTrashed, { loading }] = useMutation<
+    setMediaTrashed,
+    setMediaTrashedVariables
+  >(SET_MEDIA_TRASHED_MUTATION, {
+    refetchQueries: ['myDuplicateMedia'],
+    onError: error => setError(error.message),
+  })
+
+  const largest = set.media.reduce<number | null>(
+    (max, media) =>
+      media.fileSize !== null && (max === null || media.fileSize > max)
+        ? media.fileSize
+        : max,
+    null
+  )
+
+  return (
+    <li className="mb-8" data-testid="duplicate-set">
+      <h2 className="font-semibold mb-2 break-all">
+        {t(
+          'duplicates_page.same_name_title',
+          '{{files}} files named "{{name}}"',
+          {
+            files: set.media.length,
+            name: set.media[0].title,
+          }
+        )}
+      </h2>
+      <ul className="flex flex-wrap gap-4">
+        {set.media.map(media => {
+          const isLargest =
+            largest !== null &&
+            media.fileSize === largest &&
+            set.media.filter(m => m.fileSize === largest).length === 1
+          return (
+            <li key={media.id} className="w-56">
+              <div
+                className={classNames(
+                  'relative w-56 h-40 bg-gray-100 dark:bg-dark-bg2 rounded overflow-hidden mb-1 border-4',
+                  isLargest ? 'border-green-500' : 'border-transparent'
+                )}
+              >
+                <ProtectedImage
+                  className="w-full h-full object-cover"
+                  src={media.thumbnail?.url}
+                  blurhash={media.blurhash}
+                  alt={media.title}
+                  lazyLoading
+                />
+              </div>
+              <div className="text-sm break-all">{media.path}</div>
+              <div className="text-xs text-gray-600 dark:text-gray-400">
+                {[
+                  formatFileSize(media.fileSize),
+                  media.highRes &&
+                    `${media.highRes.width} × ${media.highRes.height}`,
+                  new Date(media.date).toLocaleString(),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </div>
+              {isLargest && (
+                <div className="text-xs text-green-700 dark:text-green-400">
+                  {t(
+                    'duplicates_page.largest',
+                    'Largest file, probably the best quality'
+                  )}
+                </div>
+              )}
+              {canTrash && (
+                <Button
+                  className="mt-1"
+                  variant="negative"
+                  disabled={loading}
+                  onClick={() => {
+                    setError(null)
+                    setTrashed({
+                      variables: { mediaId: media.id, trashed: true },
+                    })
+                  }}
+                >
+                  {t('duplicates_page.trash_this', 'Move to trash')}
+                </Button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {error && (
+        <p role="alert" className="mt-2 text-red-600">
+          {error}
+        </p>
+      )}
+    </li>
+  )
+}
+
 const DuplicatesPage = () => {
   const { t } = useTranslation()
   const isAdmin = useIsAdmin()
-  const { data, loading, error } = useQuery<myDuplicateMedia>(
-    DUPLICATE_MEDIA_QUERY,
-    { fetchPolicy: 'cache-and-network' }
-  )
+  const [match, setMatch] = useState(DuplicateMatch.CONTENT)
+  const { data, loading, error } = useQuery<
+    myDuplicateMedia,
+    myDuplicateMediaVariables
+  >(DUPLICATE_MEDIA_QUERY, {
+    variables: { match },
+    fetchPolicy: 'cache-and-network',
+  })
 
   const sets = data?.myDuplicateMedia ?? []
 
@@ -199,6 +324,35 @@ const DuplicatesPage = () => {
             'Only administrators can move copies to the trash.'
           )}
       </p>
+      <div className="flex gap-2 mb-6" role="group">
+        {[
+          {
+            value: DuplicateMatch.CONTENT,
+            label: t('duplicates_page.match_content', 'Same content'),
+          },
+          {
+            value: DuplicateMatch.FILE_NAME,
+            label: t('duplicates_page.match_name', 'Same file name'),
+          },
+        ].map(option => (
+          <Button
+            key={option.value}
+            aria-pressed={match === option.value}
+            variant={match === option.value ? 'positive' : 'default'}
+            onClick={() => setMatch(option.value)}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </div>
+      {match === DuplicateMatch.FILE_NAME && (
+        <p className="mb-6 text-gray-600 dark:text-gray-400 max-w-3xl">
+          {t(
+            'duplicates_page.match_name_description',
+            'Files with the same name but different content, e.g. resized, edited or WhatsApp copies. Check each one: different cameras also reuse names like IMG_0001.jpg.'
+          )}
+        </p>
+      )}
       <Loader active={loading && !data} />
       {error && <div>{error.message}</div>}
       {!loading && !error && sets.length === 0 && (
@@ -207,9 +361,13 @@ const DuplicatesPage = () => {
         </p>
       )}
       <ul>
-        {sets.map(set => (
-          <DuplicateSet key={set.checksum} set={set} canTrash={!!isAdmin} />
-        ))}
+        {sets.map(set =>
+          match === DuplicateMatch.FILE_NAME ? (
+            <SameNameSet key={set.key} set={set} canTrash={!!isAdmin} />
+          ) : (
+            <DuplicateSet key={set.key} set={set} canTrash={!!isAdmin} />
+          )
+        )}
       </ul>
     </Layout>
   )

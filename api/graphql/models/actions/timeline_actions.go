@@ -10,6 +10,13 @@ import (
 
 func MyTimeline(db *gorm.DB, user *models.User, paginate *models.Pagination, onlyFavorites *bool,
 	fromDate *time.Time) ([]*models.Media, error) {
+	return MyTimelineOrdered(db, user, paginate, onlyFavorites, fromDate, nil, nil)
+}
+
+// MyTimelineOrdered is MyTimeline, with the newest or oldest photos first or
+// in a random order.
+func MyTimelineOrdered(db *gorm.DB, user *models.User, paginate *models.Pagination, onlyFavorites *bool,
+	fromDate *time.Time, order *models.PhotoOrder, seed *int) ([]*models.Media, error) {
 
 	const albumsTitleASC = "albums.title ASC"
 
@@ -18,30 +25,45 @@ func MyTimeline(db *gorm.DB, user *models.User, paginate *models.Pagination, onl
 		Where("(media.album_id IN (?) OR media.id IN (?))", models.ViewableAlbumIDs(db, user.ID), models.SharedMediaIDs(db, user.ID))
 	query = models.WhereNotTrashed(query)
 
-	switch drivers.GetDatabaseDriverType(db) {
-	case drivers.POSTGRES:
+	dir := "DESC"
+	if order != nil && *order == models.PhotoOrderOldestFirst {
+		dir = "ASC"
+	}
+
+	switch {
+	case order != nil && *order == models.PhotoOrderRandom:
+		s := 1
+		if seed != nil {
+			s = *seed
+		}
+		query = models.OrderRandomly(query, "media.id", s)
+	case drivers.GetDatabaseDriverType(db) == drivers.POSTGRES:
 		query = query.
-			Order("DATE_TRUNC('year', date_shot) DESC").
-			Order("DATE_TRUNC('month', date_shot) DESC").
-			Order("DATE_TRUNC('day', date_shot) DESC").
+			Order("DATE_TRUNC('year', date_shot) " + dir).
+			Order("DATE_TRUNC('month', date_shot) " + dir).
+			Order("DATE_TRUNC('day', date_shot) " + dir).
 			Order(albumsTitleASC).
-			Order("media.date_shot DESC")
-	case drivers.SQLITE:
+			Order("media.date_shot " + dir)
+	case drivers.GetDatabaseDriverType(db) == drivers.SQLITE:
 		query = query.
-			Order("strftime('%Y-%m-%d', media.date_shot) DESC"). // convert to YYYY-MM-DD
+			Order("strftime('%Y-%m-%d', media.date_shot) " + dir). // convert to YYYY-MM-DD
 			Order(albumsTitleASC).
-			Order("TIME(media.date_shot) DESC")
+			Order("TIME(media.date_shot) " + dir)
 	default:
 		query = query.
-			Order("YEAR(media.date_shot) DESC").
-			Order("MONTH(media.date_shot) DESC").
-			Order("DAY(media.date_shot) DESC").
+			Order("YEAR(media.date_shot) " + dir).
+			Order("MONTH(media.date_shot) " + dir).
+			Order("DAY(media.date_shot) " + dir).
 			Order(albumsTitleASC).
-			Order("TIME(media.date_shot) DESC")
+			Order("TIME(media.date_shot) " + dir)
 	}
 
 	if fromDate != nil {
-		query = query.Where("media.date_shot < ?", fromDate)
+		if dir == "ASC" {
+			query = query.Where("media.date_shot > ?", fromDate)
+		} else {
+			query = query.Where("media.date_shot < ?", fromDate)
+		}
 	}
 
 	if onlyFavorites != nil && *onlyFavorites {

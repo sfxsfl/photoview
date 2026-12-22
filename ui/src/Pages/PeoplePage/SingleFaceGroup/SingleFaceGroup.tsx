@@ -7,18 +7,33 @@ import MediaGallery from '../../../components/photoGallery/MediaGallery'
 import { mediaGalleryReducer } from '../../../components/photoGallery/mediaGalleryReducer'
 import useScrollPagination from '../../../hooks/useScrollPagination'
 import FaceGroupTitle from './FaceGroupTitle'
+import PhotoOrderControl, {
+  newSeed,
+} from '../../../components/photoGallery/PhotoOrderControl'
+import { PhotoOrder } from '../../../__generated__/globalTypes'
+import useURLParameters from '../../../hooks/useURLParameters'
 import {
   singleFaceGroup,
   singleFaceGroupVariables,
 } from './__generated__/singleFaceGroup'
 
 export const SINGLE_FACE_GROUP = gql`
-  query singleFaceGroup($id: ID!, $limit: Int!, $offset: Int!) {
+  query singleFaceGroup(
+    $id: ID!
+    $limit: Int!
+    $offset: Int!
+    $order: PhotoOrder
+    $seed: Int
+  ) {
     faceGroup(id: $id) {
       id
       label
       pinned
-      imageFaces(paginate: { limit: $limit, offset: $offset }) {
+      imageFaces(
+        paginate: { limit: $limit, offset: $offset }
+        order: $order
+        seed: $seed
+      ) {
         id
         rectangle {
           minX
@@ -52,6 +67,33 @@ type SingleFaceGroupProps = {
 
 const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
   const { t } = useTranslation()
+  const { getParam, setParams } = useURLParameters()
+
+  const orderParam = getParam('order')
+  const order =
+    orderParam == 'oldest'
+      ? PhotoOrder.OLDEST_FIRST
+      : orderParam == 'random'
+      ? PhotoOrder.RANDOM
+      : PhotoOrder.NEWEST_FIRST
+  const seed = parseInt(getParam('seed') ?? '') || 1
+  const setOrder = (value: PhotoOrder) =>
+    setParams([
+      {
+        key: 'order',
+        value:
+          value == PhotoOrder.OLDEST_FIRST
+            ? 'oldest'
+            : value == PhotoOrder.RANDOM
+            ? 'random'
+            : null,
+      },
+      {
+        key: 'seed',
+        value: value == PhotoOrder.RANDOM ? `${newSeed()}` : null,
+      },
+    ])
+  const reshuffle = () => setParams([{ key: 'seed', value: `${newSeed()}` }])
 
   const { data, error, loading, fetchMore, refetch } = useQuery<
     singleFaceGroup,
@@ -61,6 +103,8 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
       limit: 200,
       offset: 0,
       id: faceGroupID,
+      order,
+      seed,
     },
   })
 
@@ -121,6 +165,13 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
         faceGroup={faceGroup}
         selectedImageFaceIDs={selectedImageFaceIDs}
         clearSelection={() => setSelectedMedia(new Set())}
+        orderControl={
+          <PhotoOrderControl
+            order={order}
+            setOrder={setOrder}
+            reshuffle={reshuffle}
+          />
+        }
         onFacesMoved={faceGroupID => {
           setMovedTo(faceGroupID)
           refetch()

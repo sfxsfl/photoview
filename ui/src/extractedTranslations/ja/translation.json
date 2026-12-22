@@ -46,9 +46,15 @@
     "description": "",
     "empty": "",
     "keep": "",
+    "largest": "",
+    "match_content": "",
+    "match_name": "",
+    "match_name_description": "",
+    "same_name_title": "",
     "set_title_other": "",
     "title": "",
-    "trash_others_other": ""
+    "trash_others_other": "",
+    "trash_this": ""
   },
   "general": {
     "action": {
@@ -179,6 +185,13 @@
   },
   "photo_gallery": {
     "select_photo": ""
+  },
+  "photo_order": {
+    "label": "",
+    "newest_first": "",
+    "oldest_first": "",
+    "random": "",
+    "reshuffle": ""
   },
   "photos_page": {
     "title": "タイムライン"

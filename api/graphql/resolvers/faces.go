@@ -15,10 +15,11 @@ import (
 	"github.com/photoview/photoview/api/graphql/models/actions"
 	"github.com/photoview/photoview/api/scanner/face_detection"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // ImageFaces is the resolver for the imageFaces field.
-func (r *faceGroupResolver) ImageFaces(ctx context.Context, obj *models.FaceGroup, paginate *models.Pagination) ([]*models.ImageFace, error) {
+func (r *faceGroupResolver) ImageFaces(ctx context.Context, obj *models.FaceGroup, paginate *models.Pagination, order *models.PhotoOrder, seed *int) ([]*models.ImageFace, error) {
 	db := r.DB(ctx)
 	user := auth.UserFromContext(ctx)
 	if user == nil {
@@ -29,20 +30,27 @@ func (r *faceGroupResolver) ImageFaces(ctx context.Context, obj *models.FaceGrou
 		return nil, ErrFaceDetectorNotInitialized
 	}
 
-	if err := user.FillAlbums(db); err != nil {
-		return nil, err
-	}
-
-	userAlbumIDs := make([]int, len(user.Albums))
-	for i, album := range user.Albums {
-		userAlbumIDs[i] = album.ID
-	}
+	userAlbumIDs := userAlbumIDsQuery(db, user)
 
 	query := db.
 		Joins("Media").
 		Where(faceGroupIDIsQuestion, obj.ID).
 		Where("album_id IN (?)", userAlbumIDs).
 		Where("image_faces.media_id IN (?)", models.NotTrashedMediaIDs(db))
+
+	switch {
+	case order != nil && *order == models.PhotoOrderRandom:
+		s := 1
+		if seed != nil {
+			s = *seed
+		}
+		query = models.OrderRandomly(query, "image_faces.media_id", s)
+	default:
+		desc := order == nil || *order != models.PhotoOrderOldestFirst
+		query = query.
+			Order(clause.OrderByColumn{Column: clause.Column{Table: "Media", Name: "date_shot"}, Desc: desc}).
+			Order(clause.OrderByColumn{Column: clause.Column{Table: "image_faces", Name: "id"}, Desc: desc})
+	}
 
 	query = models.FormatSQL(query, nil, paginate)
 
@@ -66,14 +74,7 @@ func (r *faceGroupResolver) ImageFaceCount(ctx context.Context, obj *models.Face
 		return -1, ErrFaceDetectorNotInitialized
 	}
 
-	if err := user.FillAlbums(db); err != nil {
-		return -1, err
-	}
-
-	userAlbumIDs := make([]int, len(user.Albums))
-	for i, album := range user.Albums {
-		userAlbumIDs[i] = album.ID
-	}
+	userAlbumIDs := userAlbumIDsQuery(db, user)
 
 	query := db.
 		Model(&models.ImageFace{}).
@@ -393,14 +394,7 @@ func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagin
 		return nil, ErrFaceDetectorNotInitialized
 	}
 
-	if err := user.FillAlbums(db); err != nil {
-		return nil, err
-	}
-
-	userAlbumIDs := make([]int, len(user.Albums))
-	for i, album := range user.Albums {
-		userAlbumIDs[i] = album.ID
-	}
+	userAlbumIDs := userAlbumIDsQuery(db, user)
 
 	faceGroupQuery := db.
 		Joins("JOIN image_faces ON image_faces.face_group_id = face_groups.id").
@@ -433,14 +427,7 @@ func (r *queryResolver) FaceGroup(ctx context.Context, id int) (*models.FaceGrou
 		return nil, ErrFaceDetectorNotInitialized
 	}
 
-	if err := user.FillAlbums(db); err != nil {
-		return nil, err
-	}
-
-	userAlbumIDs := make([]int, len(user.Albums))
-	for i, album := range user.Albums {
-		userAlbumIDs[i] = album.ID
-	}
+	userAlbumIDs := userAlbumIDsQuery(db, user)
 
 	faceGroupQuery := db.
 		Joins("LEFT JOIN image_faces ON image_faces.face_group_id = face_groups.id").

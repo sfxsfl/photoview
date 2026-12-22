@@ -90,6 +90,17 @@ func (fd *faceDetector) ReloadFacesFromDatabase(db *gorm.DB) error {
 
 // DetectFaces finds the faces in the given image and saves them to the database
 func (fd *faceDetector) DetectFaces(db *gorm.DB, media *models.Media) error {
+	// Faces are found once per photo. A scan creates new thumbnails e.g. when
+	// the cache moved; detecting the faces again would add every face a
+	// second time, and undo what the user corrected.
+	var existing int64
+	if err := db.Model(&models.ImageFace{}).Where("media_id = ?", media.ID).Count(&existing).Error; err != nil {
+		return err
+	}
+	if existing > 0 {
+		return nil
+	}
+
 	if err := db.Model(media).Preload("MediaURL").First(&media).Error; err != nil {
 		return err
 	}
@@ -239,6 +250,16 @@ func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) 
 		return nil, err
 	}
 
+	type rejection struct{ imageFaceID, faceGroupID int }
+	rejected := map[rejection]bool{}
+	var rejections []models.FaceRejection
+	if err := tx.Find(&rejections).Error; err != nil {
+		return nil, err
+	}
+	for _, r := range rejections {
+		rejected[rejection{r.ImageFaceID, r.FaceGroupID}] = true
+	}
+
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
@@ -278,6 +299,10 @@ func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) 
 		imageFaceID := unrecognizedImageFaceIDs[i]
 
 		match := fd.classifyDescriptor(descriptor)
+		if match >= 0 && rejected[rejection{imageFaceID, int(match)}] {
+			// the user said this face is not that person
+			match = -1
+		}
 
 		if match < 0 {
 			// still no match, we can readd it to the list
@@ -287,11 +312,13 @@ func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) 
 		} else {
 			// found new match, update the database
 			var imageFace models.ImageFace
-			if err := tx.Model(&models.ImageFace{}).First(imageFace, imageFaceID).Error; err != nil {
+			if err := tx.First(&imageFace, imageFaceID).Error; err != nil {
 				return nil, err
 			}
 
-			if err := tx.Model(&imageFace).Update("face_group_id", int(faceGroupID)).Error; err != nil {
+			// the face joins the person it matches (this used to write back
+			// its old group, so nothing changed in the database)
+			if err := tx.Model(&imageFace).Update("face_group_id", int(match)).Error; err != nil {
 				return nil, err
 			}
 
@@ -302,6 +329,8 @@ func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) 
 			fd.imageFaceIDs = append(fd.imageFaceIDs, imageFaceID)
 		}
 	}
+
+	fd.rec.SetSamples(fd.faceDescriptors, fd.faceGroupIDs)
 
 	return updatedImageFaces, nil
 }

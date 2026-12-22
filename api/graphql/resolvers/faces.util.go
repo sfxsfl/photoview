@@ -18,6 +18,13 @@ var ErrFaceDetectorNotInitialized = errors.New("face detector not initialized")
 // into another one, or whose photos the user does not own.
 var ErrFaceGroupNotFound = errors.New("this person no longer exists or belongs to another user's photos; please reload the page")
 
+// userAlbumIDsQuery selects the ids of the albums the user owns, as a
+// subquery: the database resolves it, instead of a long list of ids being
+// loaded and sent back with every query.
+func userAlbumIDsQuery(db *gorm.DB, user *models.User) *gorm.DB {
+	return db.Table("user_albums").Select("album_id").Where("user_id = ?", user.ID)
+}
+
 func userOwnedFaceGroup(db *gorm.DB, user *models.User, faceGroupID int) (*models.FaceGroup, error) {
 	if user.Admin {
 		var faceGroup models.FaceGroup
@@ -31,14 +38,7 @@ func userOwnedFaceGroup(db *gorm.DB, user *models.User, faceGroupID int) (*model
 		return &faceGroup, nil
 	}
 
-	if err := user.FillAlbums(db); err != nil {
-		return nil, err
-	}
-
-	userAlbumIDs := make([]int, len(user.Albums))
-	for i, album := range user.Albums {
-		userAlbumIDs[i] = album.ID
-	}
+	userAlbumIDs := userAlbumIDsQuery(db, user)
 
 	// Verify that user owns at least one of the images in the face group
 	imageFaceQuery := db.
@@ -75,18 +75,7 @@ func getUserOwnedImageFaces(tx *gorm.DB, user *models.User, imageFaceIDs []int) 
 	query := tx.Model(&models.ImageFace{})
 
 	if !user.Admin {
-		if err := user.FillAlbums(tx); err != nil {
-			return nil, err
-		}
-
-		userAlbumIDs := make([]int, len(user.Albums))
-		for i, album := range user.Albums {
-			userAlbumIDs[i] = album.ID
-		}
-
-		if len(userAlbumIDs) == 0 {
-			return nil, nil
-		}
+		userAlbumIDs := userAlbumIDsQuery(tx, user)
 
 		query = query.
 			Joins("JOIN media ON media.id = image_faces.media_id").

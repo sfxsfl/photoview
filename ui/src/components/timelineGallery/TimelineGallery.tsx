@@ -17,7 +17,10 @@ import {
 } from './timelineGalleryReducer'
 import { urlPresentModeSetupHook } from '../photoGallery/mediaGalleryReducer'
 import TimelineFilters from './TimelineFilters'
-import client from '../../apolloClient'
+import MediaGallery from '../photoGallery/MediaGallery'
+import { mediaGalleryReducer } from '../photoGallery/mediaGalleryReducer'
+import PhotoOrderControl, { newSeed } from '../photoGallery/PhotoOrderControl'
+import { PhotoOrder } from '../../__generated__/globalTypes'
 
 export const MY_TIMELINE_QUERY = gql`
   query myTimeline(
@@ -25,10 +28,14 @@ export const MY_TIMELINE_QUERY = gql`
     $limit: Int
     $offset: Int
     $fromDate: Time
+    $order: PhotoOrder
+    $seed: Int
   ) {
     myTimeline(
       onlyFavorites: $onlyFavorites
       fromDate: $fromDate
+      order: $order
+      seed: $seed
       paginate: { limit: $limit, offset: $offset }
     ) {
       id
@@ -72,13 +79,40 @@ export type TimelineGroupAlbum = {
 const TimelineGallery = () => {
   const { t } = useTranslation()
 
-  const { getParam, setParam } = useURLParameters()
+  const { getParam, setParam, setParams } = useURLParameters()
 
   const onlyFavorites = getParam('favorites') == '1' ? true : false
   const setOnlyFavorites = (favorites: boolean) =>
     setParam('favorites', favorites ? '1' : null)
 
-  const filterDate = getParam('date')
+  const orderParam = getParam('order')
+  const order =
+    orderParam == 'oldest'
+      ? PhotoOrder.OLDEST_FIRST
+      : orderParam == 'random'
+      ? PhotoOrder.RANDOM
+      : PhotoOrder.NEWEST_FIRST
+  const seed = parseInt(getParam('seed') ?? '') || 1
+  const setOrder = (value: PhotoOrder) =>
+    setParams([
+      {
+        key: 'order',
+        value:
+          value == PhotoOrder.OLDEST_FIRST
+            ? 'oldest'
+            : value == PhotoOrder.RANDOM
+            ? 'random'
+            : null,
+      },
+      {
+        key: 'seed',
+        value: value == PhotoOrder.RANDOM ? `${newSeed()}` : null,
+      },
+    ])
+  const reshuffle = () => setParam('seed', `${newSeed()}`)
+
+  // the year filter counts back from today, so it goes with the newest first
+  const filterDate = order == PhotoOrder.NEWEST_FIRST ? getParam('date') : null
   const setFilterDate = (x: string) => setParam('date', x)
 
   const favoritesNeedsRefresh = useRef(false)
@@ -102,9 +136,18 @@ const TimelineGallery = () => {
       fromDate: filterDate
         ? `${parseInt(filterDate) + 1}-01-01T00:00:00Z`
         : undefined,
+      order,
+      seed,
       offset: 0,
       limit: 200,
     },
+  })
+
+  // random order: one flat gallery, as days and albums are mixed up anyway
+  const [randomState, dispatchRandom] = useReducer(mediaGalleryReducer, {
+    presenting: false,
+    activeIndex: -1,
+    media: [],
   })
 
   const { containerElem, finished: finishedLoadingMore } =
@@ -116,29 +159,19 @@ const TimelineGallery = () => {
     })
 
   useEffect(() => {
-    dispatchMedia({
-      type: 'replaceTimelineGroups',
-      timeline: data?.myTimeline || [],
-    })
-  }, [data])
-
-  useEffect(() => {
-    ; (async () => {
-      await client.resetStore()
-      await refetch({
-        onlyFavorites,
-        fromDate: filterDate
-          ? `${parseInt(filterDate) + 1}-01-01T00:00:00Z`
-          : undefined,
-        offset: 0,
-        limit: 200,
+    if (order == PhotoOrder.RANDOM) {
+      dispatchRandom({ type: 'replaceMedia', media: data?.myTimeline || [] })
+    } else {
+      dispatchMedia({
+        type: 'replaceTimelineGroups',
+        timeline: data?.myTimeline || [],
       })
-    })()
-  }, [filterDate])
+    }
+  }, [data, order])
 
   urlPresentModeSetupHook({
     dispatchMedia,
-    openPresentMode: (_event) => {
+    openPresentMode: _event => {
       dispatchMedia({
         type: 'openPresentMode',
         activeIndex: mediaState.activeIndex,
@@ -173,15 +206,33 @@ const TimelineGallery = () => {
         setOnlyFavorites={setOnlyFavorites}
         filterDate={filterDate}
         setFilterDate={setFilterDate}
+        showDateFilter={order == PhotoOrder.NEWEST_FIRST}
+        orderControl={
+          <PhotoOrderControl
+            order={order}
+            setOrder={setOrder}
+            reshuffle={reshuffle}
+          />
+        }
       />
-      <div className="-mx-3 flex flex-wrap" ref={containerElem}>
-        {timelineGroups}
-      </div>
+      {order == PhotoOrder.RANDOM ? (
+        <div ref={containerElem}>
+          <MediaGallery
+            loading={loading}
+            mediaState={randomState}
+            dispatchMedia={dispatchRandom}
+          />
+        </div>
+      ) : (
+        <div className="-mx-3 flex flex-wrap" ref={containerElem}>
+          {timelineGroups}
+        </div>
+      )}
       <PaginateLoader
         active={!finishedLoadingMore && !loading}
         text={t('general.loading.paginate.media', 'Loading more media')}
       />
-      {mediaState.presenting && (
+      {order != PhotoOrder.RANDOM && mediaState.presenting && (
         <PresentView
           activeMedia={getActiveTimelineMedia({ mediaState })!}
           dispatchMedia={dispatchMedia}

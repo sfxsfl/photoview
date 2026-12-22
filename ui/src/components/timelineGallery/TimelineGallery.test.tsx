@@ -1,3 +1,4 @@
+import { PhotoOrder } from '../../__generated__/globalTypes'
 import { MockedProvider } from '@apollo/client/testing'
 import { render, screen } from '@testing-library/react'
 import React from 'react'
@@ -12,7 +13,13 @@ test('timeline with media', async () => {
     {
       request: {
         query: MY_TIMELINE_QUERY,
-        variables: { onlyFavorites: false, offset: 0, limit: 200 },
+        variables: {
+          onlyFavorites: false,
+          offset: 0,
+          limit: 200,
+          order: PhotoOrder.NEWEST_FIRST,
+          seed: 1,
+        },
       },
       result: {
         data: {

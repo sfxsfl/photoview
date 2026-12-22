@@ -20,7 +20,7 @@ func duplicateSets(t *testing.T, sets []*models.DuplicateMediaSet) []duplicateSe
 	t.Helper()
 	result := make([]duplicateSet, len(sets))
 	for i, set := range sets {
-		result[i] = duplicateSet{set.Checksum, mediaTitles(set.Media)}
+		result[i] = duplicateSet{set.Key, mediaTitles(set.Media)}
 	}
 	return result
 }
@@ -146,4 +146,40 @@ func TestDuplicates(t *testing.T) {
 		require.NoError(t, err)
 		assert.Empty(t, trashed)
 	})
+}
+
+func TestDuplicatesByFileName(t *testing.T) {
+	db := test_utils.DatabaseTest(t)
+
+	password := "1234"
+	admin, err := models.RegisterUser(db, "admin", &password, true)
+	require.NoError(t, err)
+
+	album := models.Album{Title: "bilder", Path: "/photos"}
+	require.NoError(t, db.Save(&album).Error)
+	require.NoError(t, db.Model(&admin).Association("Albums").Append(&album))
+
+	sum := func(s string) *string { return &s }
+	media := []models.Media{
+		// a WhatsApp copy: same name, other content
+		{Title: "IMG-1.jpg", Path: "/photos/a/IMG-1.jpg", AlbumID: album.ID, Checksum: sum("big")},
+		{Title: "img-1.JPG", Path: "/photos/b/img-1.JPG", AlbumID: album.ID, Checksum: sum("small")},
+		// identical copies are found by content, not here
+		{Title: "same.jpg", Path: "/photos/a/same.jpg", AlbumID: album.ID, Checksum: sum("s")},
+		{Title: "same.jpg", Path: "/photos/b/same.jpg", AlbumID: album.ID, Checksum: sum("s")},
+		// a checksum not computed yet still counts
+		{Title: "new.jpg", Path: "/photos/a/new.jpg", AlbumID: album.ID, Checksum: sum("n")},
+		{Title: "new.jpg", Path: "/photos/b/new.jpg", AlbumID: album.ID},
+		{Title: "single.jpg", Path: "/photos/a/single.jpg", AlbumID: album.ID, Checksum: sum("x")},
+	}
+	require.NoError(t, db.Create(&media).Error)
+
+	sets, err := actions.MyDuplicateMediaMatching(db, admin, nil, models.DuplicateMatchFileName)
+	require.NoError(t, err)
+
+	assert.Equal(t, []duplicateSet{
+		{"img-1.jpg", []string{"IMG-1.jpg", "img-1.JPG"}},
+		{"new.jpg", []string{"new.jpg", "new.jpg"}},
+	}, duplicateSets(t, sets))
+	assert.Nil(t, sets[0].Checksum)
 }
