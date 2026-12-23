@@ -209,8 +209,8 @@
   },
   "photo_order": {
     "label": "",
-    "newest_first": "",
-    "oldest_first": "",
+    "newest_first": "Opnamedatum, aflopend",
+    "oldest_first": "Opnamedatum, oplopend",
     "random": "",
     "reshuffle": ""
   },
@@ -237,6 +237,15 @@
     "concurrent_workers": {
       "description": "Het maximale aantal scanprocessen dat tegelijk mag draaien",
       "title": "Aantal gelijktijdige scans"
+    },
+    "face_rebuild": {
+      "confirm": "",
+      "description": "",
+      "failed": "",
+      "progress": "",
+      "result": "",
+      "start": "",
+      "title": ""
     },
     "groups": {
       "add_folder": "",
@@ -379,8 +388,8 @@
     "order": {
       "date_shared": "",
       "date_shot": "",
-      "newest_first": "",
-      "oldest_first": ""
+      "newest_first": "Aflopend",
+      "oldest_first": "Oplopend"
     },
     "photos": "",
     "shared_by": "",

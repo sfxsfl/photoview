@@ -226,12 +226,13 @@ const FaceGroupTitle = ({
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <ul className="flex gap-2 flex-wrap">
             <li>
-              <Button onClick={() => setEditLabel(true)}>
+              <Button className="px-3" onClick={() => setEditLabel(true)}>
                 {t('people_page.action_label.change_label', 'Change label')}
               </Button>
             </li>
             <li>
               <Button
+                className="px-3"
                 onClick={() =>
                   setMergeModalState(
                     MergeFaceGroupsModalState.SelectDestination
@@ -244,6 +245,7 @@ const FaceGroupTitle = ({
             <li>
               {selectedCount > 0 ? (
                 <Button
+                  className="px-3"
                   variant="negative"
                   disabled={unassignLoading}
                   onClick={detachSelected}
@@ -253,6 +255,7 @@ const FaceGroupTitle = ({
                 </Button>
               ) : (
                 <Button
+                  className="px-3"
                   title={t(
                     'people_page.selection.hint',
                     'Tip: mark photos with the check in their corner first'
@@ -264,13 +267,14 @@ const FaceGroupTitle = ({
               )}
             </li>
             <li>
-              <Button onClick={() => setMoveModalOpen(true)}>
+              <Button className="px-3" onClick={() => setMoveModalOpen(true)}>
                 {t('people_page.action_label.move_faces', 'Move faces')}
               </Button>
             </li>
             {faceGroup && (
               <li>
                 <Button
+                  className="px-3"
                   disabled={pinLoading}
                   aria-pressed={faceGroup.pinned}
                   onClick={() =>
@@ -292,6 +296,7 @@ const FaceGroupTitle = ({
               <>
                 <li>
                   <Button
+                    className="px-3"
                     variant="positive"
                     onClick={() => setAssignModalOpen(true)}
                   >
@@ -303,7 +308,7 @@ const FaceGroupTitle = ({
                   </Button>
                 </li>
                 <li>
-                  <Button onClick={() => clearSelection?.()}>
+                  <Button className="px-3" onClick={() => clearSelection?.()}>
                     {t('people_page.selection.clear', 'Clear selection')}
                   </Button>
                 </li>

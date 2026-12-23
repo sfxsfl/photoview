@@ -132,13 +132,13 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "Name ändern",
-      "detach_images": "Bild ablösen",
-      "merge_face": "Mit anderer Person zusammenführen",
+      "change_label": "Umbenennen",
+      "detach_images": "Ablösen",
+      "merge_face": "Zusammenführen…",
       "merge_people": "Gesichter zusammenführen",
-      "move_faces": "Gesicht verschieben ",
-      "pin": "Im Menü anheften",
-      "unpin": "Aus dem Menü entfernen"
+      "move_faces": "Verschieben…",
+      "pin": "Anheften",
+      "unpin": "Lösen"
     },
     "assign_faces": {
       "description": "Wer ist auf den {{selected}} ausgewählten Gesichtern zu sehen? Wähle eine Person oder gib einen neuen Namen ein.",
@@ -151,7 +151,7 @@
     "face_group": {
       "label_placeholder": "Zuordnung",
       "unlabeled": "Nicht zugeordnet",
-      "unlabeled_person": ""
+      "unlabeled_person": "Unbenannte Person"
     },
     "modal": {
       "action": {
@@ -192,8 +192,8 @@
     },
     "recognize_unlabeled_faces_button": "Nicht zugeordnete Gesichter erkennen",
     "selection": {
-      "assign": "Anderer Person zuordnen…",
-      "clear": "Auswahl aufheben",
+      "assign": "Zuordnen…",
+      "clear": "Abwählen",
       "detached": "{{count_photos}} Bilder zeigen nicht mehr {{name}}",
       "hint": "Tipp: Bilder zuerst mit dem Haken in der Ecke markieren"
     },
@@ -209,8 +209,8 @@
   },
   "photo_order": {
     "label": "Sortierung",
-    "newest_first": "Aufnahmedatum, neueste zuerst",
-    "oldest_first": "Aufnahmedatum, älteste zuerst",
+    "newest_first": "Aufnahmedatum, absteigend",
+    "oldest_first": "Aufnahmedatum, aufsteigend",
     "random": "Zufällig",
     "reshuffle": "Neu mischen"
   },
@@ -237,6 +237,15 @@
     "concurrent_workers": {
       "description": "Die maximale erlaubte Anzahl an gleichzeitig laufenden Scanner Jobs",
       "title": "Anzahl an Workern"
+    },
+    "face_rebuild": {
+      "title": "Gesichtserkennung",
+      "description": "Durchsucht alle Fotos erneut nach Gesichtern, auf größeren Bildern und mit strengeren Regeln, und ordnet sie neu den Personen zu. Personen mit Namen behalten ihre Gesichter; Gesichter, die der Person nicht ähneln, und Gesichter, die zu niemandem eindeutig passen, werden zu unbenannten Personen zum Nachschauen.",
+      "start": "Gesichtserkennung neu aufbauen",
+      "confirm": "Alle Fotos erneut nach Gesichtern durchsuchen? Das dauert Stunden. Personen mit Namen behalten ihre Gesichter, außer ein Gesicht ähnelt der Person nicht. Bitte bis zum Ende keine Personen ändern.",
+      "progress": "{{done}} von {{total}} Fotos durchsucht ({{percent}} %)",
+      "failed": "Fehlgeschlagen: {{error}}",
+      "result": "Fertig: {{done}} Fotos durchsucht. {{kept}} Gesichter sind bei ihrer Person geblieben, {{assigned}} wurden erkannt, {{outliers}} wurden einer Person weggenommen, {{newPersons}} unbenannte Personen sind neu. {{failed}} Fotos konnten nicht durchsucht werden und haben ihre Gesichter behalten."
     },
     "groups": {
       "add_folder": "Ordner hinzufügen",
@@ -379,8 +388,8 @@
     "order": {
       "date_shared": "Geteilt am",
       "date_shot": "Aufnahmedatum",
-      "newest_first": "Neueste zuerst",
-      "oldest_first": "Älteste zuerst"
+      "newest_first": "Absteigend",
+      "oldest_first": "Aufsteigend"
     },
     "photos": "Fotos",
     "shared_by": "Geteilt von",

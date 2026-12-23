@@ -79,7 +79,12 @@ func TestTimeAllTimeLocal(t *testing.T) {
 		}, mustParseInUTC(t, wantStr)},
 		{"MediaCreateDate", TimeAll{
 			MediaCreateDate: &wantStr,
+			ModifyDate:      &otherStr,
 			FileModifyDate:  &otherStr,
+		}, mustParseInUTC(t, wantStr)},
+		{"ModifyDate", TimeAll{
+			ModifyDate:     &wantStr,
+			FileModifyDate: &otherStr,
 		}, mustParseInUTC(t, wantStr)},
 		{"FileModifyDate", TimeAll{
 			FileModifyDate: &wantStr,

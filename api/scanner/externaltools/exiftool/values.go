@@ -51,7 +51,10 @@ type TimeAll struct {
 	CreateDate       *string
 	TrackCreateDate  *string
 	MediaCreateDate  *string
-	FileModifyDate   *string
+	// the date an image was last changed, by camera or program: older
+	// cameras, scanners and editors often only write this one
+	ModifyDate     *string
+	FileModifyDate *string
 
 	OffsetTimeOriginal *string
 	OffsetTime         *string
@@ -73,6 +76,7 @@ func (t TimeAll) TimeInLocal() time.Time {
 		t.CreateDate,
 		t.TrackCreateDate,
 		t.MediaCreateDate,
+		t.ModifyDate,
 		t.FileModifyDate,
 	} {
 		if dateP == nil {

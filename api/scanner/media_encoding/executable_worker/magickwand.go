@@ -69,6 +69,11 @@ func (cli *MagickWand) EncodeJpegRotated(inputPath string, outputPath string, jp
 }
 
 func (cli *MagickWand) GenerateThumbnail(inputPath string, outputPath string, width, height uint) error {
+	return cli.GenerateJpeg(inputPath, outputPath, width, height, 70)
+}
+
+// GenerateJpeg scales the image to width x height and saves it as a JPEG.
+func (cli *MagickWand) GenerateJpeg(inputPath string, outputPath string, width, height, jpegQuality uint) error {
 	wand, err := cli.createWandFromFile(inputPath)
 	if err != nil {
 		return err
@@ -76,15 +81,15 @@ func (cli *MagickWand) GenerateThumbnail(inputPath string, outputPath string, wi
 	defer wand.Destroy()
 
 	if err := wand.ThumbnailImage(width, height); err != nil {
-		return fmt.Errorf("ImagickWand generate thumbnail for %q error: %w", inputPath, err)
+		return fmt.Errorf("ImagickWand scale %q error: %w", inputPath, err)
 	}
 
 	if err := wand.SetFormat("JPEG"); err != nil {
 		return fmt.Errorf("ImagickWand set JPEG format for %q error: %w", inputPath, err)
 	}
 
-	if err := wand.SetImageCompressionQuality(70); err != nil {
-		return fmt.Errorf("ImagickWand set JPEG quality %d for %q error: %w", 70, inputPath, err)
+	if err := wand.SetImageCompressionQuality(jpegQuality); err != nil {
+		return fmt.Errorf("ImagickWand set JPEG quality %d for %q error: %w", jpegQuality, inputPath, err)
 	}
 
 	if err := wand.WriteImage(outputPath); err != nil {

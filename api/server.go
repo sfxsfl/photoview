@@ -27,6 +27,7 @@ import (
 	"github.com/photoview/photoview/api/scanner/media_encoding/executable_worker"
 	"github.com/photoview/photoview/api/scanner/periodic_scanner"
 	"github.com/photoview/photoview/api/scanner/scanner_queue"
+	"github.com/photoview/photoview/api/scanner/scanner_tasks"
 	"github.com/photoview/photoview/api/server"
 	"github.com/photoview/photoview/api/utils"
 
@@ -60,6 +61,9 @@ func main() {
 		log.Panicf("Could not initialize exif parser: %s", err)
 	}
 	defer exifCleanup()
+
+	// media scanned before reading EXIF data got better get it in the background
+	go scanner_tasks.RefreshEXIFOnce(db)
 
 	if err := scanner_queue.InitializeScannerQueue(db); err != nil {
 		log.Panicf("Could not initialize scanner queue: %s\n", err)

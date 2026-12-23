@@ -1,0 +1,89 @@
+package face_detection
+
+import (
+	"testing"
+
+	_ "github.com/photoview/photoview/api/test_utils/flags"
+)
+
+// descriptorAt is a descriptor at a squared distance of d*d from the origin
+func descriptorAt(d float32) [128]float32 {
+	var desc [128]float32
+	desc[0] = d
+	return desc
+}
+
+func sample(d float32, group int32, media int) faceSample {
+	return faceSample{descriptor: descriptorAt(d), faceGroupID: group, mediaID: media}
+}
+
+func TestClassifyFace(t *testing.T) {
+	named := map[int32]bool{1: true}
+
+	t.Run("a close face joins the named person", func(t *testing.T) {
+		samples := []faceSample{sample(0.1, 1, 10), sample(0.9, 2, 11)}
+		if got := classifyFace(samples, faceQuery{mediaID: 99, named: named}); got != 1 {
+			t.Errorf("expected person 1, got %d", got)
+		}
+	})
+
+	t.Run("a person appears once per photo", func(t *testing.T) {
+		samples := []faceSample{sample(0.1, 1, 10), sample(0.9, 2, 11)}
+		if got := classifyFace(samples, faceQuery{mediaID: 10, named: named}); got != -1 {
+			t.Errorf("expected no match, as person 1 is on the photo already, got %d", got)
+		}
+	})
+
+	t.Run("no clear winner between two persons", func(t *testing.T) {
+		// distances 0.16 and 0.17: too similar to decide
+		samples := []faceSample{sample(0.4, 1, 10), {descriptor: [128]float32{1: 0.4123}, faceGroupID: 3, mediaID: 12}}
+		if got := classifyFace(samples, faceQuery{mediaID: 99, named: map[int32]bool{1: true, 3: true}}); got != -1 {
+			t.Errorf("expected no match, got %d", got)
+		}
+	})
+
+	t.Run("persons without a name need a closer face", func(t *testing.T) {
+		// 0.4*0.4 = 0.16: close enough for a name, not for an unnamed person
+		samples := []faceSample{sample(0.4, 2, 10)}
+		if got := classifyFace(samples, faceQuery{mediaID: 99, named: named}); got != -1 {
+			t.Errorf("expected no match for the unnamed person, got %d", got)
+		}
+		samples = []faceSample{sample(0.4, 1, 10)}
+		if got := classifyFace(samples, faceQuery{mediaID: 99, named: named}); got != 1 {
+			t.Errorf("expected the named person, got %d", got)
+		}
+	})
+
+	t.Run("small faces need a closer face", func(t *testing.T) {
+		samples := []faceSample{sample(0.4, 1, 10)}
+		if got := classifyFace(samples, faceQuery{mediaID: 99, named: named, small: true}); got != -1 {
+			t.Errorf("expected no match for a small face, got %d", got)
+		}
+	})
+
+	t.Run("rejected persons are skipped", func(t *testing.T) {
+		samples := []faceSample{sample(0.1, 1, 10)}
+		q := faceQuery{mediaID: 99, named: named, rejected: map[int32]bool{1: true}}
+		if got := classifyFace(samples, q); got != -1 {
+			t.Errorf("expected no match, got %d", got)
+		}
+	})
+
+	t.Run("one wrong face doesn't pull in more", func(t *testing.T) {
+		// person 1: one stray face close by, its real faces far away
+		samples := []faceSample{sample(0.05, 1, 10), sample(0.8, 1, 11), sample(0.8, 1, 12)}
+		if got := classifyFace(samples, faceQuery{mediaID: 99, named: named}); got != -1 {
+			t.Errorf("expected no match, got %d", got)
+		}
+	})
+}
+
+func TestInsertNearest(t *testing.T) {
+	var d []float32
+	for _, x := range []float32{5, 1, 4, 2, 3} {
+		d = insertNearest(d, x)
+	}
+	if len(d) != 3 || d[0] != 1 || d[1] != 2 || d[2] != 3 {
+		t.Errorf("expected [1 2 3], got %v", d)
+	}
+}

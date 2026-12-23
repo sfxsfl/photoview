@@ -6,9 +6,9 @@ import (
 	"image"
 
 	"github.com/photoview/photoview/api/graphql/models"
-	"github.com/photoview/photoview/api/utils"
 	"github.com/photoview/photoview/api/scanner/media_encoding/executable_worker"
 	"github.com/photoview/photoview/api/scanner/media_type"
+	"github.com/photoview/photoview/api/utils"
 	"github.com/pkg/errors"
 	"gopkg.in/vansante/go-ffprobe.v2"
 
@@ -91,6 +91,30 @@ func EncodeThumbnail(db *gorm.DB, inputPath string, outputPath string) (Dimensio
 	}
 
 	return thumbnail, nil
+}
+
+// EncodeScaledJpeg saves `inputPath` as a JPEG at `outputPath`, scaled down to
+// fit into maxSize x maxSize, and returns its dimension.
+func EncodeScaledJpeg(inputPath string, outputPath string, maxSize int) (Dimension, error) {
+	w, h, err := executable_worker.Magick.IdentifyDimension(inputPath)
+	if err != nil {
+		return Dimension{}, fmt.Errorf("can't scale %q: %w", inputPath, err)
+	}
+
+	scaled := Dimension{Width: int(w), Height: int(h)}
+	if scaled.Width > maxSize || scaled.Height > maxSize {
+		if scaled.Width >= scaled.Height {
+			scaled = Dimension{Width: maxSize, Height: max(1, scaled.Height*maxSize/scaled.Width)}
+		} else {
+			scaled = Dimension{Width: max(1, scaled.Width*maxSize/scaled.Height), Height: maxSize}
+		}
+	}
+
+	if err := executable_worker.Magick.GenerateJpeg(inputPath, outputPath, uint(scaled.Width), uint(scaled.Height), 90); err != nil {
+		return Dimension{}, fmt.Errorf("can't scale %q: %w", inputPath, err)
+	}
+
+	return GetPhotoDimensions(outputPath)
 }
 
 // EncodeMediaData is used to easily decode media data, with a cache so expensive operations are not repeated

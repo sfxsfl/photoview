@@ -9,6 +9,7 @@ import ChangeOwnPassword from './ChangeOwnPassword'
 import UsersTable from './Users/UsersTable'
 import GroupsTable from './Groups/GroupsTable'
 import GuestLogin from './GuestLogin'
+import FaceRecognitionRebuild from './FaceRecognitionRebuild'
 import VersionInfo from './VersionInfo'
 import classNames from 'classnames'
 
@@ -49,6 +50,7 @@ const SettingsPage = () => {
       {isAdmin && (
         <>
           <ScannerSection />
+          <FaceRecognitionRebuild />
           <UsersTable />
           <GroupsTable />
           <GuestLogin />

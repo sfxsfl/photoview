@@ -196,11 +196,11 @@ const SortControls = ({
         items={[
           {
             value: OrderDirection.DESC,
-            label: t('shared_page.order.newest_first', 'Newest first'),
+            label: t('shared_page.order.newest_first', 'Descending'),
           },
           {
             value: OrderDirection.ASC,
-            label: t('shared_page.order.oldest_first', 'Oldest first'),
+            label: t('shared_page.order.oldest_first', 'Ascending'),
           },
         ]}
       />

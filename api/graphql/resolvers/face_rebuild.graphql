@@ -1,0 +1,34 @@
+"How far rebuilding the face recognition got"
+type FaceRebuildStatus {
+  running: Boolean!
+  "Photos searched for faces"
+  done: Int!
+  "Photos to search"
+  total: Int!
+  "Faces that stayed with their named person"
+  kept: Int!
+  "Faces the recognition gave to a person"
+  assigned: Int!
+  "Persons without a name, made for faces that matched no one"
+  newPersons: Int!
+  "Faces taken from a named person, as they didn't look like its other faces"
+  outliers: Int!
+  "Photos that could not be searched; they keep their faces"
+  failed: Int!
+  error: String
+  startedAt: Time
+  finishedAt: Time
+}
+
+extend type Query {
+  "How far the last rebuild of the face recognition got"
+  faceRebuildStatus: FaceRebuildStatus! @isAdmin
+}
+
+extend type Mutation {
+  """
+  Search all photos for faces again and sort them into persons anew, in the background.
+  Persons with a name keep their faces, unless a face doesn't look like the person's others.
+  """
+  rebuildFaceRecognition: FaceRebuildStatus! @isAdmin
+}

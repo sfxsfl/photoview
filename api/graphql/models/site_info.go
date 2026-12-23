@@ -13,6 +13,9 @@ type SiteInfo struct {
 	// GuestUserID is the account the "Guest" button on the login page signs in as, without a password.
 	// Guest login is off while it is nil.
 	GuestUserID *int
+	// ExifRefreshVersion is the last version of reading the EXIF data that
+	// was applied to all media; see scanner_tasks.RefreshEXIFOnce
+	ExifRefreshVersion int `gorm:"not null;default:0"`
 }
 
 func (SiteInfo) TableName() string {

@@ -206,8 +206,8 @@
   },
   "photo_order": {
     "label": "",
-    "newest_first": "",
-    "oldest_first": "",
+    "newest_first": "撮影日（降順）",
+    "oldest_first": "撮影日（昇順）",
     "random": "",
     "reshuffle": ""
   },
@@ -234,6 +234,15 @@
     "concurrent_workers": {
       "description": "同時に実行できる自動スキャンの最大数",
       "title": "スキャン同時実行数"
+    },
+    "face_rebuild": {
+      "confirm": "",
+      "description": "",
+      "failed": "",
+      "progress": "",
+      "result": "",
+      "start": "",
+      "title": ""
     },
     "groups": {
       "add_folder": "",
@@ -376,8 +385,8 @@
     "order": {
       "date_shared": "",
       "date_shot": "",
-      "newest_first": "",
-      "oldest_first": ""
+      "newest_first": "降順",
+      "oldest_first": "昇順"
     },
     "photos": "",
     "shared_by": "",

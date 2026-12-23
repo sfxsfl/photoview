@@ -4,6 +4,7 @@ package face_detection
 
 import (
 	"log"
+	"sort"
 	"sync"
 
 	"github.com/Kagami/go-face"
@@ -15,12 +16,14 @@ import (
 )
 
 type faceDetector struct {
-	mutex           sync.Mutex
-	rec             *face.Recognizer
-	faceDescriptors []face.Descriptor
-	faceGroupIDs    []int32
-	imageFaceIDs    []int
+	mutex   sync.Mutex
+	rec     *face.Recognizer
+	samples []faceSample
 }
+
+// Each descriptor is the mean of the descriptors of this many slightly moved
+// copies of the face: more stable, at the cost of time per face.
+const faceJittering = 10
 
 func InitializeFaceDetector(db *gorm.DB) error {
 	if utils.EnvDisableFaceRecognition.GetBool() {
@@ -30,50 +33,59 @@ func InitializeFaceDetector(db *gorm.DB) error {
 
 	log.Println("Initializing face detector")
 
-	rec, err := face.NewRecognizer(utils.FaceRecognitionModelsPath())
+	rec, err := face.NewRecognizerWithConfig(utils.FaceRecognitionModelsPath(), 150, 0.25, faceJittering)
 	if err != nil {
 		return errors.Wrap(err, "initialize facedetect recognizer")
 	}
 
-	faceDescriptors, faceGroupIDs, imageFaceIDs, err := getSamplesFromDatabase(db)
+	samples, err := getSamplesFromDatabase(db)
 	if err != nil {
 		return errors.Wrap(err, "get face detection samples from database")
 	}
 
 	GlobalFaceDetector = &faceDetector{
-		rec:             rec,
-		faceDescriptors: faceDescriptors,
-		faceGroupIDs:    faceGroupIDs,
-		imageFaceIDs:    imageFaceIDs,
+		rec:     rec,
+		samples: samples,
 	}
 
 	return nil
 }
 
-func getSamplesFromDatabase(db *gorm.DB) (samples []face.Descriptor, faceGroupIDs []int32, imageFaceIDs []int, err error) {
-
+func getSamplesFromDatabase(db *gorm.DB) ([]faceSample, error) {
 	var imageFaces []*models.ImageFace
-
-	if err = db.Find(&imageFaces).Error; err != nil {
-		return
+	if err := db.Find(&imageFaces).Error; err != nil {
+		return nil, err
 	}
 
-	samples = make([]face.Descriptor, len(imageFaces))
-	faceGroupIDs = make([]int32, len(imageFaces))
-	imageFaceIDs = make([]int, len(imageFaces))
-
+	samples := make([]faceSample, len(imageFaces))
 	for i, imgFace := range imageFaces {
-		samples[i] = face.Descriptor(imgFace.Descriptor)
-		faceGroupIDs[i] = int32(imgFace.FaceGroupID)
-		imageFaceIDs[i] = imgFace.ID
+		samples[i] = faceSample{
+			descriptor:  [128]float32(imgFace.Descriptor),
+			faceGroupID: int32(imgFace.FaceGroupID),
+			imageFaceID: imgFace.ID,
+			mediaID:     imgFace.MediaID,
+		}
 	}
 
-	return
+	return samples, nil
+}
+
+// namedFaceGroups returns the persons that have a name
+func namedFaceGroups(db *gorm.DB) (map[int32]bool, error) {
+	var ids []int32
+	if err := db.Model(&models.FaceGroup{}).Where("label IS NOT NULL AND label <> ''").Pluck("id", &ids).Error; err != nil {
+		return nil, err
+	}
+	named := make(map[int32]bool, len(ids))
+	for _, id := range ids {
+		named[id] = true
+	}
+	return named, nil
 }
 
 // ReloadFacesFromDatabase replaces the in-memory face descriptors with the ones in the database
 func (fd *faceDetector) ReloadFacesFromDatabase(db *gorm.DB) error {
-	faceDescriptors, faceGroupIDs, imageFaceIDs, err := getSamplesFromDatabase(db)
+	samples, err := getSamplesFromDatabase(db)
 	if err != nil {
 		return err
 	}
@@ -81,11 +93,65 @@ func (fd *faceDetector) ReloadFacesFromDatabase(db *gorm.DB) error {
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
-	fd.faceDescriptors = faceDescriptors
-	fd.faceGroupIDs = faceGroupIDs
-	fd.imageFaceIDs = imageFaceIDs
+	fd.samples = samples
 
 	return nil
+}
+
+// A face found on a photo
+type foundFace struct {
+	descriptor [128]float32
+	rectangle  models.FaceRectangle
+	// too small for a reliable descriptor
+	small bool
+}
+
+// findFaces searches the faces on the photo. The media needs its MediaURL loaded.
+func (fd *faceDetector) findFaces(media *models.Media) ([]foundFace, error) {
+	imagePath, cleanup, err := faceSearchImage(media)
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
+
+	imageData, err := faceImageData(imagePath)
+	if err != nil {
+		return nil, err
+	}
+
+	dimension, err := media_encoding.GetPhotoDimensions(imagePath)
+	if err != nil {
+		return nil, err
+	}
+
+	fd.mutex.Lock()
+	faces, err := fd.rec.Recognize(imageData)
+	fd.mutex.Unlock()
+	if err != nil {
+		return nil, errors.Wrap(err, "error read faces")
+	}
+
+	found := make([]foundFace, len(faces))
+	for i, f := range faces {
+		found[i] = foundFace{
+			descriptor: [128]float32(f.Descriptor),
+			// Converts a pixel absolute rectangle to a relative FaceRectangle.
+			rectangle: models.FaceRectangle{
+				MinX: float64(f.Rectangle.Min.X) / float64(dimension.Width),
+				MaxX: float64(f.Rectangle.Max.X) / float64(dimension.Width),
+				MinY: float64(f.Rectangle.Min.Y) / float64(dimension.Height),
+				MaxY: float64(f.Rectangle.Max.Y) / float64(dimension.Height),
+			},
+			small: f.Rectangle.Dx() < smallFaceWidth,
+		}
+	}
+
+	// the largest faces first: their descriptors are the most reliable
+	sort.SliceStable(found, func(i, j int) bool {
+		return found[i].rectangle.MaxX-found[i].rectangle.MinX > found[j].rectangle.MaxX-found[j].rectangle.MinX
+	})
+
+	return found, nil
 }
 
 // DetectFaces finds the faces in the given image and saves them to the database
@@ -105,77 +171,49 @@ func (fd *faceDetector) DetectFaces(db *gorm.DB, media *models.Media) error {
 		return err
 	}
 
-	var thumbnailURL *models.MediaURL
-	for _, url := range media.MediaURL {
-		if url.Purpose == models.PhotoThumbnail {
-			thumbnailURL = &url
-			thumbnailURL.Media = media
-			break
+	faces, err := fd.findFaces(media)
+	if err != nil {
+		return err
+	}
+	if len(faces) == 0 {
+		return nil
+	}
+
+	named, err := namedFaceGroups(db)
+	if err != nil {
+		return err
+	}
+
+	for i := range faces {
+		if err := fd.classifyFace(db, &faces[i], media, named); err != nil {
+			return err
 		}
-	}
-
-	if thumbnailURL == nil {
-		return errors.New("thumbnail url is missing")
-	}
-
-	thumbnailPath, err := thumbnailURL.CachedPath()
-	if err != nil {
-		return err
-	}
-
-	imageData, err := faceImageData(thumbnailPath)
-	if err != nil {
-		return err
-	}
-
-	fd.mutex.Lock()
-	faces, err := fd.rec.Recognize(imageData)
-	fd.mutex.Unlock()
-
-	if err != nil {
-		return errors.Wrap(err, "error read faces")
-	}
-
-	for _, face := range faces {
-		fd.classifyFace(db, &face, media, thumbnailPath)
 	}
 
 	return nil
 }
 
-func (fd *faceDetector) classifyDescriptor(descriptor face.Descriptor) int32 {
-	return int32(fd.rec.ClassifyThreshold(descriptor, 0.2))
-}
-
-func (fd *faceDetector) classifyFace(db *gorm.DB, face *face.Face, media *models.Media, imagePath string) error {
+func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *models.Media, named map[int32]bool) error {
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
-	match := fd.classifyDescriptor(face.Descriptor)
-
-	dimension, err := media_encoding.GetPhotoDimensions(imagePath)
-	if err != nil {
-		return err
-	}
+	match := classifyFace(fd.samples, faceQuery{
+		descriptor: found.descriptor,
+		mediaID:    media.ID,
+		small:      found.small,
+		named:      named,
+	})
 
 	imageFace := models.ImageFace{
 		MediaID:    media.ID,
-		Descriptor: models.FaceDescriptor(face.Descriptor),
-		Rectangle: models.FaceRectangle{
-			// Converts a pixel absolute rectangle to a relative FaceRectangle.
-			MinX: float64(face.Rectangle.Min.X) / float64(dimension.Width),
-			MaxX: float64(face.Rectangle.Max.X) / float64(dimension.Width),
-			MinY: float64(face.Rectangle.Min.Y) / float64(dimension.Height),
-			MaxY: float64(face.Rectangle.Max.Y) / float64(dimension.Height),
-		},
+		Descriptor: models.FaceDescriptor(found.descriptor),
+		Rectangle:  found.rectangle,
 	}
 
 	var faceGroup models.FaceGroup
 
 	// If no match add it new to samples
 	if match < 0 {
-		log.Println("No match, assigning new face")
-
 		faceGroup = models.FaceGroup{
 			ImageFaces: []models.ImageFace{imageFace},
 		}
@@ -183,10 +221,8 @@ func (fd *faceDetector) classifyFace(db *gorm.DB, face *face.Face, media *models
 		if err := db.Create(&faceGroup).Error; err != nil {
 			return err
 		}
-
+		imageFace = faceGroup.ImageFaces[0]
 	} else {
-		log.Println("Found match")
-
 		if err := db.First(&faceGroup, int(match)).Error; err != nil {
 			return err
 		}
@@ -196,11 +232,13 @@ func (fd *faceDetector) classifyFace(db *gorm.DB, face *face.Face, media *models
 		}
 	}
 
-	fd.faceDescriptors = append(fd.faceDescriptors, face.Descriptor)
-	fd.faceGroupIDs = append(fd.faceGroupIDs, int32(faceGroup.ID))
-	fd.imageFaceIDs = append(fd.imageFaceIDs, imageFace.ID)
+	fd.samples = append(fd.samples, faceSample{
+		descriptor:  found.descriptor,
+		faceGroupID: int32(faceGroup.ID),
+		imageFaceID: imageFace.ID,
+		mediaID:     media.ID,
+	})
 
-	fd.rec.SetSamples(fd.faceDescriptors, fd.faceGroupIDs)
 	return nil
 }
 
@@ -208,9 +246,9 @@ func (fd *faceDetector) MergeCategories(sourceID int32, destID int32) {
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
-	for i := range fd.faceGroupIDs {
-		if fd.faceGroupIDs[i] == sourceID {
-			fd.faceGroupIDs[i] = destID
+	for i := range fd.samples {
+		if fd.samples[i].faceGroupID == sourceID {
+			fd.samples[i].faceGroupID = destID
 		}
 	}
 }
@@ -219,123 +257,94 @@ func (fd *faceDetector) MergeImageFaces(imageFaceIDs []int, destFaceGroupID int3
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
-	for i := range fd.faceGroupIDs {
-		imageFaceID := fd.imageFaceIDs[i]
-
-		for _, id := range imageFaceIDs {
-			if imageFaceID == id {
-				fd.faceGroupIDs[i] = destFaceGroupID
-				break
-			}
+	moved := make(map[int]bool, len(imageFaceIDs))
+	for _, id := range imageFaceIDs {
+		moved[id] = true
+	}
+	for i := range fd.samples {
+		if moved[fd.samples[i].imageFaceID] {
+			fd.samples[i].faceGroupID = destFaceGroupID
 		}
 	}
 }
 
 func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) ([]*models.ImageFace, error) {
-	unrecognizedDescriptors := make([]face.Descriptor, 0)
-	unrecognizedFaceGroupIDs := make([]int32, 0)
-	unrecognizedImageFaceIDs := make([]int, 0)
-
-	newFaceGroupIDs := make([]int32, 0)
-	newDescriptors := make([]face.Descriptor, 0)
-	newImageFaceIDs := make([]int, 0)
-
-	var unlabeledFaceGroups []*models.FaceGroup
-
-	err := tx.
+	var unlabeledFaceGroupIDs []int32
+	err := tx.Model(&models.FaceGroup{}).
 		Joins("JOIN image_faces ON image_faces.face_group_id = face_groups.id").
 		Joins("JOIN media ON image_faces.media_id = media.id").
 		Where("face_groups.label IS NULL").
 		Where("media.album_id IN (?)",
 			tx.Select("album_id").Table("user_albums").Where("user_id = ?", user.ID),
 		).
-		Find(&unlabeledFaceGroups).Error
-
+		Distinct("face_groups.id").
+		Pluck("face_groups.id", &unlabeledFaceGroupIDs).Error
 	if err != nil {
 		return nil, err
 	}
+	unlabeled := make(map[int32]bool, len(unlabeledFaceGroupIDs))
+	for _, id := range unlabeledFaceGroupIDs {
+		unlabeled[id] = true
+	}
 
-	type rejection struct{ imageFaceID, faceGroupID int }
-	rejected := map[rejection]bool{}
+	rejected := map[int]map[int32]bool{}
 	var rejections []models.FaceRejection
 	if err := tx.Find(&rejections).Error; err != nil {
 		return nil, err
 	}
 	for _, r := range rejections {
-		rejected[rejection{r.ImageFaceID, r.FaceGroupID}] = true
+		if rejected[r.ImageFaceID] == nil {
+			rejected[r.ImageFaceID] = map[int32]bool{}
+		}
+		rejected[r.ImageFaceID][int32(r.FaceGroupID)] = true
+	}
+
+	named, err := namedFaceGroups(tx)
+	if err != nil {
+		return nil, err
 	}
 
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
-	for i := range fd.faceDescriptors {
-		descriptor := fd.faceDescriptors[i]
-		faceGroupID := fd.faceGroupIDs[i]
-		imageFaceID := fd.imageFaceIDs[i]
-
-		isUnlabeled := false
-		for _, unlabeledFaceGroup := range unlabeledFaceGroups {
-			if faceGroupID == int32(unlabeledFaceGroup.ID) {
-				isUnlabeled = true
-				continue
-			}
-		}
-
-		if isUnlabeled {
-			unrecognizedFaceGroupIDs = append(unrecognizedFaceGroupIDs, faceGroupID)
-			unrecognizedDescriptors = append(unrecognizedDescriptors, descriptor)
-			unrecognizedImageFaceIDs = append(unrecognizedImageFaceIDs, imageFaceID)
+	// the faces of unnamed persons are compared with all others, one by one
+	var known, unrecognized []faceSample
+	for _, s := range fd.samples {
+		if unlabeled[s.faceGroupID] {
+			unrecognized = append(unrecognized, s)
 		} else {
-			newFaceGroupIDs = append(newFaceGroupIDs, faceGroupID)
-			newDescriptors = append(newDescriptors, descriptor)
-			newImageFaceIDs = append(newImageFaceIDs, imageFaceID)
+			known = append(known, s)
 		}
 	}
 
-	fd.faceGroupIDs = newFaceGroupIDs
-	fd.faceDescriptors = newDescriptors
-	fd.imageFaceIDs = newImageFaceIDs
-
 	updatedImageFaces := make([]*models.ImageFace, 0)
 
-	for i := range unrecognizedDescriptors {
-		descriptor := unrecognizedDescriptors[i]
-		faceGroupID := unrecognizedFaceGroupIDs[i]
-		imageFaceID := unrecognizedImageFaceIDs[i]
+	for _, s := range unrecognized {
+		match := classifyFace(known, faceQuery{
+			descriptor: s.descriptor,
+			mediaID:    s.mediaID,
+			named:      named,
+			rejected:   rejected[s.imageFaceID],
+		})
 
-		match := fd.classifyDescriptor(descriptor)
-		if match >= 0 && rejected[rejection{imageFaceID, int(match)}] {
-			// the user said this face is not that person
-			match = -1
-		}
-
-		if match < 0 {
-			// still no match, we can readd it to the list
-			fd.faceGroupIDs = append(fd.faceGroupIDs, faceGroupID)
-			fd.faceDescriptors = append(fd.faceDescriptors, descriptor)
-			fd.imageFaceIDs = append(fd.imageFaceIDs, imageFaceID)
-		} else {
-			// found new match, update the database
+		if match >= 0 && match != s.faceGroupID {
 			var imageFace models.ImageFace
-			if err := tx.First(&imageFace, imageFaceID).Error; err != nil {
+			if err := tx.First(&imageFace, s.imageFaceID).Error; err != nil {
 				return nil, err
 			}
 
-			// the face joins the person it matches (this used to write back
-			// its old group, so nothing changed in the database)
 			if err := tx.Model(&imageFace).Update("face_group_id", int(match)).Error; err != nil {
 				return nil, err
 			}
 
 			updatedImageFaces = append(updatedImageFaces, &imageFace)
-
-			fd.faceGroupIDs = append(fd.faceGroupIDs, match)
-			fd.faceDescriptors = append(fd.faceDescriptors, descriptor)
-			fd.imageFaceIDs = append(fd.imageFaceIDs, imageFaceID)
+			s.faceGroupID = match
 		}
+
+		known = append(known, s)
 	}
 
-	fd.rec.SetSamples(fd.faceDescriptors, fd.faceGroupIDs)
+	fd.samples = known
 
 	return updatedImageFaces, nil
 }

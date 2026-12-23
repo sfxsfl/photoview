@@ -45,6 +45,28 @@ type DuplicateMediaSet struct {
 	Media []*Media `json:"media"`
 }
 
+// How far rebuilding the face recognition got
+type FaceRebuildStatus struct {
+	Running bool `json:"running"`
+	// Photos searched for faces
+	Done int `json:"done"`
+	// Photos to search
+	Total int `json:"total"`
+	// Faces that stayed with their named person
+	Kept int `json:"kept"`
+	// Faces the recognition gave to a person
+	Assigned int `json:"assigned"`
+	// Persons without a name, made for faces that matched no one
+	NewPersons int `json:"newPersons"`
+	// Faces taken from a named person, as they didn't look like its other faces
+	Outliers int `json:"outliers"`
+	// Photos that could not be searched; they keep their faces
+	Failed     int        `json:"failed"`
+	Error      *string    `json:"error,omitempty"`
+	StartedAt  *time.Time `json:"startedAt,omitempty"`
+	FinishedAt *time.Time `json:"finishedAt,omitempty"`
+}
+
 type MediaDownload struct {
 	// A description of the role of the media file
 	Title    string    `json:"title"`

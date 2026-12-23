@@ -209,8 +209,8 @@
   },
   "photo_order": {
     "label": "Order",
-    "newest_first": "Date taken, newest first",
-    "oldest_first": "Date taken, oldest first",
+    "newest_first": "Date taken, descending",
+    "oldest_first": "Date taken, ascending",
     "random": "Random",
     "reshuffle": "Shuffle again"
   },
@@ -237,6 +237,15 @@
     "concurrent_workers": {
       "description": "The maximum amount of scanner jobs that is allowed to run at once",
       "title": "Scanner concurrent workers"
+    },
+    "face_rebuild": {
+      "confirm": "Search all photos for faces again? This takes hours. Persons with a name keep their faces, unless a face does not look like the person. Please do not change people until it is finished.",
+      "description": "Searches all photos for faces again, on larger images and with stricter rules, and sorts them into persons anew. Persons with a name keep their faces; faces that do not look like the person, and faces that match no one clearly, become unnamed persons to check.",
+      "failed": "Failed: {{error}}",
+      "progress": "{{done}} of {{total}} photos searched ({{percent}} %)",
+      "result": "Done: {{done}} photos searched. {{kept}} faces stayed with their person, {{assigned}} were recognized, {{outliers}} were taken from a person, {{newPersons}} unnamed persons are new. {{failed}} photos could not be searched and kept their faces.",
+      "start": "Rebuild face recognition",
+      "title": "Face recognition"
     },
     "groups": {
       "add_folder": "Add folder",
@@ -379,8 +388,8 @@
     "order": {
       "date_shared": "Date shared",
       "date_shot": "Date taken",
-      "newest_first": "Newest first",
-      "oldest_first": "Oldest first"
+      "newest_first": "Descending",
+      "oldest_first": "Ascending"
     },
     "photos": "Photos",
     "shared_by": "Shared by",
