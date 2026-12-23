@@ -60,6 +60,10 @@ export interface placePageQueryMedia_mediaList_videoWeb {
 export interface placePageQueryMedia_mediaList {
   __typename: "Media";
   id: string;
+  /**
+   * The date the image was shot or the date it was imported as a fallback
+   */
+  date: Time;
   title: string;
   /**
    * A short string that can be used to generate a blured version of the media, to show while the original is loading

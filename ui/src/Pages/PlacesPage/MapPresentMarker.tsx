@@ -14,6 +14,7 @@ const QUERY_MEDIA = gql`
   query placePageQueryMedia($mediaIDs: [ID!]!) {
     mediaList(ids: $mediaIDs) {
       id
+      date
       title
       blurhash
       thumbnail {

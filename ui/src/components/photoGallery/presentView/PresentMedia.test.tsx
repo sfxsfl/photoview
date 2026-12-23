@@ -8,6 +8,7 @@ import PresentMedia from './PresentMedia'
 test('render present image', () => {
   const media: MediaGalleryFields = {
     __typename: 'Media',
+    date: '2024-05-01T10:00:00Z',
     id: '123',
     type: MediaType.Photo,
     highRes: null,
@@ -36,6 +37,7 @@ test('render present image', () => {
 test('render present video', () => {
   const media: MediaGalleryFields = {
     __typename: 'Media',
+    date: '2024-05-01T10:00:00Z',
     id: '123',
     type: MediaType.Video,
     highRes: null,

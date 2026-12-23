@@ -44,6 +44,7 @@ export const SINGLE_FACE_GROUP = gql`
         media {
           id
           type
+          date
           title
           blurhash
           thumbnail {

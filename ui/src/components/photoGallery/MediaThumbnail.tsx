@@ -182,6 +182,28 @@ const CheckIcon = ({ checked, visible, label, onClick }: CheckIconProps) => (
   </CheckIconWrapper>
 )
 
+/** The year the photo was taken, so photos in the wrong place stand out */
+const YearBadge = styled.span`
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: rgba(0, 0, 0, 0.45);
+  color: white;
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+`
+
+/** The year of a media date, or null when the date is unknown */
+export const mediaYear = (date: string | null | undefined) => {
+  if (!date) return null
+  const year = new Date(date).getFullYear()
+  return isNaN(year) ? null : year
+}
+
 const VideoThumbnailIcon = styled(VideoThumbnailIconSVG)`
   color: rgba(255, 255, 255, 0.8);
   position: absolute;
@@ -233,6 +255,8 @@ export const MediaThumbnail = ({
     videoIcon = <VideoThumbnailIcon />
   }
 
+  const year = mediaYear(media.date)
+
   let minWidth = 100
   if (media.thumbnail) {
     minWidth = Math.floor(
@@ -281,6 +305,9 @@ export const MediaThumbnail = ({
           }}
         />
         {heartIcon}
+        {year !== null && (
+          <YearBadge data-testid="media-year">{year}</YearBadge>
+        )}
       </PhotoOverlay>
     </MediaContainer>
   )

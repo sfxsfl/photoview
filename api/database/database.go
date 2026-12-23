@@ -219,6 +219,9 @@ func MigrateDatabase(db *gorm.DB) error {
 	// Faces found twice by scans that made new thumbnails
 	removeDuplicateImageFaces(db)
 
+	// Media that kept the date of its file instead of its EXIF date
+	applyExifDates(db)
+
 	return nil
 }
 

@@ -44,6 +44,10 @@ export interface singleFaceGroup_faceGroup_imageFaces_media_highRes {
 export interface singleFaceGroup_faceGroup_imageFaces_media {
   __typename: "Media";
   id: string;
+  /**
+   * The date the image was shot or the date it was imported as a fallback
+   */
+  date: Time;
   type: MediaType;
   title: string;
   /**

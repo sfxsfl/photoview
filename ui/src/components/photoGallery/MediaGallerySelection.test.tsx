@@ -6,6 +6,7 @@ import { MediaType } from '../../__generated__/globalTypes'
 
 const media = {
   __typename: 'Media' as const,
+  date: '2024-05-01T10:00:00Z',
   id: '1',
   type: MediaType.Photo,
   blurhash: null,

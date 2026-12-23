@@ -8,6 +8,7 @@ describe('photo gallery reducer', () => {
     media: [
       {
         __typename: 'Media',
+        date: '2024-05-01T10:00:00Z',
         id: '1',
         highRes: null,
         thumbnail: null,
@@ -16,6 +17,7 @@ describe('photo gallery reducer', () => {
       },
       {
         __typename: 'Media',
+        date: '2024-05-01T10:00:00Z',
         id: '2',
         highRes: null,
         thumbnail: null,
@@ -24,6 +26,7 @@ describe('photo gallery reducer', () => {
       },
       {
         __typename: 'Media',
+        date: '2024-05-01T10:00:00Z',
         id: '3',
         highRes: null,
         thumbnail: null,

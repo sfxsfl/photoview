@@ -173,6 +173,10 @@ export interface shareAlbumQuery_album_media_exif {
 export interface shareAlbumQuery_album_media {
   __typename: "Media";
   id: string;
+  /**
+   * The date the image was shot or the date it was imported as a fallback
+   */
+  date: Time;
   title: string;
   type: MediaType;
   /**

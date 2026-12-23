@@ -39,6 +39,7 @@ export const MEDIA_GALLERY_FRAGMENT = gql`
   fragment MediaGalleryFields on Media {
     id
     type
+    date
     blurhash
     thumbnail {
       url

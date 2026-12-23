@@ -63,8 +63,10 @@ func SaveEXIF(tx *gorm.DB, media *models.Media) error {
 		return fmt.Errorf("failed to save media exif to database: %w", err)
 	}
 
+	// The date a photo was taken orders the timeline: it must be set before
+	// saving, otherwise the media keeps the date of the file
 	if exifData.DateShot != nil && !exifData.DateShot.Equal(media.DateShot) {
-		if err := tx.Save(media).Error; err != nil {
+		if err := tx.Model(media).Update("date_shot", *exifData.DateShot).Error; err != nil {
 			return fmt.Errorf("failed to update EXIF metadata for the media %s: %w", media.Path, err)
 		}
 		media.DateShot = *exifData.DateShot

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import React from 'react'
 import { MediaType } from '../../__generated__/globalTypes'
 import MediaGallery from './MediaGallery'
+import { mediaYear } from './MediaThumbnail'
 import { MediaGalleryState } from './mediaGalleryReducer'
 
 vi.mock('./photoGalleryMutations', () => ({
@@ -29,6 +30,7 @@ test('photo gallery with media', () => {
         blurhash: null,
         favorite: false,
         __typename: 'Media',
+        date: '2024-05-01T10:00:00Z',
       },
       {
         id: '122',
@@ -39,6 +41,7 @@ test('photo gallery with media', () => {
         blurhash: null,
         favorite: false,
         __typename: 'Media',
+        date: '2024-05-01T10:00:00Z',
       },
       {
         id: '98',
@@ -49,6 +52,7 @@ test('photo gallery with media', () => {
         blurhash: null,
         favorite: false,
         __typename: 'Media',
+        date: '2024-05-01T10:00:00Z',
       },
     ],
     presenting: false,
@@ -65,6 +69,10 @@ test('photo gallery with media', () => {
   expect(
     screen.getByTestId('photo-gallery-wrapper').querySelectorAll('img')
   ).toHaveLength(3)
+
+  expect(
+    screen.getAllByTestId('media-year').map(year => year.textContent)
+  ).toEqual(['2024', '2024', '2024'])
 })
 
 describe('photo gallery presenting', () => {
@@ -106,6 +114,7 @@ describe('photo gallery presenting', () => {
           blurhash: null,
           favorite: false,
           __typename: 'Media',
+          date: '2024-05-01T10:00:00Z',
         },
       ],
       presenting: true,
@@ -121,4 +130,10 @@ describe('photo gallery presenting', () => {
 
     expect(screen.getByTestId('present-overlay')).toBeInTheDocument()
   })
+})
+
+test('shows the year each photo was taken', () => {
+  expect(mediaYear('2012-07-14T10:30:00Z')).toBe(2012)
+  expect(mediaYear(null)).toBeNull()
+  expect(mediaYear('not a date')).toBeNull()
 })

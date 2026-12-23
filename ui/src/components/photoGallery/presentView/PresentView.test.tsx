@@ -8,6 +8,7 @@ import PresentView from './PresentView'
 
 const makeMedia = (id: string): MediaGalleryFields => ({
   __typename: 'Media',
+  date: '2024-05-01T10:00:00Z',
   id,
   type: MediaType.Photo,
   highRes: null,

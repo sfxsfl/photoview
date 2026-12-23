@@ -54,6 +54,10 @@ export interface sharedWithMeMediaPage_sharedWithMeMedia_media_videoWeb {
 export interface sharedWithMeMediaPage_sharedWithMeMedia_media {
   __typename: "Media";
   id: string;
+  /**
+   * The date the image was shot or the date it was imported as a fallback
+   */
+  date: Time;
   type: MediaType;
   /**
    * A short string that can be used to generate a blured version of the media, to show while the original is loading
