@@ -1,10 +1,14 @@
 package resolvers
 
 import (
+	"context"
 	"errors"
 
+	"github.com/photoview/photoview/api/graphql/auth"
 	"github.com/photoview/photoview/api/graphql/models"
+	"github.com/photoview/photoview/api/scanner/face_detection"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 const faceGroupIDIsQuestion = "face_group_id = ?"
@@ -202,4 +206,30 @@ func planFaceGroupMerge(faces []*models.ImageFace, destID int) faceGroupMergePla
 	}
 
 	return plan
+}
+
+// visibleImageFaces selects the faces of the group on the photos the user
+// can see: in the user's albums and not in the trash.
+func (r *faceGroupResolver) visibleImageFaces(ctx context.Context, faceGroup *models.FaceGroup) (*gorm.DB, error) {
+	db := r.DB(ctx)
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, errors.New("unauthorized")
+	}
+
+	if face_detection.GlobalFaceDetector == nil {
+		return nil, ErrFaceDetectorNotInitialized
+	}
+
+	return db.
+		Joins("Media").
+		Where(faceGroupIDIsQuestion, faceGroup.ID).
+		Where("album_id IN (?)", userAlbumIDsQuery(db, user)).
+		Where("image_faces.media_id IN (?)", models.NotTrashedMediaIDs(db)), nil
+}
+
+// mediaDateShotColumn is the date a photo was taken, in a query that joins
+// "Media", quoted for the database.
+func mediaDateShotColumn(db *gorm.DB) string {
+	return db.Statement.Quote(clause.Column{Table: "Media", Name: "date_shot"})
 }

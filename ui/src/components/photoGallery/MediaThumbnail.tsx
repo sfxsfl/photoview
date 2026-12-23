@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import React from 'react'
 import styled from 'styled-components'
 import { ProtectedImage } from './ProtectedMedia'
@@ -198,10 +199,12 @@ const YearBadge = styled.span`
 `
 
 /** The year of a media date, or null when the date is unknown */
+/** The year as the camera recorded it, like the date in the sidebar: not
+ * shifted into the viewer's time zone, so a photo of 31 Dec 23:57 stays in its year */
 export const mediaYear = (date: string | null | undefined) => {
   if (!date) return null
-  const year = new Date(date).getFullYear()
-  return isNaN(year) ? null : year
+  const parsed = DateTime.fromISO(date, { setZone: true })
+  return parsed.isValid ? parsed.year : null
 }
 
 const VideoThumbnailIcon = styled(VideoThumbnailIconSVG)`

@@ -2,8 +2,10 @@ package resolvers
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/photoview/photoview/api/graphql/auth"
 	"github.com/photoview/photoview/api/graphql/models"
@@ -597,4 +599,64 @@ func TestAssignImageFaces(t *testing.T) {
 			t.Fatal("expected an error without a person or name")
 		}
 	})
+}
+
+func TestFaceGroupYears(t *testing.T) {
+	r, ctx, user := setupFaceMutationTest(t)
+	db := r.database
+
+	album := models.Album{Title: "Album", Path: "/album"}
+	if err := db.Create(&album).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(user).Association("Albums").Append(&album); err != nil {
+		t.Fatal(err)
+	}
+
+	dates := []time.Time{
+		time.Date(2012, 3, 1, 10, 0, 0, 0, time.UTC),
+		time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+		time.Date(2026, 12, 31, 23, 0, 0, 0, time.UTC),
+		time.Date(2014, 6, 1, 12, 0, 0, 0, time.UTC),
+	}
+	group := models.FaceGroup{}
+	if err := db.Create(&group).Error; err != nil {
+		t.Fatal(err)
+	}
+	for i, date := range dates {
+		media := models.Media{Path: fmt.Sprintf("/album/%d.jpg", i), AlbumID: album.ID, DateShot: date}
+		if err := db.Create(&media).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := db.Create(&models.ImageFace{FaceGroupID: group.ID, MediaID: media.ID}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	fr := &faceGroupResolver{Resolver: r.Resolver}
+
+	years, err := fr.Years(ctx, &group)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(years) != "[2026 2014 2012]" {
+		t.Errorf("expected the years newest first, got %v", years)
+	}
+
+	year := 2026
+	faces, err := fr.ImageFaces(ctx, &group, nil, nil, nil, &year)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(faces) != 2 {
+		t.Fatalf("expected the 2 photos of 2026, got %d", len(faces))
+	}
+
+	all, err := fr.ImageFaces(ctx, &group, nil, nil, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 4 {
+		t.Errorf("expected all 4 photos without a year, got %d", len(all))
+	}
 }

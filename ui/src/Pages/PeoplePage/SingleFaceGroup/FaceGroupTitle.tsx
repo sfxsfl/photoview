@@ -47,8 +47,8 @@ type FaceGroupTitleProps = {
   clearSelection?(): void
   /** the marked faces left this person: for another one, or for none (null) */
   onFacesMoved?(faceGroupID: string | null): void
-  /** sorting of the photos, shown with the actions */
-  orderControl?: React.ReactNode
+  /** filter and sorting of the photos, shown right of the actions */
+  controls?: React.ReactNode
 }
 
 const FaceGroupTitle = ({
@@ -56,7 +56,7 @@ const FaceGroupTitle = ({
   selectedImageFaceIDs = [],
   clearSelection,
   onFacesMoved,
-  orderControl,
+  controls,
 }: FaceGroupTitleProps) => {
   const { t } = useTranslation()
 
@@ -220,96 +220,105 @@ const FaceGroupTitle = ({
       {/* stays below the header while scrolling through the photos */}
       <div
         data-testid="face-group-title"
-        className="sticky top-[72px] lg:top-[70px] z-[9] -mx-3 px-3 lg:-mx-2 lg:px-2 pt-2 pb-3 mb-3 bg-white dark:bg-dark-bg"
+        className="sticky top-[60px] z-[9] -mx-3 px-3 lg:-mx-2 lg:px-2 pt-4 pb-3 mb-3 bg-white dark:bg-dark-bg"
       >
-        <div className="mb-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <div>{title}</div>
-          {orderControl}
-        </div>
-        <ul className="flex gap-2 flex-wrap">
-          <li>
-            <Button onClick={() => setEditLabel(true)}>
-              {t('people_page.action_label.change_label', 'Change label')}
-            </Button>
-          </li>
-          <li>
-            <Button
-              onClick={() =>
-                setMergeModalState(MergeFaceGroupsModalState.SelectDestination)
-              }
-            >
-              {t('people_page.action_label.merge_face', 'Merge face')}
-            </Button>
-          </li>
-          <li>
-            {selectedCount > 0 ? (
-              <Button
-                variant="negative"
-                disabled={unassignLoading}
-                onClick={detachSelected}
-              >
-                {t('people_page.action_label.detach_images', 'Detach images')} (
-                {selectedCount})
-              </Button>
-            ) : (
-              <Button
-                title={t(
-                  'people_page.selection.hint',
-                  'Tip: mark photos with the check in their corner first'
-                )}
-                onClick={() => setDetachModalOpen(true)}
-              >
-                {t('people_page.action_label.detach_images', 'Detach images')}
-              </Button>
-            )}
-          </li>
-          <li>
-            <Button onClick={() => setMoveModalOpen(true)}>
-              {t('people_page.action_label.move_faces', 'Move faces')}
-            </Button>
-          </li>
-          {faceGroup && (
+        <div className="mb-2">{title}</div>
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+          <ul className="flex gap-2 flex-wrap">
             <li>
-              <Button
-                disabled={pinLoading}
-                aria-pressed={faceGroup.pinned}
-                onClick={() =>
-                  setPinned({
-                    variables: {
-                      faceGroupID: faceGroup.id,
-                      pinned: !faceGroup.pinned,
-                    },
-                  })
-                }
-              >
-                {faceGroup.pinned
-                  ? t('people_page.action_label.unpin', 'Remove from menu')
-                  : t('people_page.action_label.pin', 'Pin to menu')}
+              <Button onClick={() => setEditLabel(true)}>
+                {t('people_page.action_label.change_label', 'Change label')}
               </Button>
             </li>
-          )}
-          {selectedCount > 0 && (
-            <>
-              <li>
+            <li>
+              <Button
+                onClick={() =>
+                  setMergeModalState(
+                    MergeFaceGroupsModalState.SelectDestination
+                  )
+                }
+              >
+                {t('people_page.action_label.merge_face', 'Merge face')}
+              </Button>
+            </li>
+            <li>
+              {selectedCount > 0 ? (
                 <Button
-                  variant="positive"
-                  onClick={() => setAssignModalOpen(true)}
+                  variant="negative"
+                  disabled={unassignLoading}
+                  onClick={detachSelected}
                 >
-                  {t(
-                    'people_page.selection.assign',
-                    'Assign to another person…'
-                  )}{' '}
+                  {t('people_page.action_label.detach_images', 'Detach images')}{' '}
                   ({selectedCount})
                 </Button>
-              </li>
+              ) : (
+                <Button
+                  title={t(
+                    'people_page.selection.hint',
+                    'Tip: mark photos with the check in their corner first'
+                  )}
+                  onClick={() => setDetachModalOpen(true)}
+                >
+                  {t('people_page.action_label.detach_images', 'Detach images')}
+                </Button>
+              )}
+            </li>
+            <li>
+              <Button onClick={() => setMoveModalOpen(true)}>
+                {t('people_page.action_label.move_faces', 'Move faces')}
+              </Button>
+            </li>
+            {faceGroup && (
               <li>
-                <Button onClick={() => clearSelection?.()}>
-                  {t('people_page.selection.clear', 'Clear selection')}
+                <Button
+                  disabled={pinLoading}
+                  aria-pressed={faceGroup.pinned}
+                  onClick={() =>
+                    setPinned({
+                      variables: {
+                        faceGroupID: faceGroup.id,
+                        pinned: !faceGroup.pinned,
+                      },
+                    })
+                  }
+                >
+                  {faceGroup.pinned
+                    ? t('people_page.action_label.unpin', 'Remove from menu')
+                    : t('people_page.action_label.pin', 'Pin to menu')}
                 </Button>
               </li>
-            </>
+            )}
+            {selectedCount > 0 && (
+              <>
+                <li>
+                  <Button
+                    variant="positive"
+                    onClick={() => setAssignModalOpen(true)}
+                  >
+                    {t(
+                      'people_page.selection.assign',
+                      'Assign to another person…'
+                    )}{' '}
+                    ({selectedCount})
+                  </Button>
+                </li>
+                <li>
+                  <Button onClick={() => clearSelection?.()}>
+                    {t('people_page.selection.clear', 'Clear selection')}
+                  </Button>
+                </li>
+              </>
+            )}
+          </ul>
+          {controls && (
+            <div
+              data-testid="face-group-controls"
+              className="flex gap-2 items-center flex-wrap"
+            >
+              {controls}
+            </div>
           )}
-        </ul>
+        </div>
         {status && (
           <p role="status" className="mt-2 text-green-700 dark:text-green-400">
             {status}

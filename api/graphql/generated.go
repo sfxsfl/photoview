@@ -103,9 +103,10 @@ type ComplexityRoot struct {
 	FaceGroup struct {
 		ID             func(childComplexity int) int
 		ImageFaceCount func(childComplexity int) int
-		ImageFaces     func(childComplexity int, paginate *models.Pagination, order *models.PhotoOrder, seed *int) int
+		ImageFaces     func(childComplexity int, paginate *models.Pagination, order *models.PhotoOrder, seed *int, year *int) int
 		Label          func(childComplexity int) int
 		Pinned         func(childComplexity int) int
+		Years          func(childComplexity int) int
 	}
 
 	FaceRectangle struct {
@@ -397,7 +398,8 @@ type AlbumResolver interface {
 	CanUpload(ctx context.Context, obj *models.Album) (bool, error)
 }
 type FaceGroupResolver interface {
-	ImageFaces(ctx context.Context, obj *models.FaceGroup, paginate *models.Pagination, order *models.PhotoOrder, seed *int) ([]*models.ImageFace, error)
+	ImageFaces(ctx context.Context, obj *models.FaceGroup, paginate *models.Pagination, order *models.PhotoOrder, seed *int, year *int) ([]*models.ImageFace, error)
+	Years(ctx context.Context, obj *models.FaceGroup) ([]int, error)
 	ImageFaceCount(ctx context.Context, obj *models.FaceGroup) (int, error)
 	Pinned(ctx context.Context, obj *models.FaceGroup) (bool, error)
 }
@@ -776,7 +778,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.FaceGroup.ImageFaces(childComplexity, args["paginate"].(*models.Pagination), args["order"].(*models.PhotoOrder), args["seed"].(*int)), true
+		return e.ComplexityRoot.FaceGroup.ImageFaces(childComplexity, args["paginate"].(*models.Pagination), args["order"].(*models.PhotoOrder), args["seed"].(*int), args["year"].(*int)), true
 	case "FaceGroup.label":
 		if e.ComplexityRoot.FaceGroup.Label == nil {
 			break
@@ -789,6 +791,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.FaceGroup.Pinned(childComplexity), true
+	case "FaceGroup.years":
+		if e.ComplexityRoot.FaceGroup.Years == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceGroup.Years(childComplexity), true
 
 	case "FaceRectangle.maxX":
 		if e.ComplexityRoot.FaceRectangle.MaxX == nil {
@@ -2538,6 +2546,8 @@ func (ec *executionContext) childFields_FaceGroup(ctx context.Context, field gra
 		return ec.fieldContext_FaceGroup_label(ctx, field)
 	case "imageFaces":
 		return ec.fieldContext_FaceGroup_imageFaces(ctx, field)
+	case "years":
+		return ec.fieldContext_FaceGroup_years(ctx, field)
 	case "imageFaceCount":
 		return ec.fieldContext_FaceGroup_imageFaceCount(ctx, field)
 	case "pinned":
@@ -3093,6 +3103,14 @@ func (ec *executionContext) field_FaceGroup_imageFaces_args(ctx context.Context,
 		return nil, err
 	}
 	args["seed"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "year",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["year"] = arg3
 	return args, nil
 }
 
@@ -5446,7 +5464,7 @@ func (ec *executionContext) _FaceGroup_imageFaces(ctx context.Context, field gra
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.FaceGroup().ImageFaces(ctx, obj, fc.Args["paginate"].(*models.Pagination), fc.Args["order"].(*models.PhotoOrder), fc.Args["seed"].(*int))
+			return ec.Resolvers.FaceGroup().ImageFaces(ctx, obj, fc.Args["paginate"].(*models.Pagination), fc.Args["order"].(*models.PhotoOrder), fc.Args["seed"].(*int), fc.Args["year"].(*int))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []*models.ImageFace) graphql.Marshaler {
@@ -5478,6 +5496,29 @@ func (ec *executionContext) fieldContext_FaceGroup_imageFaces(ctx context.Contex
 		return fc, err
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _FaceGroup_years(ctx context.Context, field graphql.CollectedField, obj *models.FaceGroup) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceGroup_years(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.FaceGroup().Years(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []int) graphql.Marshaler {
+			return ec.marshalNInt2ᚕintᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceGroup_years(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceGroup", field, true, true, "Int")
 }
 
 func (ec *executionContext) _FaceGroup_imageFaceCount(ctx context.Context, field graphql.CollectedField, obj *models.FaceGroup) (ret graphql.Marshaler) {
@@ -14350,6 +14391,12 @@ func (ec *executionContext) _FaceGroup(ctx context.Context, sel ast.SelectionSet
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._FaceGroup_imageFaces(ctx, field, obj)
 				})
+		case "years":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._FaceGroup_years(ctx, field, obj)
+				})
 		case "imageFaceCount":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -16810,6 +16857,35 @@ func (ec *executionContext) marshalNInt2int64(ctx context.Context, sel ast.Selec
 		graphql.AddInvalidNullFromMarshaler(ctx, "Int!")
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalNInt2ᚕintᚄ(ctx context.Context, v any) ([]int, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]int, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNInt2int(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNInt2ᚕintᚄ(ctx context.Context, sel ast.SelectionSet, v []int) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	for i := range v {
+		ret[i] = ec.marshalNInt2int(ctx, sel, v[i])
+	}
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
 }
 
 func (ec *executionContext) marshalNMedia2githubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMedia(ctx context.Context, sel ast.SelectionSet, v models.Media) graphql.Marshaler {

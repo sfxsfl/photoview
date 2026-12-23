@@ -183,7 +183,7 @@ const memoryCache = new InMemoryCache({
     },
     FaceGroup: {
       fields: {
-        imageFaces: paginateCache(['order', 'seed']),
+        imageFaces: paginateCache(['order', 'seed', 'year']),
       },
     },
     Query: {

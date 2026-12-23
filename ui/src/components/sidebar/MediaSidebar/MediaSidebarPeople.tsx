@@ -91,7 +91,7 @@ const PersonMoreMenu = ({
         refetchQueries={refetchQueries}
       />
       <MoveImageFacesModal
-        faceGroup={{ imageFaces: [], ...face.faceGroup }}
+        faceGroup={{ imageFaces: [], years: [], ...face.faceGroup }}
         open={moveModalOpen}
         setOpen={setMoveModalOpen}
         preselectedImageFaces={[face]}

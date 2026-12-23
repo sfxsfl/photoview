@@ -8,7 +8,9 @@ package resolvers
 import (
 	"context"
 	"errors"
+	"time"
 
+	"github.com/photoview/photoview/api/database"
 	api "github.com/photoview/photoview/api/graphql"
 	"github.com/photoview/photoview/api/graphql/auth"
 	"github.com/photoview/photoview/api/graphql/models"
@@ -19,24 +21,19 @@ import (
 )
 
 // ImageFaces is the resolver for the imageFaces field.
-func (r *faceGroupResolver) ImageFaces(ctx context.Context, obj *models.FaceGroup, paginate *models.Pagination, order *models.PhotoOrder, seed *int) ([]*models.ImageFace, error) {
-	db := r.DB(ctx)
-	user := auth.UserFromContext(ctx)
-	if user == nil {
-		return nil, errors.New("unauthorized")
+func (r *faceGroupResolver) ImageFaces(ctx context.Context, obj *models.FaceGroup, paginate *models.Pagination, order *models.PhotoOrder, seed *int, year *int) ([]*models.ImageFace, error) {
+	query, err := r.visibleImageFaces(ctx, obj)
+	if err != nil {
+		return nil, err
 	}
 
-	if face_detection.GlobalFaceDetector == nil {
-		return nil, ErrFaceDetectorNotInitialized
+	if year != nil {
+		from := time.Date(*year, time.January, 1, 0, 0, 0, 0, time.UTC)
+		dateShot := mediaDateShotColumn(query)
+		query = query.
+			Where(dateShot+" >= ?", from).
+			Where(dateShot+" < ?", from.AddDate(1, 0, 0))
 	}
-
-	userAlbumIDs := userAlbumIDsQuery(db, user)
-
-	query := db.
-		Joins("Media").
-		Where(faceGroupIDIsQuestion, obj.ID).
-		Where("album_id IN (?)", userAlbumIDs).
-		Where("image_faces.media_id IN (?)", models.NotTrashedMediaIDs(db))
 
 	switch {
 	case order != nil && *order == models.PhotoOrderRandom:
@@ -60,6 +57,33 @@ func (r *faceGroupResolver) ImageFaces(ctx context.Context, obj *models.FaceGrou
 	}
 
 	return imageFaces, nil
+}
+
+// Years is the resolver for the years field.
+func (r *faceGroupResolver) Years(ctx context.Context, obj *models.FaceGroup) ([]int, error) {
+	db := r.DB(ctx)
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, errors.New("unauthorized")
+	}
+
+	faceMediaIDs := db.Model(&models.ImageFace{}).
+		Select("media_id").
+		Where(faceGroupIDIsQuestion, obj.ID)
+
+	yearColumn := database.DateExtract(db, database.DateCompYear, "media.date_shot")
+	years := []int{}
+	if err := db.Model(&models.Media{}).
+		Where("media.id IN (?)", faceMediaIDs).
+		Where("media.album_id IN (?)", userAlbumIDsQuery(db, user)).
+		Where("media.trashed = ?", false).
+		Distinct(yearColumn).
+		Order(yearColumn+" DESC").
+		Pluck(yearColumn, &years).Error; err != nil {
+		return nil, err
+	}
+
+	return years, nil
 }
 
 // ImageFaceCount is the resolver for the imageFaceCount field.

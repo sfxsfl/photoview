@@ -18,6 +18,7 @@ test('single face group', async () => {
           id: '123',
           order: PhotoOrder.NEWEST_FIRST,
           seed: 1,
+          year: null,
         },
       },
       result: {
@@ -27,6 +28,7 @@ test('single face group', async () => {
             id: '2',
             label: 'Face Group Name',
             pinned: false,
+            years: [2024, 2012],
             imageFaces: [
               {
                 __typename: 'ImageFace',
@@ -102,4 +104,12 @@ test('single face group', async () => {
   await waitFor(() => {
     expect(screen.getAllByRole('img')).toHaveLength(2)
   })
+
+  // the years of the person's photos, to show only one of them
+  const yearFilter = screen.getByTestId('year-filter')
+  expect(
+    Array.from(yearFilter.querySelectorAll('option')).map(o => o.textContent)
+  ).toEqual(['All years', '2024', '2012'])
+  // the order list sits with the buttons, without a caption above it
+  expect(screen.getByText('Order')).toHaveClass('sr-only')
 })

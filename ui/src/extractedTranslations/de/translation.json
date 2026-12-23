@@ -566,5 +566,9 @@
     "open_folder": "Ordner öffnen →",
     "target": "In Ordner hochladen",
     "title": "Hochladen"
+  },
+  "year_filter": {
+    "all": "Alle Jahre",
+    "label": "Jahr"
   }
 }

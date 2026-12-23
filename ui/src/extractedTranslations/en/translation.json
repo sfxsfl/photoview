@@ -566,5 +566,9 @@
     "open_folder": "Open the folder →",
     "target": "Upload into folder",
     "title": "Upload"
+  },
+  "year_filter": {
+    "all": "All years",
+    "label": "Year"
   }
 }

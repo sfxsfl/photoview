@@ -11,8 +11,15 @@ type FaceGroup {
   id: ID!
   "The name of the person"
   label: String
-  "The faces, on photos ordered as asked: newest first when not given"
-  imageFaces(paginate: Pagination, order: PhotoOrder, seed: Int): [ImageFace!]!
+  "The faces, on photos ordered as asked: newest first when not given; with year, only photos taken that year"
+  imageFaces(
+    paginate: Pagination
+    order: PhotoOrder
+    seed: Int
+    year: Int
+  ): [ImageFace!]!
+  "The years the photos of this person were taken, newest first"
+  years: [Int!]!
   "The total number of images in this collection"
   imageFaceCount: Int!
 }

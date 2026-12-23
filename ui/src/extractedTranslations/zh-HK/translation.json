@@ -558,5 +558,9 @@
     "open_folder": "",
     "target": "",
     "title": ""
+  },
+  "year_filter": {
+    "all": "",
+    "label": ""
   }
 }

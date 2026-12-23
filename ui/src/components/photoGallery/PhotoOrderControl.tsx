@@ -12,6 +12,8 @@ type PhotoOrderControlProps = {
   setOrder(order: PhotoOrder): void
   /** show another random selection */
   reshuffle(): void
+  /** show the word "Order" above the list; without it, only screen readers get it */
+  showLabel?: boolean
 }
 
 /** Sort photos by the date they were taken, or show them in a random order. */
@@ -19,12 +21,16 @@ const PhotoOrderControl = ({
   order,
   setOrder,
   reshuffle,
+  showLabel = true,
 }: PhotoOrderControlProps) => {
   const { t } = useTranslation()
 
   return (
     <fieldset>
-      <legend id="photo-order-label" className="inline-block mb-1">
+      <legend
+        id="photo-order-label"
+        className={showLabel ? 'inline-block mb-1' : 'sr-only'}
+      >
         {t('photo_order.label', 'Order')}
       </legend>
       <div className="flex gap-2 items-center">

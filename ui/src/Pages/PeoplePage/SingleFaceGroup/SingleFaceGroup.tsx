@@ -10,6 +10,7 @@ import FaceGroupTitle from './FaceGroupTitle'
 import PhotoOrderControl, {
   newSeed,
 } from '../../../components/photoGallery/PhotoOrderControl'
+import YearFilter from '../../../components/photoGallery/YearFilter'
 import { PhotoOrder } from '../../../__generated__/globalTypes'
 import useURLParameters from '../../../hooks/useURLParameters'
 import {
@@ -24,15 +25,18 @@ export const SINGLE_FACE_GROUP = gql`
     $offset: Int!
     $order: PhotoOrder
     $seed: Int
+    $year: Int
   ) {
     faceGroup(id: $id) {
       id
       label
       pinned
+      years
       imageFaces(
         paginate: { limit: $limit, offset: $offset }
         order: $order
         seed: $seed
+        year: $year
       ) {
         id
         rectangle {
@@ -94,6 +98,9 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
         value: value == PhotoOrder.RANDOM ? `${newSeed()}` : null,
       },
     ])
+  const year = parseInt(getParam('year') ?? '') || null
+  const setYear = (value: number | null) =>
+    setParams([{ key: 'year', value: value === null ? null : `${value}` }])
   const reshuffle = () => setParams([{ key: 'seed', value: `${newSeed()}` }])
 
   const { data, error, loading, fetchMore, refetch } = useQuery<
@@ -106,6 +113,7 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
       id: faceGroupID,
       order,
       seed,
+      year,
     },
   })
 
@@ -166,12 +174,20 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
         faceGroup={faceGroup}
         selectedImageFaceIDs={selectedImageFaceIDs}
         clearSelection={() => setSelectedMedia(new Set())}
-        orderControl={
-          <PhotoOrderControl
-            order={order}
-            setOrder={setOrder}
-            reshuffle={reshuffle}
-          />
+        controls={
+          <>
+            <YearFilter
+              years={faceGroup?.years ?? []}
+              year={year}
+              setYear={setYear}
+            />
+            <PhotoOrderControl
+              order={order}
+              setOrder={setOrder}
+              reshuffle={reshuffle}
+              showLabel={false}
+            />
+          </>
         }
         onFacesMoved={faceGroupID => {
           setMovedTo(faceGroupID)

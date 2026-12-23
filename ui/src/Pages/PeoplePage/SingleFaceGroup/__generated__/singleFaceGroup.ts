@@ -89,6 +89,10 @@ export interface singleFaceGroup_faceGroup {
    * Whether the logged in user pinned this person to the side menu
    */
   pinned: boolean;
+  /**
+   * The years the photos of this person were taken, newest first
+   */
+  years: number[];
   imageFaces: singleFaceGroup_faceGroup_imageFaces[];
 }
 
@@ -105,4 +109,5 @@ export interface singleFaceGroupVariables {
   offset: number;
   order?: PhotoOrder | null;
   seed?: number | null;
+  year?: number | null;
 }

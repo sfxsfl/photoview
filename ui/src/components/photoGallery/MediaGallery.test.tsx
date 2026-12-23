@@ -134,6 +134,8 @@ describe('photo gallery presenting', () => {
 
 test('shows the year each photo was taken', () => {
   expect(mediaYear('2012-07-14T10:30:00Z')).toBe(2012)
+  // New Year's Eve stays in its year, whatever the viewer's time zone
+  expect(mediaYear('2009-12-31T23:57:45Z')).toBe(2009)
   expect(mediaYear(null)).toBeNull()
   expect(mediaYear('not a date')).toBeNull()
 })

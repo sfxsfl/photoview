@@ -38,6 +38,7 @@ test('pins the person to the menu', async () => {
             id: '5',
             label: 'Samuel',
             pinned: false,
+            years: [],
             imageFaces: [],
           }}
         />
@@ -59,6 +60,7 @@ test('offers to remove a pinned person from the menu', () => {
             id: '5',
             label: 'Samuel',
             pinned: true,
+            years: [],
             imageFaces: [],
           }}
         />
@@ -95,6 +97,7 @@ test('detaches only this person from the marked photos', async () => {
             id: '5',
             label: 'Alicia',
             pinned: false,
+            years: [],
             imageFaces: [],
           }}
           selectedImageFaceIDs={['11', '12']}
