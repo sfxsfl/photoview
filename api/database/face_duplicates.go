@@ -85,10 +85,7 @@ func RemoveDuplicateImageFaces(db *gorm.DB) (int, error) {
 			if count > 0 {
 				continue
 			}
-			if err := tx.Where("face_group_id = ?", groupID).Delete(&models.PinnedFaceGroup{}).Error; err != nil {
-				return err
-			}
-			if err := tx.Where("face_group_id = ?", groupID).Delete(&models.FaceRejection{}).Error; err != nil {
+			if err := models.ForgetFaceGroups(tx, []int{groupID}); err != nil {
 				return err
 			}
 			if err := tx.Delete(&models.FaceGroup{}, groupID).Error; err != nil {

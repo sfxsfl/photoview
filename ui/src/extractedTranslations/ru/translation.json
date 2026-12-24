@@ -196,6 +196,9 @@
         "title": "Переместить фото с лицами"
       }
     },
+    "owner_group": {
+      "title": ""
+    },
     "recognize_unlabeled_faces_button": "Распознавать непомеченные лица",
     "selection": {
       "assign": "",
@@ -210,13 +213,44 @@
       "search_images_placeholder": ""
     }
   },
+  "person_view": {
+    "delete": {
+      "description": "",
+      "title": ""
+    },
+    "editor": {
+      "choose_with": "",
+      "description": "",
+      "name": "",
+      "name_placeholder": "",
+      "search": "",
+      "title_edit": "",
+      "title_new": "",
+      "with": "",
+      "without": ""
+    },
+    "new": {
+      "button": "",
+      "title": ""
+    },
+    "page": {
+      "edit": "",
+      "empty": "",
+      "with": "",
+      "without": ""
+    },
+    "summary": {
+      "with": "",
+      "with_without": ""
+    }
+  },
   "photo_gallery": {
     "select_photo": ""
   },
   "photo_order": {
     "label": "",
-    "newest_first": "Дата съёмки, по убыванию",
-    "oldest_first": "Дата съёмки, по возрастанию",
+    "newest_first": "По убыванию",
+    "oldest_first": "По возрастанию",
     "random": "",
     "reshuffle": ""
   },

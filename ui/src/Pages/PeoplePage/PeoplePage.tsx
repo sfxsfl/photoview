@@ -1,9 +1,12 @@
+import OwnerGroupBadge from './OwnerGroupBadge'
 import React, { createRef, useEffect, useState } from 'react'
 import { gql, useMutation, useQuery } from '@apollo/client'
 import Layout from '../../components/layout/Layout'
 import styled from 'styled-components'
 import { Link, useParams } from 'react-router-dom'
 import SingleFaceGroup from './SingleFaceGroup/SingleFaceGroup'
+import PersonViewEditor from '../PersonViewPage/PersonViewEditor'
+import { useNavigate } from 'react-router-dom'
 import { Button, TextField } from '../../primitives/form/Input'
 import FaceCircleImage from './FaceCircleImage'
 import useScrollPagination from '../../hooks/useScrollPagination'
@@ -30,6 +33,7 @@ export const MY_FACES_QUERY = gql`
     myFaceGroups(paginate: { limit: $limit, offset: $offset }) {
       id
       label
+      ownerGroupName
       imageFaceCount
       imageFaces(paginate: { limit: 1 }) {
         id
@@ -108,6 +112,7 @@ type FaceDetailsProps = {
     id: string
     label: string | null
     imageFaceCount: number
+    ownerGroupName?: string | null
   }
   className?: string
   textFieldClassName?: string
@@ -172,6 +177,9 @@ export const FaceDetails = ({
         <button className="">
           {group.label ?? t('people_page.face_group.unlabeled', 'Unlabeled')}
         </button>
+        {group.ownerGroupName && (
+          <OwnerGroupBadge name={group.ownerGroupName} />
+        )}
         {/* <EditIcon name="pencil" /> */}
       </FaceDetailsWrapper>
     )
@@ -261,6 +269,8 @@ export const PeoplePage = () => {
     MergeFaceGroupsModalState.Closed
   )
 
+  const [viewEditorOpen, setViewEditorOpen] = useState(false)
+  const navigate = useNavigate()
   const [recognizeUnlabeled, { loading: recognizeUnlabeledLoading }] =
     useMutation<recognizeUnlabeledFaces>(RECOGNIZE_UNLABELED_FACES_MUTATION)
 
@@ -301,7 +311,7 @@ export const PeoplePage = () => {
       <ul className="flex gap-2 flex-wrap mb-6">
         <li>
           <Button
-            aria-label='Recognize unlabled faces'
+            aria-label="Recognize unlabled faces"
             disabled={recognizeUnlabeledLoading}
             onClick={() => {
               recognizeUnlabeled()
@@ -315,7 +325,7 @@ export const PeoplePage = () => {
         </li>
         <li>
           <Button
-            aria-label='Merge people'
+            aria-label="Merge people"
             onClick={() => {
               setMergeModalState(MergeFaceGroupsModalState.SelectDestination)
             }}
@@ -323,14 +333,31 @@ export const PeoplePage = () => {
             {t('people_page.action_label.merge_people', 'Merge people')}
           </Button>
         </li>
+        <li>
+          <Button
+            data-testid="new-person-view"
+            title={t(
+              'person_view.new.title',
+              'Photos with some people and without others, e.g. Alicia and Patrick without Oma: listed in the side menu'
+            )}
+            onClick={() => setViewEditorOpen(true)}
+          >
+            {t('person_view.new.button', 'New view')}
+          </Button>
+        </li>
       </ul>
-      
+
       <FaceGroupsWrapper ref={containerElem}>{faces}</FaceGroupsWrapper>
       <PaginateLoader
         active={!finishedLoadingMore && !loading}
         text={t('general.loading.paginate.faces', 'Loading more people')}
       />
       {modals}
+      <PersonViewEditor
+        open={viewEditorOpen}
+        onClose={() => setViewEditorOpen(false)}
+        onSaved={id => navigate(`/person-views/${id}`)}
+      />
     </Layout>
   )
 }

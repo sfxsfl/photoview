@@ -37,6 +37,7 @@ test('pins the person to the menu', async () => {
             __typename: 'FaceGroup',
             id: '5',
             label: 'Samuel',
+            ownerGroupName: null,
             pinned: false,
             years: [],
             imageFaces: [],
@@ -59,6 +60,7 @@ test('offers to remove a pinned person from the menu', () => {
             __typename: 'FaceGroup',
             id: '5',
             label: 'Samuel',
+            ownerGroupName: null,
             pinned: true,
             years: [],
             imageFaces: [],
@@ -96,6 +98,7 @@ test('detaches only this person from the marked photos', async () => {
             __typename: 'FaceGroup',
             id: '5',
             label: 'Alicia',
+            ownerGroupName: null,
             pinned: false,
             years: [],
             imageFaces: [],
@@ -116,4 +119,26 @@ test('detaches only this person from the marked photos', async () => {
   expect(
     await screen.findByText('2 photos no longer show Alicia')
   ).toBeInTheDocument()
+})
+
+test('marks a person of the group photos with the group', () => {
+  render(
+    <MockedProvider mocks={[]}>
+      <MemoryRouter>
+        <FaceGroupTitle
+          faceGroup={{
+            __typename: 'FaceGroup',
+            id: '7',
+            label: 'Alicia',
+            ownerGroupName: 'Family',
+            pinned: false,
+            years: [],
+            imageFaces: [],
+          }}
+        />
+      </MemoryRouter>
+    </MockedProvider>
+  )
+
+  expect(screen.getByTestId('owner-group-badge')).toHaveTextContent('Family')
 })

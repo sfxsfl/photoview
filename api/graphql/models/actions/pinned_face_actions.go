@@ -21,6 +21,7 @@ func MyPinnedFaceGroups(db *gorm.DB, user *models.User) ([]*models.FaceGroup, er
 	err := db.Model(&models.FaceGroup{}).
 		Joins("JOIN pinned_face_groups ON pinned_face_groups.face_group_id = face_groups.id").
 		Where("pinned_face_groups.user_id = ?", user.ID).
+		Where("face_groups.id IN (?)", models.VisibleFaceGroupIDs(db, user.ID)).
 		Order("pinned_face_groups.id").
 		Find(&groups).Error
 	return groups, err

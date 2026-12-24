@@ -74,6 +74,17 @@ models:
     fields:
       label:
         resolver: true
+  PersonView:
+    model: github.com/photoview/photoview/api/graphql/models.PersonView
+    fields:
+      includePersons:
+        resolver: true
+      excludePersons:
+        resolver: true
+      media:
+        resolver: true
+      years:
+        resolver: true
   FaceGroup:
     model: github.com/photoview/photoview/api/graphql/models.FaceGroup
     fields:

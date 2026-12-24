@@ -18,7 +18,9 @@ type oldFace struct {
 // A face found by the rebuild
 type rebuiltFace struct {
 	mediaID int
-	found   foundFace
+	// whose persons the faces of the photo belong to
+	scope models.FaceScope
+	found foundFace
 	// the face at the same place before the rebuild, or 0
 	oldFaceID int
 	// the person, 0 while not known; ids from firstNewPersonID on are persons
@@ -51,10 +53,10 @@ func overlap(a, b models.FaceRectangle) float64 {
 // matchOldFaces pairs the faces found on a photo with its faces before the
 // rebuild: a found face at the place of a face of a named person stays with
 // that person.
-func matchOldFaces(mediaID int, old []oldFace, found []foundFace) []rebuiltFace {
+func matchOldFaces(mediaID int, scope models.FaceScope, old []oldFace, found []foundFace) []rebuiltFace {
 	faces := make([]rebuiltFace, len(found))
 	for i := range found {
-		faces[i] = rebuiltFace{mediaID: mediaID, found: found[i]}
+		faces[i] = rebuiltFace{mediaID: mediaID, scope: scope, found: found[i]}
 	}
 
 	// the best overlapping pairs first; each face is paired once
@@ -137,7 +139,7 @@ func assignPersons(faces []rebuiltFace, named map[int32]bool, rejected map[int]m
 	var pending []int
 	for i := range faces {
 		if faces[i].faceGroupID != 0 {
-			samples = append(samples, faceSample{descriptor: faces[i].found.descriptor, faceGroupID: faces[i].faceGroupID, mediaID: faces[i].mediaID})
+			samples = append(samples, faceSample{descriptor: faces[i].found.descriptor, faceGroupID: faces[i].faceGroupID, mediaID: faces[i].mediaID, scope: faces[i].scope})
 			status.Kept++
 		} else {
 			pending = append(pending, i)
@@ -153,6 +155,7 @@ func assignPersons(faces []rebuiltFace, named map[int32]bool, rejected map[int]m
 		match := classifyFace(samples, faceQuery{
 			descriptor: f.found.descriptor,
 			mediaID:    f.mediaID,
+			scope:      f.scope,
 			small:      f.found.small,
 			named:      named,
 			rejected:   rejected[f.oldFaceID],
@@ -165,6 +168,6 @@ func assignPersons(faces []rebuiltFace, named map[int32]bool, rejected map[int]m
 			status.Assigned++
 		}
 		f.faceGroupID = match
-		samples = append(samples, faceSample{descriptor: f.found.descriptor, faceGroupID: match, mediaID: f.mediaID})
+		samples = append(samples, faceSample{descriptor: f.found.descriptor, faceGroupID: match, mediaID: f.mediaID, scope: f.scope})
 	}
 }

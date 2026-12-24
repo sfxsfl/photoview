@@ -49,6 +49,15 @@ func createFaceMutationFixtures(t *testing.T, r *mutationResolver) {
 		t.Fatal(err)
 	}
 
+	// the persons belong to the user who owns the photos
+	var owner models.User
+	if err := db.Where("username = ?", "test_user").First(&owner).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&owner).Association("Albums").Append(&testAlbum); err != nil {
+		t.Fatal(err)
+	}
+
 	testMedia := []models.Media{
 		{Model: models.Model{ID: 1}, Path: "test1", AlbumID: testAlbum.ID},
 		{Model: models.Model{ID: 2}, Path: "test2", AlbumID: testAlbum.ID},
@@ -60,10 +69,10 @@ func createFaceMutationFixtures(t *testing.T, r *mutationResolver) {
 	}
 
 	testFaceGroups := []models.FaceGroup{
-		{Model: models.Model{ID: 1}},
-		{Model: models.Model{ID: 2}},
-		{Model: models.Model{ID: 3}},
-		{Model: models.Model{ID: 4}},
+		{Model: models.Model{ID: 1}, OwnerUserID: &owner.ID},
+		{Model: models.Model{ID: 2}, OwnerUserID: &owner.ID},
+		{Model: models.Model{ID: 3}, OwnerUserID: &owner.ID},
+		{Model: models.Model{ID: 4}, OwnerUserID: &owner.ID},
 	}
 	if err := db.Create(&testFaceGroups).Error; err != nil {
 		t.Fatal(err)
@@ -87,6 +96,11 @@ func setupNonAdminUserWithAlbum(t *testing.T, r *mutationResolver) (*models.User
 
 	if err := db.Model(user).Association("Albums").Append(&album); err != nil {
 		t.Fatal("link non-admin user to album error:", err)
+	}
+
+	// the persons of the fixture photos are now this user's
+	if err := db.Model(&models.FaceGroup{}).Where("id <= 4").Update("owner_user_id", user.ID).Error; err != nil {
+		t.Fatal(err)
 	}
 
 	return user, auth.AddUserToContext(context.Background(), user)
@@ -476,7 +490,7 @@ func TestCombineFaceGroupsRejectsMissingGroups(t *testing.T) {
 	})
 
 	t.Run("a group of another user's photos", func(t *testing.T) {
-		r, _, _ := setupFaceMutationTest(t)
+		r, _, admin := setupFaceMutationTest(t)
 		createFaceMutationFixtures(t, r)
 		_, ctx := setupNonAdminUserWithAlbum(t, r)
 
@@ -493,6 +507,11 @@ func TestCombineFaceGroupsRejectsMissingGroups(t *testing.T) {
 			{FaceGroupID: 2, MediaID: otherMedia.ID},
 		}
 		if err := r.database.Create(&faces).Error; err != nil {
+			t.Fatal(err)
+		}
+
+		// person 2 is of the other user's photos
+		if err := r.database.Model(&models.FaceGroup{}).Where("id = 2").Update("owner_user_id", admin.ID).Error; err != nil {
 			t.Fatal(err)
 		}
 

@@ -47,7 +47,11 @@ const FaceGroupRow = ({
 }: FaceGroupRowProps) => {
   const { t } = useTranslation()
   return (
-    <TableRow key={faceGroup.id} onClick={toggleFaceSelected} className={selectable ? 'cursor-pointer' : 'cursor-not-allowed'}>
+    <TableRow
+      key={faceGroup.id}
+      onClick={toggleFaceSelected}
+      className={selectable ? 'cursor-pointer' : 'cursor-not-allowed'}
+    >
       <FlexCell className={faceSelected ? 'brightness-110' : ''}>
         <FaceCircleWrapper $selected={faceSelected}>
           <FaceCircleImage
@@ -75,9 +79,9 @@ type SelectFaceGroupTableProps = {
     singleFaceGroup_faceGroup | myFaces_myFaceGroups | null
   >
   toggleSelectedFaceGroup: React.Dispatch<
-      singleFaceGroup_faceGroup | myFaces_myFaceGroups | null
+    singleFaceGroup_faceGroup | myFaces_myFaceGroups | null
   >
-  title: string,
+  title: string
   frozen: boolean
 }
 
@@ -86,7 +90,7 @@ const SelectFaceGroupTable = ({
   selectedFaceGroups,
   toggleSelectedFaceGroup,
   title,
-  frozen
+  frozen,
 }: SelectFaceGroupTableProps) => {
   const { t } = useTranslation()
 

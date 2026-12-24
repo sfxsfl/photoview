@@ -6,6 +6,7 @@ const group = (id: string, label: string | null) => ({
   __typename: 'FaceGroup' as const,
   id,
   label,
+  ownerGroupName: null,
   imageFaceCount: 1,
   imageFaces: [],
 })
@@ -15,7 +16,11 @@ test('the search keeps only matching people', () => {
     <SelectFaceGroupTable
       title="Select"
       frozen={false}
-      faceGroups={[group('1', 'Thorsten'), group('2', 'Lena U.'), group('3', 'Margit')]}
+      faceGroups={[
+        group('1', 'Thorsten'),
+        group('2', 'Lena U.'),
+        group('3', 'Margit'),
+      ]}
       selectedFaceGroups={new Set()}
       toggleSelectedFaceGroup={() => undefined}
     />

@@ -175,6 +175,8 @@ var database_models []interface{} = []interface{}{
 	&models.ImageFace{},
 	&models.PinnedFaceGroup{},
 	&models.FaceRejection{},
+	&models.PersonView{},
+	&models.PersonViewPerson{},
 }
 
 func MigrateDatabase(db *gorm.DB) error {
@@ -221,6 +223,9 @@ func MigrateDatabase(db *gorm.DB) error {
 
 	// Media that kept the date of its file instead of its EXIF date
 	applyExifDates(db)
+
+	// every person belongs to one user or group
+	models.SyncFaceGroupOwnersOnStart(db)
 
 	return nil
 }

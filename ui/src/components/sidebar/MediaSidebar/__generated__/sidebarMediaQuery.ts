@@ -167,6 +167,10 @@ export interface sidebarMediaQuery_media_faces_faceGroup {
    */
   label: string | null;
   /**
+   * The name of the group the person belongs to, for the faces on its photos; null for a person of the user's own photos
+   */
+  ownerGroupName: string | null;
+  /**
    * The total number of images in this collection
    */
   imageFaceCount: number;

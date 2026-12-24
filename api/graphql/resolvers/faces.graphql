@@ -20,6 +20,8 @@ type FaceGroup {
   ): [ImageFace!]!
   "The years the photos of this person were taken, newest first"
   years: [Int!]!
+  "The name of the group the person belongs to, for the faces on its photos; null for a person of the user's own photos"
+  ownerGroupName: String
   "The total number of images in this collection"
   imageFaceCount: Int!
 }

@@ -190,6 +190,9 @@
         "title": "Verschiebe Bilder zu Person"
       }
     },
+    "owner_group": {
+      "title": "Eine Person der Fotos der Gruppe {{group}}: alle Mitglieder sehen und bearbeiten sie"
+    },
     "recognize_unlabeled_faces_button": "Nicht zugeordnete Gesichter erkennen",
     "selection": {
       "assign": "Zuordnen…",
@@ -204,13 +207,44 @@
       "search_images_placeholder": ""
     }
   },
+  "person_view": {
+    "delete": {
+      "description": "Die Ansicht „{{name}}“ löschen? Fotos und Personen bleiben unverändert.",
+      "title": "Ansicht löschen"
+    },
+    "editor": {
+      "choose_with": "Mindestens eine Person mit „Mit“ markieren.",
+      "description": "Die Ansicht zeigt die Fotos mit allen Personen, die mit „Mit“ markiert sind, und ohne die Personen, die mit „Ohne“ markiert sind. Sie erscheint in der Seitenleiste.",
+      "name": "Name",
+      "name_placeholder": "z. B. Alicia ohne Patrick",
+      "search": "Personen suchen",
+      "title_edit": "Ansicht ändern",
+      "title_new": "Neue Ansicht",
+      "with": "Mit",
+      "without": "Ohne"
+    },
+    "new": {
+      "button": "Neue Ansicht",
+      "title": "Fotos mit bestimmten Personen und ohne andere, z. B. Alicia und Patrick ohne Oma: erscheint in der Seitenleiste"
+    },
+    "page": {
+      "edit": "Ändern",
+      "empty": "Keine Fotos passen zu dieser Ansicht.",
+      "with": "Mit",
+      "without": "Ohne"
+    },
+    "summary": {
+      "with": "Fotos mit {{with}}",
+      "with_without": "Fotos mit {{with}}, ohne {{without}}"
+    }
+  },
   "photo_gallery": {
     "select_photo": "Bild markieren"
   },
   "photo_order": {
     "label": "Sortierung",
-    "newest_first": "Aufnahmedatum, absteigend",
-    "oldest_first": "Aufnahmedatum, aufsteigend",
+    "newest_first": "Absteigend",
+    "oldest_first": "Aufsteigend",
     "random": "Zufällig",
     "reshuffle": "Neu mischen"
   },
@@ -239,13 +273,13 @@
       "title": "Anzahl an Workern"
     },
     "face_rebuild": {
-      "title": "Gesichtserkennung",
-      "description": "Durchsucht alle Fotos erneut nach Gesichtern, auf größeren Bildern und mit strengeren Regeln, und ordnet sie neu den Personen zu. Personen mit Namen behalten ihre Gesichter; Gesichter, die der Person nicht ähneln, und Gesichter, die zu niemandem eindeutig passen, werden zu unbenannten Personen zum Nachschauen.",
-      "start": "Gesichtserkennung neu aufbauen",
       "confirm": "Alle Fotos erneut nach Gesichtern durchsuchen? Das dauert Stunden. Personen mit Namen behalten ihre Gesichter, außer ein Gesicht ähnelt der Person nicht. Bitte bis zum Ende keine Personen ändern.",
-      "progress": "{{done}} von {{total}} Fotos durchsucht ({{percent}} %)",
+      "description": "Durchsucht alle Fotos erneut nach Gesichtern, auf größeren Bildern und mit strengeren Regeln, und ordnet sie neu den Personen zu. Personen mit Namen behalten ihre Gesichter; Gesichter, die der Person nicht ähneln, und Gesichter, die zu niemandem eindeutig passen, werden zu unbenannten Personen zum Nachschauen.",
       "failed": "Fehlgeschlagen: {{error}}",
-      "result": "Fertig: {{done}} Fotos durchsucht. {{kept}} Gesichter sind bei ihrer Person geblieben, {{assigned}} wurden erkannt, {{outliers}} wurden einer Person weggenommen, {{newPersons}} unbenannte Personen sind neu. {{failed}} Fotos konnten nicht durchsucht werden und haben ihre Gesichter behalten."
+      "progress": "{{done}} von {{total}} Fotos durchsucht ({{percent}} %)",
+      "result": "Fertig: {{done}} Fotos durchsucht. {{kept}} Gesichter sind bei ihrer Person geblieben, {{assigned}} wurden erkannt, {{outliers}} wurden einer Person weggenommen, {{newPersons}} unbenannte Personen sind neu. {{failed}} Fotos konnten nicht durchsucht werden und haben ihre Gesichter behalten.",
+      "start": "Gesichtserkennung neu aufbauen",
+      "title": "Gesichtserkennung"
     },
     "groups": {
       "add_folder": "Ordner hinzufügen",

@@ -40,6 +40,20 @@ func (r *mutationResolver) UnassignImageFaces(ctx context.Context, imageFaceIDs 
 		oldGroups := []*models.FaceGroup{}
 		seenGroups := map[int]bool{}
 
+		// each face gets a person of its own, of the same owner
+		groupIDs := make([]int, 0, len(imageFaces))
+		for _, imageFace := range imageFaces {
+			groupIDs = append(groupIDs, imageFace.FaceGroupID)
+		}
+		var currentGroups []*models.FaceGroup
+		if err := tx.Where("id IN (?)", groupIDs).Find(&currentGroups).Error; err != nil {
+			return err
+		}
+		ownerOf := map[int]models.FaceScope{}
+		for _, g := range currentGroups {
+			ownerOf[g.ID] = g.Scope()
+		}
+
 		for _, imageFace := range imageFaces {
 			if !seenGroups[imageFace.FaceGroupID] {
 				seenGroups[imageFace.FaceGroupID] = true
@@ -51,6 +65,7 @@ func (r *mutationResolver) UnassignImageFaces(ctx context.Context, imageFaceIDs 
 			}
 
 			group := models.FaceGroup{}
+			group.SetScope(ownerOf[imageFace.FaceGroupID])
 			if err := tx.Create(&group).Error; err != nil {
 				return err
 			}
@@ -100,25 +115,36 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 	var movedIDs []int
 
 	err := db.Transaction(func(tx *gorm.DB) error {
+		imageFaces, err := getUserOwnedImageFaces(tx, user, imageFaceIDs)
+		if err != nil {
+			return err
+		}
+		if len(imageFaces) == 0 {
+			return errors.New("none of the chosen faces could be moved")
+		}
+		owner, err := facesOwner(tx, imageFaces)
+		if err != nil {
+			return err
+		}
+
 		var destination *models.FaceGroup
 		if faceGroupID != nil {
 			group, err := userOwnedFaceGroup(tx, user, *faceGroupID)
 			if err != nil {
 				return err
 			}
+			if group.Scope() != owner {
+				return ErrFaceGroupOtherOwner
+			}
 			destination = group
 		} else {
 			destination = &models.FaceGroup{Label: newLabel}
+			destination.SetScope(owner)
 			if err := tx.Create(destination).Error; err != nil {
 				return err
 			}
 		}
 		result.FaceGroup = destination
-
-		imageFaces, err := getUserOwnedImageFaces(tx, user, imageFaceIDs)
-		if err != nil {
-			return err
-		}
 
 		// photos on which the destination person already has a face
 		var taken []int

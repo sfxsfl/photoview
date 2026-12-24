@@ -15,8 +15,12 @@ import (
 
 type FaceGroup struct {
 	Model
-	Label      *string
-	ImageFaces []ImageFace `gorm:"constraint:OnDelete:CASCADE;"`
+	Label *string
+	// The person belongs to one user, or to the members of one group: see
+	// FaceScope. Both are nil only before SyncFaceGroupOwners ran.
+	OwnerUserID      *int        `gorm:"index"`
+	OwnerUserGroupID *int        `gorm:"index"`
+	ImageFaces       []ImageFace `gorm:"constraint:OnDelete:CASCADE;"`
 }
 
 type ImageFace struct {

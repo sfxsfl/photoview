@@ -3,6 +3,8 @@ package face_detection
 import (
 	"math"
 	"sort"
+
+	"github.com/photoview/photoview/api/graphql/models"
 )
 
 // A face the classifier compares new faces with.
@@ -11,6 +13,8 @@ type faceSample struct {
 	faceGroupID int32
 	imageFaceID int
 	mediaID     int
+	// whose person the face is: faces are compared within one scope only
+	scope models.FaceScope
 }
 
 // The distances are squared euclidean distances between face descriptors.
@@ -47,6 +51,7 @@ type faceQuery struct {
 	descriptor [128]float32
 	// the photo the face is on: a person appears at most once on a photo
 	mediaID int
+	scope   models.FaceScope
 	small   bool
 	// persons that have a name
 	named map[int32]bool
@@ -60,7 +65,7 @@ func classifyFace(samples []faceSample, q faceQuery) int32 {
 	// persons already on the photo
 	taken := map[int32]bool{}
 	for i := range samples {
-		if samples[i].mediaID == q.mediaID {
+		if samples[i].mediaID == q.mediaID && samples[i].scope == q.scope {
 			taken[samples[i].faceGroupID] = true
 		}
 	}
@@ -68,7 +73,7 @@ func classifyFace(samples []faceSample, q faceQuery) int32 {
 	nearest := map[int32][]float32{}
 	for i := range samples {
 		s := &samples[i]
-		if taken[s.faceGroupID] || q.rejected[s.faceGroupID] {
+		if s.scope != q.scope || taken[s.faceGroupID] || q.rejected[s.faceGroupID] {
 			continue
 		}
 		nearest[s.faceGroupID] = insertNearest(nearest[s.faceGroupID], descriptorDistance(&s.descriptor, &q.descriptor))

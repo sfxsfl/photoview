@@ -8,6 +8,7 @@ import { tailwindClassNames } from '../../helpers/utils'
 import { faceDetectionEnabled } from './__generated__/faceDetectionEnabled'
 import { useIsAdmin } from '../routes/AuthorizedRoute'
 import PinnedPeople from './PinnedPeople'
+import PersonViewLinks from './PersonViewLinks'
 
 export const MAPBOX_QUERY = gql`
   query mapboxEnabledQuery {
@@ -162,7 +163,10 @@ export const MainMenu = () => {
           }
         />
         {faceDetectionEnabled ? (
-          <PinnedPeople separator={<MenuSeparator />} />
+          <>
+            <PinnedPeople separator={<MenuSeparator />} />
+            <PersonViewLinks separator={<MenuSeparator />} />
+          </>
         ) : null}
         <MenuSeparator />
         <MenuButton

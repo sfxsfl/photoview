@@ -64,6 +64,10 @@ const PersonPage = React.lazy(() =>
   }))
 )
 
+const PersonViewPage = React.lazy(
+  () => import('../../Pages/PersonViewPage/PersonViewPage')
+)
+
 const Routes = () => {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -150,6 +154,10 @@ const Routes = () => {
           element: <PeoplePage />,
         },
       ],
+    },
+    {
+      path: '/person-views/:id',
+      element: authorized(<PersonViewPage />),
     },
     {
       // for backwards-compatibility

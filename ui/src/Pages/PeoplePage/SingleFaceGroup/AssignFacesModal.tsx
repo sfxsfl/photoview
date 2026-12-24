@@ -5,6 +5,7 @@ import Modal from '../../../primitives/Modal'
 import { TextField } from '../../../primitives/form/Input'
 import FaceCircleImage from '../FaceCircleImage'
 import { MY_FACES_QUERY } from '../PeoplePage'
+import { faceOwner } from '../faceOwner'
 import { myFaces, myFacesVariables } from '../__generated__/myFaces'
 import {
   assignImageFaces,
@@ -38,6 +39,8 @@ type AssignFacesModalProps = {
   onClose(): void
   imageFaceIDs: string[]
   currentFaceGroupID: string
+  /** the group the current person belongs to: only its persons are offered */
+  currentOwnerGroupName?: string | null
   onAssigned(result: assignImageFaces_assignImageFaces): void
 }
 
@@ -47,6 +50,7 @@ const AssignFacesModal = ({
   onClose,
   imageFaceIDs,
   currentFaceGroupID,
+  currentOwnerGroupName = null,
   onAssigned,
 }: AssignFacesModalProps) => {
   const { t } = useTranslation()
@@ -69,6 +73,7 @@ const AssignFacesModal = ({
     group =>
       group.label &&
       group.id !== currentFaceGroupID &&
+      faceOwner(group) === currentOwnerGroupName &&
       group.label.toLowerCase().includes(name.toLowerCase())
   )
   const exactMatch = people.some(

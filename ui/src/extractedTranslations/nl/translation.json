@@ -190,6 +190,9 @@
         "title": "Gezichten verplaatsen"
       }
     },
+    "owner_group": {
+      "title": ""
+    },
     "recognize_unlabeled_faces_button": "Herken onbekende gezichten",
     "selection": {
       "assign": "",
@@ -204,13 +207,44 @@
       "search_images_placeholder": "Zoek afbeeldingen..."
     }
   },
+  "person_view": {
+    "delete": {
+      "description": "",
+      "title": ""
+    },
+    "editor": {
+      "choose_with": "",
+      "description": "",
+      "name": "",
+      "name_placeholder": "",
+      "search": "",
+      "title_edit": "",
+      "title_new": "",
+      "with": "",
+      "without": ""
+    },
+    "new": {
+      "button": "",
+      "title": ""
+    },
+    "page": {
+      "edit": "",
+      "empty": "",
+      "with": "",
+      "without": ""
+    },
+    "summary": {
+      "with": "",
+      "with_without": ""
+    }
+  },
   "photo_gallery": {
     "select_photo": ""
   },
   "photo_order": {
     "label": "",
-    "newest_first": "Opnamedatum, aflopend",
-    "oldest_first": "Opnamedatum, oplopend",
+    "newest_first": "Aflopend",
+    "oldest_first": "Oplopend",
     "random": "",
     "reshuffle": ""
   },

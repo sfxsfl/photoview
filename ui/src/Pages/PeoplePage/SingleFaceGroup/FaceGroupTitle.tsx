@@ -30,6 +30,7 @@ import {
   unassignImageFacesVariables,
 } from './__generated__/unassignImageFaces'
 import AssignFacesModal from './AssignFacesModal'
+import OwnerGroupBadge from '../OwnerGroupBadge'
 
 export const SET_FACE_GROUP_PINNED_MUTATION = gql`
   mutation setFaceGroupPinned($faceGroupID: ID!, $pinned: Boolean!) {
@@ -155,6 +156,9 @@ const FaceGroupTitle = ({
         >
           {faceGroup?.label ??
             t('people_page.face_group.unlabeled_person', 'Unlabeled person')}
+          {faceGroup?.ownerGroupName && (
+            <OwnerGroupBadge name={faceGroup.ownerGroupName} />
+          )}
         </h1>
       </>
     )
@@ -337,6 +341,7 @@ const FaceGroupTitle = ({
           onClose={() => setAssignModalOpen(false)}
           imageFaceIDs={selectedImageFaceIDs}
           currentFaceGroupID={faceGroup.id}
+          currentOwnerGroupName={faceGroup.ownerGroupName}
           onAssigned={result => {
             setAssignModalOpen(false)
             clearSelection?.()

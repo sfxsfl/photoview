@@ -26,19 +26,3 @@ func (r *mutationResolver) RebuildFaceRecognition(ctx context.Context) (*models.
 func (r *queryResolver) FaceRebuildStatus(ctx context.Context) (*models.FaceRebuildStatus, error) {
 	return faceRebuildStatus(face_detection.CurrentRebuildStatus()), nil
 }
-
-func faceRebuildStatus(s face_detection.RebuildStatus) *models.FaceRebuildStatus {
-	return &models.FaceRebuildStatus{
-		Running:    s.Running,
-		Done:       s.Done,
-		Total:      s.Total,
-		Kept:       s.Kept,
-		Assigned:   s.Assigned,
-		NewPersons: s.NewPersons,
-		Outliers:   s.Outliers,
-		Failed:     s.Failed,
-		Error:      s.Error,
-		StartedAt:  s.StartedAt,
-		FinishedAt: s.FinishedAt,
-	}
-}

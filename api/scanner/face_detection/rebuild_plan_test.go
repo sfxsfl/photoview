@@ -21,7 +21,7 @@ func TestMatchOldFaces(t *testing.T) {
 		{rectangle: rect(0.4, 0.6, 0.1)},   // new
 	}
 
-	faces := matchOldFaces(5, old, found)
+	faces := matchOldFaces(5, models.FaceScope{UserID: 1}, old, found)
 
 	if faces[0].oldFaceID != 1 || faces[0].faceGroupID != 7 {
 		t.Errorf("the face at the named face keeps its person: %+v", faces[0])

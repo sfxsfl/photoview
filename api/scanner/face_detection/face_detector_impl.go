@@ -52,8 +52,14 @@ func InitializeFaceDetector(db *gorm.DB) error {
 }
 
 func getSamplesFromDatabase(db *gorm.DB) ([]faceSample, error) {
+	scopes, err := models.LoadFaceScopes(db)
+	if err != nil {
+		return nil, err
+	}
+
 	var imageFaces []*models.ImageFace
-	if err := db.Find(&imageFaces).Error; err != nil {
+	if err := db.Preload("Media", func(db *gorm.DB) *gorm.DB { return db.Select("id", "album_id") }).
+		Find(&imageFaces).Error; err != nil {
 		return nil, err
 	}
 
@@ -64,6 +70,7 @@ func getSamplesFromDatabase(db *gorm.DB) ([]faceSample, error) {
 			faceGroupID: int32(imgFace.FaceGroupID),
 			imageFaceID: imgFace.ID,
 			mediaID:     imgFace.MediaID,
+			scope:       scopes.ForAlbum(imgFace.Media.AlbumID),
 		}
 	}
 
@@ -184,8 +191,13 @@ func (fd *faceDetector) DetectFaces(db *gorm.DB, media *models.Media) error {
 		return err
 	}
 
+	scope, err := models.MediaFaceScope(db, media)
+	if err != nil {
+		return err
+	}
+
 	for i := range faces {
-		if err := fd.classifyFace(db, &faces[i], media, named); err != nil {
+		if err := fd.classifyFace(db, &faces[i], media, scope, named); err != nil {
 			return err
 		}
 	}
@@ -193,13 +205,14 @@ func (fd *faceDetector) DetectFaces(db *gorm.DB, media *models.Media) error {
 	return nil
 }
 
-func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *models.Media, named map[int32]bool) error {
+func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *models.Media, scope models.FaceScope, named map[int32]bool) error {
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
 	match := classifyFace(fd.samples, faceQuery{
 		descriptor: found.descriptor,
 		mediaID:    media.ID,
+		scope:      scope,
 		small:      found.small,
 		named:      named,
 	})
@@ -217,6 +230,7 @@ func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *model
 		faceGroup = models.FaceGroup{
 			ImageFaces: []models.ImageFace{imageFace},
 		}
+		faceGroup.SetScope(scope)
 
 		if err := db.Create(&faceGroup).Error; err != nil {
 			return err
@@ -237,6 +251,7 @@ func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *model
 		faceGroupID: int32(faceGroup.ID),
 		imageFaceID: imageFace.ID,
 		mediaID:     media.ID,
+		scope:       scope,
 	})
 
 	return nil
@@ -269,15 +284,11 @@ func (fd *faceDetector) MergeImageFaces(imageFaceIDs []int, destFaceGroupID int3
 }
 
 func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) ([]*models.ImageFace, error) {
+	// the unnamed persons the user sees
 	var unlabeledFaceGroupIDs []int32
 	err := tx.Model(&models.FaceGroup{}).
-		Joins("JOIN image_faces ON image_faces.face_group_id = face_groups.id").
-		Joins("JOIN media ON image_faces.media_id = media.id").
 		Where("face_groups.label IS NULL").
-		Where("media.album_id IN (?)",
-			tx.Select("album_id").Table("user_albums").Where("user_id = ?", user.ID),
-		).
-		Distinct("face_groups.id").
+		Where("face_groups.id IN (?)", models.VisibleFaceGroupIDs(tx, user.ID)).
 		Pluck("face_groups.id", &unlabeledFaceGroupIDs).Error
 	if err != nil {
 		return nil, err
@@ -323,6 +334,7 @@ func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) 
 		match := classifyFace(known, faceQuery{
 			descriptor: s.descriptor,
 			mediaID:    s.mediaID,
+			scope:      s.scope,
 			named:      named,
 			rejected:   rejected[s.imageFaceID],
 		})

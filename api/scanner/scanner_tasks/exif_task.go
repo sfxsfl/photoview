@@ -110,7 +110,9 @@ func RefreshEXIF(tx *gorm.DB, media *models.Media) error {
 
 // The version of reading EXIF data. Raise it when reading gets better, e.g.
 // reads more dates, so that the next start reads all media again.
-const exifRefreshVersion = 1
+// 2: also stores the size and checksum of files scanned before checksums
+// existed, for the duplicate search.
+const exifRefreshVersion = 2
 
 // RefreshEXIFOnce reads the EXIF data of all media again, once per
 // exifRefreshVersion. EXIF data used to be read only when a media was found
@@ -146,6 +148,10 @@ func RefreshEXIFOnce(db *gorm.DB) {
 		}
 		if !media.DateShot.Equal(before) {
 			redated++
+		}
+		// size and checksum of the file, unless known and unchanged
+		if err := UpdateChecksum(db, &media); err != nil {
+			log.Warn(context.Background(), "Computing the checksum failed", "path", media.Path, "error", err)
 		}
 		if (i+1)%1000 == 0 {
 			stdlog.Printf("Read the EXIF data of %d of %d media again\n", i+1, len(mediaIDs))

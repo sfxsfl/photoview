@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router-dom'
 import { isNil } from '../../../helpers/utils'
 import Modal, { ModalAction, ModalProps } from '../../../primitives/Modal'
 import { MY_FACES_QUERY } from '../PeoplePage'
+import { sameFaceOwner } from '../faceOwner'
 import {
   myFaces,
   myFacesVariables,
@@ -149,11 +150,14 @@ const MergeFaceGroupsModal = ({
   }
 
   // Show all face groups on the destination page, but filter out the destination group on the source page
+  // only persons of the same owner can be merged
+  const owner = selectedDestinationFaceGroup ?? preselectedDestinationFaceGroup
   const filteredFaceGroups =
     data?.myFaceGroups.filter(
       x =>
-        state === MergeFaceGroupsModalState.SelectDestination ||
-        x.id != selectedDestinationFaceGroup?.id
+        (state === MergeFaceGroupsModalState.SelectDestination ||
+          x.id != selectedDestinationFaceGroup?.id) &&
+        (isNil(owner) || sameFaceOwner(x, owner))
     ) ?? []
 
   const goNext = () => {

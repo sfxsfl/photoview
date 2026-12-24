@@ -86,6 +86,20 @@ func (r *faceGroupResolver) Years(ctx context.Context, obj *models.FaceGroup) ([
 	return years, nil
 }
 
+// OwnerGroupName is the resolver for the ownerGroupName field.
+func (r *faceGroupResolver) OwnerGroupName(ctx context.Context, obj *models.FaceGroup) (*string, error) {
+	if obj.OwnerUserGroupID == nil {
+		return nil, nil
+	}
+
+	var group models.UserGroup
+	if err := r.DB(ctx).Select("id", "name").First(&group, *obj.OwnerUserGroupID).Error; err != nil {
+		return nil, err
+	}
+
+	return &group.Name, nil
+}
+
 // ImageFaceCount is the resolver for the imageFaceCount field.
 func (r *faceGroupResolver) ImageFaceCount(ctx context.Context, obj *models.FaceGroup) (int, error) {
 	db := r.DB(ctx)
@@ -206,6 +220,10 @@ func (r *mutationResolver) CombineFaceGroups(ctx context.Context, destinationFac
 		sourceFaceGroups = append(sourceFaceGroups, sourceFaceGroup)
 	}
 
+	if !sameFaceOwner(append([]*models.FaceGroup{destinationFaceGroup}, sourceFaceGroups...)...) {
+		return nil, ErrFaceGroupOtherOwner
+	}
+
 	// Perform the merge. A photo can show a person only once, so when the
 	// groups share a photo, the largest face on that photo joins the
 	// destination and the other faces stay in a source group for review.
@@ -238,6 +256,10 @@ func (r *mutationResolver) CombineFaceGroups(ctx context.Context, destinationFac
 
 		// keep the merged person in the side menu of whoever pinned a source
 		if err := actions.MovePinsToFaceGroup(tx, sourceFaceGroupIDs, destinationFaceGroup.ID); err != nil {
+			return err
+		}
+		// and in the views that use a source
+		if err := models.MovePersonViewPersons(tx, sourceFaceGroupIDs, destinationFaceGroup.ID); err != nil {
 			return err
 		}
 
@@ -287,6 +309,16 @@ func (r *mutationResolver) MoveImageFaces(ctx context.Context, imageFaceIDs []in
 
 		for _, imageFace := range userOwnedImageFaces {
 			userOwnedImageFaceIDs = append(userOwnedImageFaceIDs, imageFace.ID)
+		}
+
+		if len(userOwnedImageFaces) > 0 {
+			owner, err := facesOwner(tx, userOwnedImageFaces)
+			if err != nil {
+				return err
+			}
+			if owner != destFaceGroup.Scope() {
+				return ErrFaceGroupOtherOwner
+			}
 		}
 
 		hasDuplicateMedia, err := doesFaceGroupContainImages(tx, destFaceGroup.ID, userOwnedImageFaceIDs)
@@ -382,6 +414,16 @@ func (r *mutationResolver) DetachImageFaces(ctx context.Context, imageFaceIDs []
 		for _, imageFace := range userOwnedImageFaces {
 			userOwnedImageFaceIDs = append(userOwnedImageFaceIDs, imageFace.ID)
 		}
+		if len(userOwnedImageFaces) == 0 {
+			return ErrFaceGroupNotFound
+		}
+
+		// the new person belongs to the owner of the faces
+		owner, err := facesOwner(tx, userOwnedImageFaces)
+		if err != nil {
+			return err
+		}
+		newFaceGroup.SetScope(owner)
 
 		if err := tx.Save(&newFaceGroup).Error; err != nil {
 			return err
@@ -422,6 +464,7 @@ func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagin
 
 	faceGroupQuery := db.
 		Joins("JOIN image_faces ON image_faces.face_group_id = face_groups.id").
+		Where("face_groups.id IN (?)", models.VisibleFaceGroupIDs(db, user.ID)).
 		Where("image_faces.media_id IN (?)",
 			models.NotTrashedMediaIDs(db).Where(mediaAlbumIDInQuestion, userAlbumIDs)).
 		Group("image_faces.face_group_id").
@@ -457,6 +500,7 @@ func (r *queryResolver) FaceGroup(ctx context.Context, id int) (*models.FaceGrou
 		Joins("LEFT JOIN image_faces ON image_faces.face_group_id = face_groups.id").
 		Joins("LEFT JOIN media ON image_faces.media_id = media.id").
 		Where("face_groups.id = ?", id).
+		Where("face_groups.id IN (?)", models.VisibleFaceGroupIDs(db, user.ID)).
 		Where(mediaAlbumIDInQuestion, userAlbumIDs)
 
 	var faceGroup models.FaceGroup

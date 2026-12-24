@@ -41,11 +41,11 @@ const PhotoOrderControl = ({
           items={[
             {
               value: PhotoOrder.NEWEST_FIRST,
-              label: t('photo_order.newest_first', 'Date taken, descending'),
+              label: t('photo_order.newest_first', 'Descending'),
             },
             {
               value: PhotoOrder.OLDEST_FIRST,
-              label: t('photo_order.oldest_first', 'Date taken, ascending'),
+              label: t('photo_order.oldest_first', 'Ascending'),
             },
             {
               value: PhotoOrder.RANDOM,

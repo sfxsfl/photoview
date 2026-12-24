@@ -30,6 +30,7 @@ describe('PeoplePage component', () => {
               __typename: 'FaceGroup',
               id: '3',
               label: 'Person A',
+              ownerGroupName: null,
               imageFaceCount: 2,
               imageFaces: [
                 {
@@ -60,6 +61,7 @@ describe('PeoplePage component', () => {
               __typename: 'FaceGroup',
               id: '1',
               label: 'Person B',
+              ownerGroupName: null,
               imageFaceCount: 1,
               imageFaces: [],
             },
@@ -104,6 +106,7 @@ describe('FaceDetails component', () => {
   const faceGroup: myFaces_myFaceGroups = {
     id: '3',
     label: null,
+    ownerGroupName: null,
     imageFaceCount: 2,
     imageFaces: [
       {

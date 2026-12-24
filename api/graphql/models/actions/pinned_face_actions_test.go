@@ -20,7 +20,11 @@ func TestPinnedFaceGroups(t *testing.T) {
 	require.NoError(t, err)
 
 	samuel, oma, merged := "Samuel", "Oma", "Sam"
-	groups := []models.FaceGroup{{Label: &samuel}, {Label: &oma}, {Label: &merged}}
+	groups := []models.FaceGroup{
+		{Label: &samuel, OwnerUserID: &julian.ID},
+		{Label: &oma, OwnerUserID: &julian.ID},
+		{Label: &merged, OwnerUserID: &julian.ID},
+	}
 	require.NoError(t, db.Create(&groups).Error)
 
 	labels := func(user *models.User) []string {

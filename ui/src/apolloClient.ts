@@ -186,6 +186,11 @@ const memoryCache = new InMemoryCache({
         imageFaces: paginateCache(['order', 'seed', 'year']),
       },
     },
+    PersonView: {
+      fields: {
+        media: paginateCache(['order', 'seed', 'year']),
+      },
+    },
     Query: {
       fields: {
         myTimeline: paginateCache(['onlyFavorites', 'order', 'seed']),

@@ -20,6 +20,16 @@ func (fd *faceDetector) RebuildFaces(db *gorm.DB) error {
 	}
 	updateRebuildStatus(func(s *RebuildStatus) { s.Total = len(mediaIDs) })
 
+	// every person belongs to the owner of its photos: named persons are
+	// kept per owner
+	if _, err := models.SyncFaceGroupOwners(db); err != nil {
+		return errors.Wrap(err, "sort persons by owner")
+	}
+	scopes, err := models.LoadFaceScopes(db)
+	if err != nil {
+		return err
+	}
+
 	oldByMedia, rejected, err := loadOldFaces(db)
 	if err != nil {
 		return err
@@ -42,7 +52,7 @@ func (fd *faceDetector) RebuildFaces(db *gorm.DB) error {
 			continue
 		}
 
-		faces = append(faces, matchOldFaces(mediaID, oldByMedia[mediaID], found)...)
+		faces = append(faces, matchOldFaces(mediaID, scopes.ForAlbum(media.AlbumID), oldByMedia[mediaID], found)...)
 		searched = append(searched, mediaID)
 		updateRebuildStatus(func(s *RebuildStatus) { s.Done = i + 1 })
 
@@ -144,6 +154,7 @@ func saveRebuiltFaces(tx *gorm.DB, searched []int, faces []rebuiltFace, rejected
 			continue
 		}
 		group := models.FaceGroup{}
+		group.SetScope(faces[i].scope)
 		if err := tx.Create(&group).Error; err != nil {
 			return errors.Wrap(err, "create person")
 		}
@@ -211,10 +222,7 @@ func saveRebuiltFaces(tx *gorm.DB, searched []int, faces []rebuiltFace, rejected
 	}
 	for start := 0; start < len(emptyIDs); start += batch {
 		ids := emptyIDs[start:min(start+batch, len(emptyIDs))]
-		if err := tx.Where("face_group_id IN (?)", ids).Delete(&models.FaceRejection{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("face_group_id IN (?)", ids).Delete(&models.PinnedFaceGroup{}).Error; err != nil {
+		if err := models.ForgetFaceGroups(tx, ids); err != nil {
 			return err
 		}
 		if err := tx.Where("id IN (?)", ids).Delete(&models.FaceGroup{}).Error; err != nil {

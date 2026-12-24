@@ -22,43 +22,26 @@ var ErrFaceDetectorNotInitialized = errors.New("face detector not initialized")
 // into another one, or whose photos the user does not own.
 var ErrFaceGroupNotFound = errors.New("this person no longer exists or belongs to another user's photos; please reload the page")
 
-// userAlbumIDsQuery selects the ids of the albums the user owns, as a
-// subquery: the database resolves it, instead of a long list of ids being
-// loaded and sent back with every query.
+// userAlbumIDsQuery selects the ids of the albums whose faces the user sees:
+// their own and their groups' albums. It is a subquery: the database
+// resolves it, instead of a long list of ids being loaded and sent back with
+// every query.
 func userAlbumIDsQuery(db *gorm.DB, user *models.User) *gorm.DB {
-	return db.Table("user_albums").Select("album_id").Where("user_id = ?", user.ID)
+	return models.BrowsableAlbumIDs(db, user.ID)
 }
 
+// ErrFaceGroupOtherOwner is returned when faces would move between the
+// persons of different owners, e.g. from a family photo to a private person.
+var ErrFaceGroupOtherOwner = errors.New("these persons belong to different owners: faces can only move between persons of the same photos")
+
+// userOwnedFaceGroup returns the person when the user sees it: one of their
+// own, or one of their groups'. Group members may all change its persons.
 func userOwnedFaceGroup(db *gorm.DB, user *models.User, faceGroupID int) (*models.FaceGroup, error) {
-	if user.Admin {
-		var faceGroup models.FaceGroup
-		if err := db.Where("id = ?", faceGroupID).Find(&faceGroup).Error; err != nil {
-			return nil, err
-		}
-		if faceGroup.ID == 0 {
-			return nil, ErrFaceGroupNotFound
-		}
-
-		return &faceGroup, nil
-	}
-
-	userAlbumIDs := userAlbumIDsQuery(db, user)
-
-	// Verify that user owns at least one of the images in the face group
-	imageFaceQuery := db.
-		Select("image_faces.id").
-		Table("image_faces").
-		Joins("JOIN media ON media.id = image_faces.media_id").
-		Where(mediaAlbumIDInQuestion, userAlbumIDs)
-
-	faceGroupQuery := db.
-		Model(&models.FaceGroup{}).
-		Joins("JOIN image_faces ON face_groups.id = image_faces.face_group_id").
-		Where("face_groups.id = ?", faceGroupID).
-		Where(imageFacesIDInQuestion, imageFaceQuery)
-
 	var faceGroup models.FaceGroup
-	if err := faceGroupQuery.Find(&faceGroup).Error; err != nil {
+	if err := db.
+		Where("id = ?", faceGroupID).
+		Where("id IN (?)", models.VisibleFaceGroupIDs(db, user.ID)).
+		Find(&faceGroup).Error; err != nil {
 		return nil, err
 	}
 	// Find reports no error when nothing matches: without this check an empty
@@ -70,21 +53,48 @@ func userOwnedFaceGroup(db *gorm.DB, user *models.User, faceGroupID int) (*model
 	return &faceGroup, nil
 }
 
+// sameFaceOwner reports whether all persons belong to the same owner.
+func sameFaceOwner(groups ...*models.FaceGroup) bool {
+	for _, g := range groups[1:] {
+		if g.Scope() != groups[0].Scope() {
+			return false
+		}
+	}
+	return true
+}
+
+// facesOwner returns the owner of the persons the faces belong to, or
+// ErrFaceGroupOtherOwner when they belong to different owners.
+func facesOwner(tx *gorm.DB, imageFaces []*models.ImageFace) (models.FaceScope, error) {
+	ids := make([]int, 0, len(imageFaces))
+	for _, f := range imageFaces {
+		ids = append(ids, f.FaceGroupID)
+	}
+	var groups []*models.FaceGroup
+	if err := tx.Where("id IN (?)", ids).Find(&groups).Error; err != nil {
+		return models.FaceScope{}, err
+	}
+	if len(groups) == 0 {
+		return models.FaceScope{}, ErrFaceGroupNotFound
+	}
+	if !sameFaceOwner(groups...) {
+		return models.FaceScope{}, ErrFaceGroupOtherOwner
+	}
+	return groups[0].Scope(), nil
+}
+
+// getUserOwnedImageFaces returns the faces the user may change: faces of
+// persons they see, on photos of their own or their groups.
 func getUserOwnedImageFaces(tx *gorm.DB, user *models.User, imageFaceIDs []int) ([]*models.ImageFace, error) {
 
 	if len(imageFaceIDs) == 0 {
 		return nil, nil
 	}
 
-	query := tx.Model(&models.ImageFace{})
-
-	if !user.Admin {
-		userAlbumIDs := userAlbumIDsQuery(tx, user)
-
-		query = query.
-			Joins("JOIN media ON media.id = image_faces.media_id").
-			Where(mediaAlbumIDInQuestion, userAlbumIDs)
-	}
+	query := tx.Model(&models.ImageFace{}).
+		Joins("JOIN media ON media.id = image_faces.media_id").
+		Where(mediaAlbumIDInQuestion, userAlbumIDsQuery(tx, user)).
+		Where("image_faces.face_group_id IN (?)", models.VisibleFaceGroupIDs(tx, user.ID))
 
 	var userOwnedImageFaces []*models.ImageFace
 	if err := query.
@@ -127,7 +137,7 @@ func deleteEmptyFaceGroups(sourceFaceGroups []*models.FaceGroup, tx *gorm.DB) er
 		}
 
 		if count == 0 {
-			if err := tx.Where(faceGroupIDIsQuestion, faceGroup.ID).Delete(&models.PinnedFaceGroup{}).Error; err != nil {
+			if err := models.ForgetFaceGroups(tx, []int{faceGroup.ID}); err != nil {
 				return err
 			}
 			if err := tx.Delete(&faceGroup).Error; err != nil {

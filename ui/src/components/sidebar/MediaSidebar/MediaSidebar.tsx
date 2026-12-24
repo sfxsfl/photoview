@@ -105,6 +105,7 @@ export const SIDEBAR_MEDIA_QUERY = gql`
         faceGroup {
           id
           label
+          ownerGroupName
           imageFaceCount
         }
         media {

@@ -1,0 +1,32 @@
+"A saved selection of photos by the people on them: the photos that show all included people and none of the excluded ones"
+type PersonView {
+  id: ID!
+  name: String!
+  "The photos show all of these people"
+  includePersons: [FaceGroup!]!
+  "The photos show none of these people"
+  excludePersons: [FaceGroup!]!
+  "The photos, ordered as asked: newest first when not given; with year, only photos taken that year"
+  media(paginate: Pagination, order: PhotoOrder, seed: Int, year: Int): [Media!]!
+  "The years the photos were taken, newest first"
+  years: [Int!]!
+}
+
+extend type Query {
+  "The views of the logged in user, oldest first"
+  myPersonViews: [PersonView!]! @isAuthorized
+  "One of the views of the logged in user"
+  personView(id: ID!): PersonView! @isAuthorized
+}
+
+extend type Mutation {
+  "Create a view, or change the view with the given id"
+  savePersonView(
+    id: ID
+    name: String!
+    includePersonIds: [ID!]!
+    excludePersonIds: [ID!]!
+  ): PersonView! @isAuthorized
+  "Delete one of the user's views; returns its id"
+  deletePersonView(id: ID!): ID! @isAuthorized
+}

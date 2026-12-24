@@ -193,6 +193,9 @@
         "title": "Muovi immagini volto"
       }
     },
+    "owner_group": {
+      "title": ""
+    },
     "recognize_unlabeled_faces_button": "Identifica facce senza etichetta",
     "selection": {
       "assign": "",
@@ -207,13 +210,44 @@
       "search_images_placeholder": "Ricerca immagini..."
     }
   },
+  "person_view": {
+    "delete": {
+      "description": "",
+      "title": ""
+    },
+    "editor": {
+      "choose_with": "",
+      "description": "",
+      "name": "",
+      "name_placeholder": "",
+      "search": "",
+      "title_edit": "",
+      "title_new": "",
+      "with": "",
+      "without": ""
+    },
+    "new": {
+      "button": "",
+      "title": ""
+    },
+    "page": {
+      "edit": "",
+      "empty": "",
+      "with": "",
+      "without": ""
+    },
+    "summary": {
+      "with": "",
+      "with_without": ""
+    }
+  },
   "photo_gallery": {
     "select_photo": ""
   },
   "photo_order": {
     "label": "",
-    "newest_first": "Data di scatto, decrescente",
-    "oldest_first": "Data di scatto, crescente",
+    "newest_first": "Decrescente",
+    "oldest_first": "Crescente",
     "random": "",
     "reshuffle": ""
   },

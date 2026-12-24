@@ -7,12 +7,9 @@ import MediaGallery from '../../../components/photoGallery/MediaGallery'
 import { mediaGalleryReducer } from '../../../components/photoGallery/mediaGalleryReducer'
 import useScrollPagination from '../../../hooks/useScrollPagination'
 import FaceGroupTitle from './FaceGroupTitle'
-import PhotoOrderControl, {
-  newSeed,
-} from '../../../components/photoGallery/PhotoOrderControl'
+import PhotoOrderControl from '../../../components/photoGallery/PhotoOrderControl'
+import usePhotoOrderParams from '../../../components/photoGallery/usePhotoOrderParams'
 import YearFilter from '../../../components/photoGallery/YearFilter'
-import { PhotoOrder } from '../../../__generated__/globalTypes'
-import useURLParameters from '../../../hooks/useURLParameters'
 import {
   singleFaceGroup,
   singleFaceGroupVariables,
@@ -31,6 +28,7 @@ export const SINGLE_FACE_GROUP = gql`
       id
       label
       pinned
+      ownerGroupName
       years
       imageFaces(
         paginate: { limit: $limit, offset: $offset }
@@ -72,36 +70,8 @@ type SingleFaceGroupProps = {
 
 const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
   const { t } = useTranslation()
-  const { getParam, setParams } = useURLParameters()
-
-  const orderParam = getParam('order')
-  const order =
-    orderParam == 'oldest'
-      ? PhotoOrder.OLDEST_FIRST
-      : orderParam == 'random'
-      ? PhotoOrder.RANDOM
-      : PhotoOrder.NEWEST_FIRST
-  const seed = parseInt(getParam('seed') ?? '') || 1
-  const setOrder = (value: PhotoOrder) =>
-    setParams([
-      {
-        key: 'order',
-        value:
-          value == PhotoOrder.OLDEST_FIRST
-            ? 'oldest'
-            : value == PhotoOrder.RANDOM
-            ? 'random'
-            : null,
-      },
-      {
-        key: 'seed',
-        value: value == PhotoOrder.RANDOM ? `${newSeed()}` : null,
-      },
-    ])
-  const year = parseInt(getParam('year') ?? '') || null
-  const setYear = (value: number | null) =>
-    setParams([{ key: 'year', value: value === null ? null : `${value}` }])
-  const reshuffle = () => setParams([{ key: 'seed', value: `${newSeed()}` }])
+  const { order, seed, setOrder, year, setYear, reshuffle } =
+    usePhotoOrderParams()
 
   const { data, error, loading, fetchMore, refetch } = useQuery<
     singleFaceGroup,

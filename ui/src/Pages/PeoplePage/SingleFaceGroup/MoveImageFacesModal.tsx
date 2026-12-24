@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import SelectFaceGroupTable from './SelectFaceGroupTable'
 import SelectImageFacesTable from './SelectImageFacesTable'
 import { MY_FACES_QUERY } from '../PeoplePage'
+import { sameFaceOwner } from '../faceOwner'
 import {
   singleFaceGroup_faceGroup,
   singleFaceGroup_faceGroup_imageFaces,
@@ -137,7 +138,7 @@ const MoveImageFacesModal = ({
   } else {
     if (faceGroupsData && faceGroup) {
       const filteredFaceGroups = faceGroupsData.myFaceGroups.filter(
-        x => x.id != faceGroup.id
+        x => x.id != faceGroup.id && sameFaceOwner(x, faceGroup)
       )
       table = (
         <SelectFaceGroupTable

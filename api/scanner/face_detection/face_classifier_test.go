@@ -3,6 +3,7 @@ package face_detection
 import (
 	"testing"
 
+	"github.com/photoview/photoview/api/graphql/models"
 	_ "github.com/photoview/photoview/api/test_utils/flags"
 )
 
@@ -85,5 +86,18 @@ func TestInsertNearest(t *testing.T) {
 	}
 	if len(d) != 3 || d[0] != 1 || d[1] != 2 || d[2] != 3 {
 		t.Errorf("expected [1 2 3], got %v", d)
+	}
+}
+
+func TestClassifyFaceWithinScope(t *testing.T) {
+	stefan := models.FaceScope{UserID: 2}
+	family := models.FaceScope{UserGroupID: 1}
+	samples := []faceSample{{descriptor: descriptorAt(0.1), faceGroupID: 1, mediaID: 10, scope: stefan}}
+
+	if got := classifyFace(samples, faceQuery{mediaID: 99, scope: family, named: map[int32]bool{1: true}}); got != -1 {
+		t.Errorf("a family face must not join a private person, got %d", got)
+	}
+	if got := classifyFace(samples, faceQuery{mediaID: 99, scope: stefan, named: map[int32]bool{1: true}}); got != 1 {
+		t.Errorf("expected stefan's person, got %d", got)
 	}
 }

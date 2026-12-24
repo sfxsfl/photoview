@@ -86,6 +86,10 @@ export interface singleFaceGroup_faceGroup {
    */
   label: string | null;
   /**
+   * The name of the group the person belongs to, for the faces on its photos; null for a person of the user's own photos
+   */
+  ownerGroupName: string | null;
+  /**
    * Whether the logged in user pinned this person to the side menu
    */
   pinned: boolean;

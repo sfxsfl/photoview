@@ -190,6 +190,9 @@
         "title": ""
       }
     },
+    "owner_group": {
+      "title": ""
+    },
     "recognize_unlabeled_faces_button": "Identifiera omärkta ansikten",
     "selection": {
       "assign": "",
@@ -204,13 +207,44 @@
       "search_images_placeholder": ""
     }
   },
+  "person_view": {
+    "delete": {
+      "description": "",
+      "title": ""
+    },
+    "editor": {
+      "choose_with": "",
+      "description": "",
+      "name": "",
+      "name_placeholder": "",
+      "search": "",
+      "title_edit": "",
+      "title_new": "",
+      "with": "",
+      "without": ""
+    },
+    "new": {
+      "button": "",
+      "title": ""
+    },
+    "page": {
+      "edit": "",
+      "empty": "",
+      "with": "",
+      "without": ""
+    },
+    "summary": {
+      "with": "",
+      "with_without": ""
+    }
+  },
   "photo_gallery": {
     "select_photo": ""
   },
   "photo_order": {
     "label": "",
-    "newest_first": "Fotodatum, fallande",
-    "oldest_first": "Fotodatum, stigande",
+    "newest_first": "Fallande",
+    "oldest_first": "Stigande",
     "random": "",
     "reshuffle": ""
   },
