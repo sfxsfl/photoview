@@ -109,7 +109,9 @@ const SlideshowControls = ({
       <div className="w-px h-6 bg-white/30 mx-1" />
       <RoundButton
         label={
-          playing ? t('slideshow.pause', 'Pause') : t('slideshow.play', 'Play')
+          playing
+            ? t('slideshow.pause', 'Pause (G)')
+            : t('slideshow.play', 'Play slideshow (G)')
         }
         onClick={() => setPlaying(!playing)}
       >

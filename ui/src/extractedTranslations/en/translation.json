@@ -588,8 +588,8 @@
   },
   "slideshow": {
     "faster": "Shorter (−1 second)",
-    "pause": "Pause",
-    "play": "Play",
+    "pause": "Pause (G)",
+    "play": "Play slideshow (G)",
     "seconds": "{{seconds}} s",
     "slower": "Longer (+1 second)",
     "start": "Play slideshow"

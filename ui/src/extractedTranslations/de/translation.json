@@ -588,8 +588,8 @@
   },
   "slideshow": {
     "faster": "Kürzer (−1 Sekunde)",
-    "pause": "Pause",
-    "play": "Abspielen",
+    "pause": "Pause (G)",
+    "play": "Diashow abspielen (G)",
     "seconds": "{{seconds}} s",
     "slower": "Länger (+1 Sekunde)",
     "start": "Diashow abspielen"

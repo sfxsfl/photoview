@@ -604,8 +604,8 @@
   },
   "slideshow": {
     "faster": "",
-    "pause": "",
-    "play": "",
+    "pause": "Pause (G)",
+    "play": "Play slideshow (G)",
     "seconds": "",
     "slower": "",
     "start": ""

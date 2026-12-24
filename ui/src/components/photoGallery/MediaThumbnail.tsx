@@ -270,6 +270,7 @@ export const MediaThumbnail = ({
   return (
     <MediaContainer
       key={media.id}
+      data-media-id={media.id}
       style={{
         cursor: 'pointer',
         minWidth: `clamp(124px, ${minWidth}px, 100% - 8px)`,

@@ -65,6 +65,21 @@ const SlideshowProgress = styled.div<{ $seconds: number }>`
 // the slideshow controls hide after this long without moving the mouse
 const CONTROLS_HIDE_MS = 2500
 
+/**
+ * Brings the gallery's thumbnail of a photo into view, so after a viewer or a
+ * slideshow of hundreds of photos the user goes on from the last one shown
+ * instead of searching for it. It is marked as the active one already.
+ */
+export const scrollToMediaThumbnail = (mediaId: string) => {
+  const thumbnail = document.querySelector(`[data-media-id="${mediaId}"]`)
+  if (!thumbnail) return
+  const rect = thumbnail.getBoundingClientRect()
+  // already in full view below the sticky header: leave the page where it is
+  const headerSpace = 120
+  if (rect.top >= headerSpace && rect.bottom <= window.innerHeight) return
+  thumbnail.scrollIntoView?.({ block: 'center' })
+}
+
 type PresentViewProps = {
   className?: string
   imageLoaded?(): void
@@ -98,6 +113,28 @@ const PresentView = ({
     onFullscreenLeft: close,
   })
   const [controlsShown, setControlsShown] = useState(true)
+
+  // The page goes back to the thumbnail of the photo shown last. The browser
+  // would otherwise put it back where it was when the viewer opened, when the
+  // history entry the viewer pushed is popped again on closing.
+  const lastMediaId = useRef(activeMedia.id)
+  lastMediaId.current = activeMedia.id
+  useEffect(() => {
+    const restoration = history.scrollRestoration
+    history.scrollRestoration = 'manual'
+    return () => {
+      const id = lastMediaId.current
+      const scroll = () => scrollToMediaThumbnail(id)
+      // once the gallery is laid out again without the viewer, and again
+      // when leaving fullscreen has given the window its own size back
+      setTimeout(scroll, 0)
+      window.addEventListener('resize', scroll)
+      setTimeout(() => {
+        window.removeEventListener('resize', scroll)
+        history.scrollRestoration = restoration
+      }, 1000)
+    }
+  }, [])
   const hideControlsTimer = useRef<ReturnType<typeof setTimeout>>()
 
   const showControls = () => {
@@ -110,7 +147,7 @@ const PresentView = ({
   }
 
   useEffect(() => {
-    if (slideshow.active) showControls()
+    showControls()
     return () => clearTimeout(hideControlsTimer.current)
   }, [slideshow.playing])
 
@@ -162,6 +199,16 @@ const PresentView = ({
 
   useEffect(() => {
     const keyDownEvent = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        // leave browser shortcuts alone
+      } else if (e.key == 'g' || e.key == 'G') {
+        // G for go: starts the slideshow from the photo shown, or resumes it
+        showControls()
+        if (slideshow.playing) slideshow.setPlaying(false)
+        else slideshow.begin()
+        return
+      }
+
       if (slideshow.active) {
         showControls()
         if (e.key == '+' || e.key == 'Add') {
@@ -214,28 +261,28 @@ const PresentView = ({
       className={className}
       $besidePanel={infoOpen && pinned && sidebarContent != null}
       onPointerDown={event => {
-        if (!slideshow.active) return
         showControls()
+        if (!slideshow.active) return
         // a tap or click stops it, except on its own controls
         const onControls = (event.target as Element).closest?.(
           '[data-slideshow-controls]'
         )
         if (slideshow.playing && !onControls) slideshow.setPlaying(false)
       }}
-      onMouseMove={() => {
-        if (slideshow.active) showControls()
-      }}
+      onMouseMove={showControls}
     >
       <PreventScroll />
-      {slideshow.active && (
-        <SlideshowControls
-          playing={slideshow.playing}
-          seconds={slideshow.seconds}
-          visible={controlsShown || !slideshow.playing}
-          setPlaying={slideshow.setPlaying}
-          setSeconds={slideshow.setSeconds}
-        />
-      )}
+      <SlideshowControls
+        playing={slideshow.playing}
+        seconds={slideshow.seconds}
+        // a paused slideshow keeps them; a photo opened by a click shows them
+        // like its other controls, on moving the mouse or a tap
+        visible={controlsShown || (slideshow.active && !slideshow.playing)}
+        setPlaying={playing =>
+          playing ? slideshow.begin() : slideshow.setPlaying(false)
+        }
+        setSeconds={slideshow.setSeconds}
+      />
       {slideshow.playing && (
         <SlideshowProgress
           key={`${activeMedia.id}-${slideshow.seconds}`}

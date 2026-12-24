@@ -26,9 +26,11 @@ const makeMedia = (id: string, type = MediaType.Photo): MediaGalleryFields => ({
 const Harness = ({
   media,
   wraps = true,
+  slideshow = true,
 }: {
   media: MediaGalleryFields[]
   wraps?: boolean
+  slideshow?: boolean
 }) => {
   const [state, dispatch] = useReducer(
     (
@@ -39,7 +41,7 @@ const Harness = ({
       !wraps && a.type == 'nextImage' && s.activeIndex == s.media.length - 1
         ? s
         : mediaGalleryReducer(s, a),
-    { presenting: true, slideshow: true, activeIndex: 0, media }
+    { presenting: true, slideshow, activeIndex: 0, media }
   )
   return (
     <>
@@ -114,7 +116,9 @@ test('any other key stops it, space plays on', () => {
   fireEvent.keyDown(document, { key: 'a' })
   wait(20000)
   expect(active()).toBe('1')
-  expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'Play slideshow (G)' })
+  ).toBeInTheDocument()
 
   fireEvent.keyDown(document, { key: ' ' })
   wait(5000)
@@ -134,7 +138,7 @@ test('a tap on the photo stops it, the controls do not', () => {
   wait(20000)
   expect(active()).toBe('2')
 
-  fireEvent.click(screen.getByRole('button', { name: 'Play' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Play slideshow (G)' }))
   wait(6000)
   expect(active()).toBe('3')
 })
@@ -157,18 +161,70 @@ test('stops at the end of a gallery that does not start again', () => {
   expect(active()).toBe('2')
   wait(5000)
   expect(active()).toBe('2')
-  expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'Play slideshow (G)' })
+  ).toBeInTheDocument()
 })
 
-test('a plain presentation shows no slideshow controls', () => {
+test('a photo opened by a click starts the slideshow with G or its play button', () => {
+  const requestFullscreen = vi.fn(() => Promise.resolve())
+  document.documentElement.requestFullscreen = requestFullscreen
   render(
-    <PresentView
-      activeMedia={makeMedia('1')}
-      dispatchMedia={vi.fn()}
-      disableSaveCloseInHistory
+    <Harness
+      media={[makeMedia('1'), makeMedia('2'), makeMedia('3')]}
+      slideshow={false}
     />
   )
-  expect(screen.queryByTestId('slideshow-controls')).toBeNull()
+
+  // not playing, and its controls hide like the viewer's other ones
+  expect(screen.getByTestId('slideshow-controls')).not.toHaveClass('opacity-0')
+  wait(3000)
+  expect(screen.getByTestId('slideshow-controls')).toHaveClass('opacity-0')
+  wait(10000)
+  expect(active()).toBe('1')
+
+  fireEvent.keyDown(document, { key: 'g' })
+  expect(requestFullscreen).toHaveBeenCalledTimes(1)
+  wait(5000)
+  expect(active()).toBe('2')
+
+  // G pauses it again, and goes on
+  fireEvent.keyDown(document, { key: 'G' })
+  wait(20000)
+  expect(active()).toBe('2')
+  fireEvent.keyDown(document, { key: 'g' })
+  wait(5000)
+  expect(active()).toBe('3')
+})
+
+test('the play button of a photo opened by a click starts it too', () => {
+  document.documentElement.requestFullscreen = vi.fn(() => Promise.resolve())
+  render(<Harness media={[makeMedia('1'), makeMedia('2')]} slideshow={false} />)
+
+  fireEvent.mouseMove(screen.getByTestId('present-overlay'))
+  fireEvent.click(screen.getByRole('button', { name: 'Play slideshow (G)' }))
+  expect(document.documentElement.requestFullscreen).toHaveBeenCalled()
+  wait(5000)
+  expect(active()).toBe('2')
+})
+
+test('closing the viewer brings the last photo shown into view', () => {
+  const thumbnail = document.createElement('div')
+  thumbnail.dataset.mediaId = '2'
+  thumbnail.getBoundingClientRect = () =>
+    ({ top: 5000, bottom: 5200 } as DOMRect)
+  thumbnail.scrollIntoView = vi.fn()
+  document.body.appendChild(thumbnail)
+
+  const { unmount } = render(
+    <Harness media={[makeMedia('1'), makeMedia('2')]} />
+  )
+  wait(5000)
+  expect(active()).toBe('2')
+  unmount()
+  wait(1000)
+  expect(thumbnail.scrollIntoView).toHaveBeenCalledWith({ block: 'center' })
+  thumbnail.remove()
 })
 
 test('leaving fullscreen, e.g. with Escape, ends the slideshow', () => {

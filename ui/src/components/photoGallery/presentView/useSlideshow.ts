@@ -7,6 +7,7 @@ import {
   SLIDESHOW_MAX_SECONDS,
   SLIDESHOW_MIN_SECONDS,
 } from './SlideshowControls'
+import { enterFullscreen } from '../SlideshowButton'
 
 // a gallery of videos only would otherwise skip forever
 const MAX_SKIPPED_VIDEOS = 500
@@ -31,7 +32,7 @@ const useSlideshow = ({
   onFullscreenLeft(): void
 }) => {
   // the controls stay once a slideshow has started in this viewer
-  const [active] = useState(start)
+  const [active, setActive] = useState(start)
   const [playing, setPlaying] = useState(start)
   const [seconds, setSecondsState] = useState(savedSlideshowSeconds)
   const [tick, setTick] = useState(0)
@@ -131,7 +132,15 @@ const useSlideshow = ({
     []
   )
 
-  return { active, playing, setPlaying, seconds, setSeconds }
+  /** starts or resumes it in fullscreen, e.g. from a photo opened by a click */
+  const begin = () => {
+    // fullscreen needs the click or key press itself, not a later effect
+    if (!document.fullscreenElement) enterFullscreen()
+    setActive(true)
+    setPlaying(true)
+  }
+
+  return { active, playing, setPlaying, begin, seconds, setSeconds }
 }
 
 export default useSlideshow
