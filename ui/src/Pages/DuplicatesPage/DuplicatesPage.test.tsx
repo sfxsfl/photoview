@@ -24,6 +24,15 @@ vi.mock('../../components/routes/AuthorizedRoute', () => ({
 
 const isAdmin = vi.mocked(useIsAdmin)
 
+// more sets load while scrolling
+beforeAll(() => {
+  global.IntersectionObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof IntersectionObserver
+})
+
 const media = (id: string, path: string) => ({
   __typename: 'Media',
   id,
@@ -55,7 +64,7 @@ const duplicatesQuery = (
 ): MockedResponse => ({
   request: {
     query: DUPLICATE_MEDIA_QUERY,
-    variables: { match: DuplicateMatch.CONTENT },
+    variables: { match: DuplicateMatch.CONTENT, limit: 30, offset: 0 },
   },
   result: {
     data: {
@@ -201,7 +210,7 @@ describe('same file name', () => {
   const byName = (sets: ReturnType<typeof media>[][]): MockedResponse => ({
     request: {
       query: DUPLICATE_MEDIA_QUERY,
-      variables: { match: DuplicateMatch.FILE_NAME },
+      variables: { match: DuplicateMatch.FILE_NAME, limit: 30, offset: 0 },
     },
     result: {
       data: {
@@ -340,6 +349,116 @@ describe('same file name', () => {
     await userEvent.click(trash[0])
 
     expect(await screen.findByText('No duplicates found')).toBeInTheDocument()
+  })
+})
+
+describe('marking files', () => {
+  const twoSets = duplicatesQuery([
+    {
+      checksum: 'aaa',
+      media: [media('1', '/photos/a.jpg'), media('2', '/photos/copy/a.jpg')],
+    },
+    {
+      checksum: 'bbb',
+      media: [media('3', '/photos/b.jpg'), media('4', '/photos/copy/b.jpg')],
+    },
+  ])
+
+  test('moves the marked files of several sets to the trash at once', async () => {
+    isAdmin.mockReturnValue(true)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const trashed = (id: string) => ({
+      __typename: 'Media',
+      id,
+      trashed: true,
+      album: { __typename: 'Album', id: '7' },
+    })
+
+    render(
+      <MockedProvider
+        mocks={[
+          twoSets,
+          {
+            request: {
+              query: TRASH_MEDIA_MUTATION,
+              variables: { mediaIds: ['2', '4'] },
+            },
+            result: { data: { trashMedia: [trashed('2'), trashed('4')] } },
+          },
+        ]}
+      >
+        <DuplicatesPage />
+      </MockedProvider>
+    )
+
+    await userEvent.click(
+      await screen.findByLabelText('Mark /photos/copy/a.jpg for the trash')
+    )
+    await userEvent.click(
+      screen.getByLabelText('Mark /photos/copy/b.jpg for the trash')
+    )
+    expect(screen.getByTestId('duplicate-selection-bar')).toHaveTextContent(
+      '2 marked'
+    )
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Move to trash (2)' })
+    )
+    expect(confirm).toHaveBeenCalledWith(
+      'Move the 2 marked files to the trash? The files stay on disk.'
+    )
+
+    // the sets have one file left each: they are no duplicates any more, and
+    // go without loading the list again
+    expect(await screen.findByText('No duplicates found')).toBeInTheDocument()
+    expect(screen.queryByTestId('duplicate-selection-bar')).toBeNull()
+
+    confirm.mockRestore()
+  })
+
+  test('warns when all files of a set are marked', async () => {
+    isAdmin.mockReturnValue(true)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+
+    render(
+      <MockedProvider mocks={[twoSets]}>
+        <DuplicatesPage />
+      </MockedProvider>
+    )
+
+    await userEvent.click(
+      await screen.findByLabelText('Mark /photos/a.jpg for the trash')
+    )
+    await userEvent.click(
+      screen.getByLabelText('Mark /photos/copy/a.jpg for the trash')
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Move to trash (2)' })
+    )
+    expect(confirm).toHaveBeenCalledWith(
+      expect.stringContaining('of 1 sets all files are marked')
+    )
+
+    // cleared again
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Clear selection' })
+    )
+    expect(screen.queryByTestId('duplicate-selection-bar')).toBeNull()
+
+    confirm.mockRestore()
+  })
+
+  test('regular users cannot mark files', async () => {
+    isAdmin.mockReturnValue(false)
+
+    render(
+      <MockedProvider mocks={[twoSets]}>
+        <DuplicatesPage />
+      </MockedProvider>
+    )
+
+    await screen.findByText('/photos/copy/a.jpg')
+    expect(screen.queryByTestId('duplicate-select')).toBeNull()
   })
 })
 

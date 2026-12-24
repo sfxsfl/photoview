@@ -1,5 +1,13 @@
 import React, { useState } from 'react'
-import { ApolloCache, gql, useMutation, useQuery } from '@apollo/client'
+import {
+  ApolloCache,
+  gql,
+  Reference,
+  useMutation,
+  useQuery,
+} from '@apollo/client'
+import useScrollPagination from '../../hooks/useScrollPagination'
+import PaginateLoader from '../../components/PaginateLoader'
 import { useTranslation } from 'react-i18next'
 import Layout from '../../components/layout/Layout'
 import { ProtectedImage } from '../../components/photoGallery/ProtectedMedia'
@@ -31,8 +39,11 @@ import {
 } from './__generated__/trashDuplicates'
 
 export const DUPLICATE_MEDIA_QUERY = gql`
-  query myDuplicateMedia($match: DuplicateMatch) {
-    myDuplicateMedia(match: $match) {
+  query myDuplicateMedia($match: DuplicateMatch, $limit: Int!, $offset: Int!) {
+    myDuplicateMedia(
+      match: $match
+      paginate: { limit: $limit, offset: $offset }
+    ) {
       key
       checksum
       media {
@@ -78,6 +89,76 @@ export const TRASH_DUPLICATES_MUTATION = gql`
   }
 `
 
+/** Duplicate sets loaded at a time: more follow while scrolling */
+export const DUPLICATES_PAGE_SIZE = 30
+
+type CachedSet = { media: Reference[] }
+
+/**
+ * Takes trashed files out of the loaded duplicate sets, and sets with fewer
+ * than two files left out of the list, instead of loading it all again.
+ */
+export const removeTrashedFromCache = (
+  cache: ApolloCache<unknown>,
+  trashed: { id: string; album?: { id: string } | null }[]
+) => {
+  const ids = new Set(trashed.map(media => media.id))
+  cache.modify({
+    id: 'ROOT_QUERY',
+    fields: {
+      myDuplicateMedia(existing: CachedSet[], { readField }) {
+        return existing
+          .map(set => ({
+            ...set,
+            media: set.media.filter(
+              media => !ids.has(readField<string>('id', media) ?? '')
+            ),
+          }))
+          .filter(set => set.media.length > 1)
+      },
+    },
+  })
+  trashed.forEach(media =>
+    evictTrashedMedia(cache, media.id, media.album?.id, ['myDuplicateMedia'])
+  )
+}
+
+/** Photos the user marked to move to the trash together, by media id */
+type DuplicateSelection = {
+  selected: Set<string>
+  toggle(mediaID: string): void
+}
+
+/** The check in the corner of a file's preview, to mark it for the trash */
+const SelectCheck = ({
+  media,
+  selection,
+}: {
+  media: { id: string; path: string }
+  selection?: DuplicateSelection
+}) => {
+  const { t } = useTranslation()
+  if (!selection) return null
+  const checked = selection.selected.has(media.id)
+  return (
+    <input
+      type="checkbox"
+      data-testid="duplicate-select"
+      className="absolute z-[1] top-2 left-2 w-6 h-6 cursor-pointer accent-red-600"
+      checked={checked}
+      onChange={() => selection.toggle(media.id)}
+      title={t('duplicates_page.select', 'Mark for the trash')}
+      aria-label={t(
+        'duplicates_page.select_path',
+        'Mark {{path}} for the trash',
+        {
+          path: media.path,
+        }
+      )}
+    />
+  )
+}
+
 export const formatFileSize = (bytes: number | null) => {
   if (bytes === null) return null
   if (bytes < 1024) return `${bytes} B`
@@ -88,9 +169,10 @@ export const formatFileSize = (bytes: number | null) => {
 type DuplicateSetProps = {
   set: myDuplicateMedia_myDuplicateMedia
   canTrash: boolean
+  selection?: DuplicateSelection
 }
 
-const DuplicateSet = ({ set, canTrash }: DuplicateSetProps) => {
+const DuplicateSet = ({ set, canTrash, selection }: DuplicateSetProps) => {
   const { t } = useTranslation()
   const [keepId, setKeepId] = useState(set.media[0].id)
   const [error, setError] = useState<string | null>(null)
@@ -100,9 +182,7 @@ const DuplicateSet = ({ set, canTrash }: DuplicateSetProps) => {
     trashDuplicatesVariables
   >(TRASH_DUPLICATES_MUTATION, {
     update: (cache, { data }) => {
-      data?.trashDuplicates.forEach(media =>
-        evictTrashedMedia(cache, media.id, media.album.id)
-      )
+      if (data) removeTrashedFromCache(cache, data.trashDuplicates)
     },
     onError: error => setError(error.message),
   })
@@ -142,7 +222,8 @@ const DuplicateSet = ({ set, canTrash }: DuplicateSetProps) => {
       </h2>
       <ul className="flex flex-wrap gap-4">
         {set.media.map(media => (
-          <li key={media.id} className="w-56">
+          <li key={media.id} className="w-56 relative">
+            <SelectCheck media={media} selection={selection} />
             <label className="block cursor-pointer">
               <div className="relative w-56 h-40 bg-gray-100 dark:bg-dark-bg2 rounded overflow-hidden mb-1">
                 <ProtectedImage
@@ -235,13 +316,14 @@ export const cameraName = (
 type SameNameSetProps = {
   set: myDuplicateMedia_myDuplicateMedia
   canTrash: boolean
+  selection?: DuplicateSelection
 }
 
 /**
  * Files with the same name: grouped by their checksum and compared by size,
  * resolution and EXIF data, so it is clear which one to keep.
  */
-const SameNameSet = ({ set, canTrash }: SameNameSetProps) => {
+const SameNameSet = ({ set, canTrash, selection }: SameNameSetProps) => {
   const { t } = useTranslation()
   const [keepId, setKeepId] = useState<string | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
@@ -261,9 +343,8 @@ const SameNameSet = ({ set, canTrash }: SameNameSetProps) => {
       if (!data) return
       const trashed =
         'trashMedia' in data ? data.trashMedia : [data.setMediaTrashed]
-      trashed.forEach(media => evictTrashedMedia(cache, media.id))
+      removeTrashedFromCache(cache, trashed)
     },
-    refetchQueries: ['myDuplicateMedia'],
     onError: (error: Error) => setError(error.message),
   }
 
@@ -364,7 +445,8 @@ const SameNameSet = ({ set, canTrash }: SameNameSetProps) => {
           const status = analysis.status[media.id]
           const camera = cameraName(media.exif)
           return (
-            <li key={media.id} className="w-56" data-status={status}>
+            <li key={media.id} className="w-56 relative" data-status={status}>
+              <SelectCheck media={media} selection={selection} />
               <label className="block cursor-pointer">
                 <div
                   className={classNames(
@@ -497,16 +579,87 @@ const SameNameSet = ({ set, canTrash }: SameNameSetProps) => {
 const DuplicatesPage = () => {
   const { t } = useTranslation()
   const isAdmin = useIsAdmin()
-  const [match, setMatch] = useState(DuplicateMatch.CONTENT)
-  const { data, loading, error } = useQuery<
+  const [match, setMatchState] = useState(DuplicateMatch.CONTENT)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [trashError, setTrashError] = useState<string | null>(null)
+
+  const { data, loading, error, fetchMore } = useQuery<
     myDuplicateMedia,
     myDuplicateMediaVariables
   >(DUPLICATE_MEDIA_QUERY, {
-    variables: { match },
+    variables: { match, limit: DUPLICATES_PAGE_SIZE, offset: 0 },
     fetchPolicy: 'cache-and-network',
+    nextFetchPolicy: 'cache-first',
+  })
+
+  const { containerElem, finished } = useScrollPagination<myDuplicateMedia>({
+    loading,
+    fetchMore,
+    data,
+    getItems: data => data.myDuplicateMedia,
+  })
+
+  const [trashSelected, { loading: trashing }] = useMutation<
+    trashMedia,
+    trashMediaVariables
+  >(TRASH_MEDIA_MUTATION, {
+    update: (cache, { data }) => {
+      if (data) removeTrashedFromCache(cache, data.trashMedia)
+    },
+    onCompleted: () => setSelected(new Set()),
+    onError: error => setTrashError(error.message),
   })
 
   const sets = data?.myDuplicateMedia ?? []
+  const canTrash = !!isAdmin
+
+  const setMatch = (value: DuplicateMatch) => {
+    setMatchState(value)
+    setSelected(new Set())
+    setTrashError(null)
+  }
+
+  const selection: DuplicateSelection | undefined = canTrash
+    ? {
+        selected,
+        toggle: mediaID => {
+          const next = new Set(selected)
+          if (next.has(mediaID)) next.delete(mediaID)
+          else next.add(mediaID)
+          setSelected(next)
+          setTrashError(null)
+        },
+      }
+    : undefined
+
+  // only files still in the list count, e.g. not ones trashed one by one since
+  const selectedIDs = sets
+    .flatMap(set => set.media.map(media => media.id))
+    .filter(id => selected.has(id))
+  const uniqueSelectedIDs = [...new Set(selectedIDs)]
+
+  const confirmAndTrashSelected = () => {
+    const emptied = sets.filter(set =>
+      set.media.every(media => selected.has(media.id))
+    ).length
+    const question = t(
+      'duplicates_page.confirm_trash_selected',
+      'Move the {{files}} marked files to the trash? The files stay on disk.',
+      { files: uniqueSelectedIDs.length }
+    )
+    const warning =
+      emptied > 0
+        ? '\n\n' +
+          t(
+            'duplicates_page.confirm_trash_all_of_set',
+            'Careful: of {{sets}} sets all files are marked, none of them would stay in the gallery.',
+            { sets: emptied }
+          )
+        : ''
+    if (!confirm(question + warning)) return
+    setTrashError(null)
+    trashSelected({ variables: { mediaIds: uniqueSelectedIDs } })
+  }
 
   return (
     <Layout title={t('duplicates_page.title', 'Duplicates')}>
@@ -544,12 +697,46 @@ const DuplicatesPage = () => {
               'duplicates_page.match_name_description',
               'Files with the same name, sorted by content, size and EXIF data. Identical files and smaller versions of the same shot can go to the trash together; files of other cameras with the same name, like IMG_0001.jpg, only one by one.'
             )}{' '}
-        {isAdmin === false &&
-          t(
-            'duplicates_page.admin_only',
-            'Only administrators can move copies to the trash.'
-          )}
+        {canTrash
+          ? t(
+              'duplicates_page.select_hint',
+              'Mark files with the check in their corner to move several to the trash at once.'
+            )
+          : isAdmin === false &&
+            t(
+              'duplicates_page.admin_only',
+              'Only administrators can move copies to the trash.'
+            )}
       </p>
+      {uniqueSelectedIDs.length > 0 && (
+        <div
+          data-testid="duplicate-selection-bar"
+          className="sticky top-[60px] z-[9] -mx-3 px-3 lg:-mx-2 lg:px-2 py-3 mb-4 bg-white dark:bg-dark-bg border-b dark:border-dark-border flex flex-wrap items-center gap-2"
+        >
+          <span className="mr-2">
+            {t('duplicates_page.selected', '{{files}} marked', {
+              files: uniqueSelectedIDs.length,
+            })}
+          </span>
+          <Button
+            className="px-3"
+            variant="negative"
+            disabled={trashing}
+            onClick={confirmAndTrashSelected}
+          >
+            {t('duplicates_page.trash_selected', 'Move to trash')} (
+            {uniqueSelectedIDs.length})
+          </Button>
+          <Button className="px-3" onClick={() => setSelected(new Set())}>
+            {t('people_page.selection.clear', 'Clear selection')}
+          </Button>
+          {trashError && (
+            <span role="alert" className="text-red-600">
+              {trashError}
+            </span>
+          )}
+        </div>
+      )}
       <Loader active={loading && !data} />
       {error && <div>{error.message}</div>}
       {!loading && !error && sets.length === 0 && (
@@ -557,15 +744,29 @@ const DuplicatesPage = () => {
           {t('duplicates_page.empty', 'No duplicates found')}
         </p>
       )}
-      <ul>
+      <ul ref={containerElem}>
         {sets.map(set =>
           match === DuplicateMatch.FILE_NAME ? (
-            <SameNameSet key={set.key} set={set} canTrash={!!isAdmin} />
+            <SameNameSet
+              key={set.key}
+              set={set}
+              canTrash={canTrash}
+              selection={selection}
+            />
           ) : (
-            <DuplicateSet key={set.key} set={set} canTrash={!!isAdmin} />
+            <DuplicateSet
+              key={set.key}
+              set={set}
+              canTrash={canTrash}
+              selection={selection}
+            />
           )
         )}
       </ul>
+      <PaginateLoader
+        active={!finished && !loading && sets.length > 0}
+        text={t('duplicates_page.loading_more', 'Loading more duplicates')}
+      />
     </Layout>
   )
 }

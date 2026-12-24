@@ -44,16 +44,23 @@
     "admin_only": "Nur Administratoren können Kopien in den Papierkorb verschieben.",
     "confirm_trash_one": "„{{path}}“ behalten und die andere Kopie in den Papierkorb verschieben? Die Datei bleibt auf der Festplatte.",
     "confirm_trash_other": "„{{path}}“ behalten und die {{count}} anderen Kopien in den Papierkorb verschieben? Die Dateien bleiben auf der Festplatte.",
+    "confirm_trash_all_of_set": "Achtung: In {{sets}} Gruppen sind alle Dateien markiert, keine davon bliebe in der Galerie.",
     "confirm_trash_copies": "Die {{copies}} identischen Kopien in den Papierkorb verschieben? Von jeder Datei bleibt eine erhalten, die Dateien bleiben auf der Festplatte.",
     "confirm_trash_others": "„{{path}}“ behalten und die {{others}} anderen Dateien in den Papierkorb verschieben? Die Dateien bleiben auf der Festplatte.",
+    "confirm_trash_selected": "Die {{files}} markierten Dateien in den Papierkorb verschieben? Die Dateien bleiben auf der Festplatte.",
     "description": "Dateien mit genau gleichem Inhalt, unter den Fotos und Videos, die du sehen kannst. Dateien erscheinen hier, sobald ein Scan ihre Prüfsumme berechnet hat.",
     "empty": "Keine Duplikate gefunden",
     "keep": "{{path}} behalten",
+    "loading_more": "Lade weitere Duplikate",
     "match_content": "Gleicher Inhalt",
     "match_name": "Gleicher Dateiname",
     "match_name_description": "Dateien mit gleichem Namen, eingeordnet nach Inhalt, Größe und EXIF-Daten. Identische Dateien und kleinere Versionen derselben Aufnahme können gemeinsam in den Papierkorb; gleichnamige Dateien anderer Kameras, z. B. IMG_0001.jpg, nur einzeln.",
     "no_exif": "Keine EXIF-Daten",
     "same_name_title": "{{files}} Dateien mit dem Namen „{{name}}“",
+    "select": "Für den Papierkorb markieren",
+    "select_hint": "Mit dem Haken in der Ecke lassen sich mehrere Dateien markieren und gemeinsam in den Papierkorb verschieben.",
+    "select_path": "{{path}} für den Papierkorb markieren",
+    "selected": "{{files}} markiert",
     "set_title_one": "{{count}} identische Datei",
     "set_title_other": "{{count}} identische Dateien",
     "status": {
@@ -69,6 +76,7 @@
     "trash_other_files": "Auswahl behalten, {{others}} andere in den Papierkorb",
     "trash_others_one": "Auswahl behalten, die andere Kopie in den Papierkorb",
     "trash_others_other": "Auswahl behalten, {{count}} andere in den Papierkorb",
+    "trash_selected": "In den Papierkorb",
     "trash_this": "In den Papierkorb",
     "verdict": {
       "different": "Vermutlich verschiedene Fotos (andere Kamera oder Zeit, oder keine EXIF-Daten): bitte selbst prüfen.",
@@ -577,6 +585,14 @@
     "shared_by_me": "Teilen →",
     "shared_with_me": "→ Geteilt",
     "trash": "Papierkorb"
+  },
+  "slideshow": {
+    "faster": "Kürzer (−1 Sekunde)",
+    "pause": "Pause",
+    "play": "Abspielen",
+    "seconds": "{{seconds}} s",
+    "slower": "Länger (+1 Sekunde)",
+    "start": "Diashow abspielen"
   },
   "timeline_filter": {
     "date": {

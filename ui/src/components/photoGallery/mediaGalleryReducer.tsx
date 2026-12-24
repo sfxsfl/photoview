@@ -3,6 +3,8 @@ import { MediaGalleryFields } from './__generated__/MediaGalleryFields'
 
 export interface MediaGalleryState {
   presenting: boolean
+  /** the presentation plays a slideshow */
+  slideshow?: boolean
   activeIndex: number
   media: MediaGalleryFields[]
 }
@@ -14,7 +16,7 @@ export type GalleryAction =
 
 export type PhotoGalleryAction =
   | GalleryAction
-  | { type: 'openPresentMode'; activeIndex: number }
+  | { type: 'openPresentMode'; activeIndex: number; slideshow?: boolean }
   | { type: 'selectImage'; index: number }
   | { type: 'replaceMedia'; media: MediaGalleryFields[] }
 
@@ -45,11 +47,13 @@ export function mediaGalleryReducer(
         ...state,
         presenting: true,
         activeIndex: action.activeIndex,
+        slideshow: !!action.slideshow,
       }
     case 'closePresentMode':
       return {
         ...state,
         presenting: false,
+        slideshow: false,
       }
     case 'selectImage':
       return {
@@ -102,13 +106,16 @@ export const urlPresentModeSetupHook = ({
 export const openPresentModeAction = ({
   dispatchMedia,
   activeIndex,
+  slideshow,
 }: {
   dispatchMedia: React.Dispatch<PhotoGalleryAction>
   activeIndex: number
+  slideshow?: boolean
 }) => {
   dispatchMedia({
     type: 'openPresentMode',
     activeIndex: activeIndex,
+    slideshow,
   })
 
   history.pushState({ presenting: true, activeIndex }, '')

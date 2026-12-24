@@ -2,6 +2,8 @@ import React, { useRef, useEffect, useReducer } from 'react'
 import { useQuery, gql } from '@apollo/client'
 import TimelineGroupDate from './TimelineGroupDate'
 import PresentView from '../photoGallery/presentView/PresentView'
+import SlideshowButton from '../photoGallery/SlideshowButton'
+import { openPresentModeAction } from '../photoGallery/mediaGalleryReducer'
 import useURLParameters from '../../hooks/useURLParameters'
 import useScrollPagination from '../../hooks/useScrollPagination'
 import PaginateLoader from '../PaginateLoader'
@@ -14,6 +16,7 @@ import {
 import {
   getActiveTimelineImage as getActiveTimelineMedia,
   timelineGalleryReducer,
+  openTimelinePresentMode,
 } from './timelineGalleryReducer'
 import { urlPresentModeSetupHook } from '../photoGallery/mediaGalleryReducer'
 import TimelineFilters from './TimelineFilters'
@@ -208,11 +211,29 @@ const TimelineGallery = () => {
         setFilterDate={setFilterDate}
         showDateFilter={order == PhotoOrder.NEWEST_FIRST}
         orderControl={
-          <PhotoOrderControl
-            order={order}
-            setOrder={setOrder}
-            reshuffle={reshuffle}
-          />
+          <>
+            <SlideshowButton
+              disabled={!data?.myTimeline.length}
+              onClick={() =>
+                order == PhotoOrder.RANDOM
+                  ? openPresentModeAction({
+                      dispatchMedia: dispatchRandom,
+                      activeIndex: 0,
+                      slideshow: true,
+                    })
+                  : openTimelinePresentMode({
+                      dispatchMedia,
+                      activeIndex: { date: 0, album: 0, media: 0 },
+                      slideshow: true,
+                    })
+              }
+            />
+            <PhotoOrderControl
+              order={order}
+              setOrder={setOrder}
+              reshuffle={reshuffle}
+            />
+          </>
         }
       />
       {order == PhotoOrder.RANDOM ? (
@@ -236,6 +257,7 @@ const TimelineGallery = () => {
         <PresentView
           activeMedia={getActiveTimelineMedia({ mediaState })!}
           dispatchMedia={dispatchMedia}
+          slideshow={mediaState.slideshow}
         />
       )}
     </div>

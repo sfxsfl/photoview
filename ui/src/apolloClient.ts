@@ -195,6 +195,7 @@ const memoryCache = new InMemoryCache({
       fields: {
         myTimeline: paginateCache(['onlyFavorites', 'order', 'seed']),
         myFaceGroups: paginateCache([]),
+        myDuplicateMedia: paginateCache(['match']),
       },
     },
   },

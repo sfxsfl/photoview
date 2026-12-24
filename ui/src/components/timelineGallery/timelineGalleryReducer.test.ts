@@ -484,6 +484,7 @@ describe('timeline gallery reducer', () => {
         album: 0,
         media: 0,
       },
+      slideshow: false,
     })
 
     expect(
@@ -493,6 +494,7 @@ describe('timeline gallery reducer', () => {
     ).toEqual({
       ...defaultState,
       presenting: false,
+      slideshow: false,
     })
   })
 })

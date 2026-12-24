@@ -36,14 +36,16 @@ const MEDIA_LIST_FIELDS = [
 export const evictTrashedMedia = (
   cache: ApolloCache<unknown>,
   mediaId: string,
-  albumId?: string
+  albumId?: string,
+  /** lists the caller updates itself, so they need not load again */
+  keepFields: string[] = []
 ) => {
   // Evicting the media removes it from every cached list that references it
   cache.evict({ id: cache.identify({ __typename: 'Media', id: mediaId }) })
 
-  MEDIA_LIST_FIELDS.forEach(fieldName =>
-    cache.evict({ id: 'ROOT_QUERY', fieldName })
-  )
+  MEDIA_LIST_FIELDS.filter(
+    fieldName => !keepFields.includes(fieldName)
+  ).forEach(fieldName => cache.evict({ id: 'ROOT_QUERY', fieldName }))
 
   if (albumId) {
     const albumCacheId = cache.identify({ __typename: 'Album', id: albumId })

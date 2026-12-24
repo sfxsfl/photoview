@@ -135,6 +135,7 @@ const MediaGallery = ({
         <PresentView
           activeMedia={mediaState.media[mediaState.activeIndex]}
           dispatchMedia={dispatchMedia}
+          slideshow={mediaState.slideshow}
         />
       )}
     </>

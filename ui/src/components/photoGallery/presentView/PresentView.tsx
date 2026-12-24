@@ -1,5 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from 'react'
-import styled, { createGlobalStyle } from 'styled-components'
+import styled, { createGlobalStyle, keyframes } from 'styled-components'
+import useSlideshow from './useSlideshow'
+import SlideshowControls from './SlideshowControls'
 import PresentNavigationOverlay from './PresentNavigationOverlay'
 import PresentMedia from './PresentMedia'
 import { closePresentModeAction, GalleryAction } from '../mediaGalleryReducer'
@@ -44,12 +46,33 @@ const PreventScroll = createGlobalStyle`
   }
 `
 
+const progress = keyframes`
+  from { width: 0; }
+  to { width: 100%; }
+`
+
+/** How long the current photo still shows during a slideshow */
+const SlideshowProgress = styled.div<{ $seconds: number }>`
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.6);
+  animation: ${progress} ${({ $seconds }) => $seconds}s linear forwards;
+`
+
+// the slideshow controls hide after this long without moving the mouse
+const CONTROLS_HIDE_MS = 2500
+
 type PresentViewProps = {
   className?: string
   imageLoaded?(): void
   activeMedia: MediaGalleryFields
   dispatchMedia: React.Dispatch<GalleryAction>
   disableSaveCloseInHistory?: boolean
+  /** start playing a slideshow */
+  slideshow?: boolean
 }
 
 const PresentView = ({
@@ -58,7 +81,39 @@ const PresentView = ({
   activeMedia,
   dispatchMedia,
   disableSaveCloseInHistory,
+  slideshow: startSlideshow = false,
 }: PresentViewProps) => {
+  const close = () => {
+    if (disableSaveCloseInHistory === true) {
+      dispatchMedia({ type: 'closePresentMode' })
+    } else {
+      closePresentModeAction({ dispatchMedia })
+    }
+  }
+
+  const slideshow = useSlideshow({
+    start: startSlideshow,
+    activeMedia,
+    dispatchMedia,
+    onFullscreenLeft: close,
+  })
+  const [controlsShown, setControlsShown] = useState(true)
+  const hideControlsTimer = useRef<ReturnType<typeof setTimeout>>()
+
+  const showControls = () => {
+    setControlsShown(true)
+    clearTimeout(hideControlsTimer.current)
+    hideControlsTimer.current = setTimeout(
+      () => setControlsShown(false),
+      CONTROLS_HIDE_MS
+    )
+  }
+
+  useEffect(() => {
+    if (slideshow.active) showControls()
+    return () => clearTimeout(hideControlsTimer.current)
+  }, [slideshow.playing])
+
   const {
     updateSidebar,
     setPinned,
@@ -107,6 +162,25 @@ const PresentView = ({
 
   useEffect(() => {
     const keyDownEvent = (e: KeyboardEvent) => {
+      if (slideshow.active) {
+        showControls()
+        if (e.key == '+' || e.key == 'Add') {
+          slideshow.setSeconds(slideshow.seconds + 1)
+          return
+        }
+        if (e.key == '-' || e.key == 'Subtract') {
+          slideshow.setSeconds(slideshow.seconds - 1)
+          return
+        }
+        if (e.key == ' ') {
+          e.preventDefault()
+          slideshow.setPlaying(!slideshow.playing)
+          return
+        }
+        // any other key stops the slideshow, and still does its usual job
+        if (slideshow.playing) slideshow.setPlaying(false)
+      }
+
       if (e.key == 'ArrowRight') {
         e.stopPropagation()
         dispatchMedia({ type: 'nextImage' })
@@ -139,8 +213,36 @@ const PresentView = ({
     <StyledContainer
       className={className}
       $besidePanel={infoOpen && pinned && sidebarContent != null}
+      onPointerDown={event => {
+        if (!slideshow.active) return
+        showControls()
+        // a tap or click stops it, except on its own controls
+        const onControls = (event.target as Element).closest?.(
+          '[data-slideshow-controls]'
+        )
+        if (slideshow.playing && !onControls) slideshow.setPlaying(false)
+      }}
+      onMouseMove={() => {
+        if (slideshow.active) showControls()
+      }}
     >
       <PreventScroll />
+      {slideshow.active && (
+        <SlideshowControls
+          playing={slideshow.playing}
+          seconds={slideshow.seconds}
+          visible={controlsShown || !slideshow.playing}
+          setPlaying={slideshow.setPlaying}
+          setSeconds={slideshow.setSeconds}
+        />
+      )}
+      {slideshow.playing && (
+        <SlideshowProgress
+          key={`${activeMedia.id}-${slideshow.seconds}`}
+          $seconds={slideshow.seconds}
+          data-testid="slideshow-progress"
+        />
+      )}
       <PresentNavigationOverlay
         dispatchMedia={dispatchMedia}
         disableSaveCloseInHistory={disableSaveCloseInHistory}

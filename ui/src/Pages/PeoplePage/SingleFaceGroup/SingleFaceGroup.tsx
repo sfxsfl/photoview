@@ -4,12 +4,16 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import PaginateLoader from '../../../components/PaginateLoader'
 import MediaGallery from '../../../components/photoGallery/MediaGallery'
-import { mediaGalleryReducer } from '../../../components/photoGallery/mediaGalleryReducer'
+import {
+  mediaGalleryReducer,
+  openPresentModeAction,
+} from '../../../components/photoGallery/mediaGalleryReducer'
 import useScrollPagination from '../../../hooks/useScrollPagination'
 import FaceGroupTitle from './FaceGroupTitle'
 import PhotoOrderControl from '../../../components/photoGallery/PhotoOrderControl'
 import usePhotoOrderParams from '../../../components/photoGallery/usePhotoOrderParams'
 import YearFilter from '../../../components/photoGallery/YearFilter'
+import SlideshowButton from '../../../components/photoGallery/SlideshowButton'
 import {
   singleFaceGroup,
   singleFaceGroupVariables,
@@ -146,6 +150,16 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
         clearSelection={() => setSelectedMedia(new Set())}
         controls={
           <>
+            <SlideshowButton
+              disabled={!mediaState.media.length}
+              onClick={() =>
+                openPresentModeAction({
+                  dispatchMedia,
+                  activeIndex: 0,
+                  slideshow: true,
+                })
+              }
+            />
             <YearFilter
               years={faceGroup?.years ?? []}
               year={year}

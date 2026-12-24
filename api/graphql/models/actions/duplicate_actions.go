@@ -57,6 +57,7 @@ func MyDuplicateMediaMatching(db *gorm.DB, user *models.User, paginate *models.P
 
 	var media []*models.Media
 	if err := visibleUntrashedMedia(db, db.Model(&models.Media{}), user).
+		Preload("Album").Preload("Exif").
 		Where("media.checksum IN ?", checksums).
 		Order("media.path").
 		Find(&media).Error; err != nil {
@@ -111,6 +112,7 @@ func duplicateMediaByName(db *gorm.DB, user *models.User, paginate *models.Pagin
 
 	var media []*models.Media
 	if err := visibleUntrashedMediaAnyChecksum(db, db.Model(&models.Media{}), user).
+		Preload("Album").Preload("Exif").
 		Where("LOWER(media.title) IN ?", names).
 		Order("media.path").
 		Find(&media).Error; err != nil {

@@ -13,6 +13,8 @@ export interface TimelineMediaIndex {
 
 export interface TimelineGalleryState {
   presenting: boolean
+  /** the presentation plays a slideshow */
+  slideshow?: boolean
   timelineGroups: TimelineGroup[]
   activeIndex: TimelineMediaIndex
 }
@@ -21,7 +23,11 @@ export type TimelineGalleryAction =
   | GalleryAction
   | { type: 'replaceTimelineGroups'; timeline: myTimeline_myTimeline[] }
   | { type: 'selectImage'; index: TimelineMediaIndex }
-  | { type: 'openPresentMode'; activeIndex: TimelineMediaIndex }
+  | {
+      type: 'openPresentMode'
+      activeIndex: TimelineMediaIndex
+      slideshow?: boolean
+    }
 
 export function timelineGalleryReducer(
   state: TimelineGalleryState,
@@ -153,11 +159,13 @@ export function timelineGalleryReducer(
         ...state,
         presenting: true,
         activeIndex: action.activeIndex,
+        slideshow: !!action.slideshow,
       }
     case 'closePresentMode': {
       return {
         ...state,
         presenting: false,
+        slideshow: false,
       }
     }
   }
@@ -258,13 +266,16 @@ function convertMediaToTimelineGroups(
 export const openTimelinePresentMode = ({
   dispatchMedia,
   activeIndex,
+  slideshow,
 }: {
   dispatchMedia: React.Dispatch<TimelineGalleryAction>
   activeIndex: TimelineMediaIndex
+  slideshow?: boolean
 }) => {
   dispatchMedia({
     type: 'openPresentMode',
     activeIndex,
+    slideshow,
   })
 
   history.pushState({ presenting: true, activeIndex: activeIndex }, '')

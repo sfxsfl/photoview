@@ -104,7 +104,19 @@ describe('photo gallery reducer', () => {
       ...defaultState,
       presenting: true,
       activeIndex: 10,
+      slideshow: false,
     })
+
+    const slideshowState = mediaGalleryReducer(defaultState, {
+      type: 'openPresentMode',
+      activeIndex: 0,
+      slideshow: true,
+    })
+    expect(slideshowState.slideshow).toBe(true)
+    expect(
+      mediaGalleryReducer(slideshowState, { type: 'closePresentMode' })
+        .slideshow
+    ).toBe(false)
 
     expect(
       mediaGalleryReducer(openState, { type: 'closePresentMode' })

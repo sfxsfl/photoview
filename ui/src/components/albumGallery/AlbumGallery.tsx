@@ -6,8 +6,10 @@ import MediaGallery, {
 import AlbumBoxes from './AlbumBoxes'
 import { AlbumBoxAlbum } from './AlbumBox'
 import AlbumFilter from '../album/AlbumFilter'
+import SlideshowButton from '../photoGallery/SlideshowButton'
 import {
   mediaGalleryReducer,
+  openPresentModeAction,
   urlPresentModeSetupHook,
 } from '../photoGallery/mediaGalleryReducer'
 import { MediaOrdering, SetOrderingFn } from '../../hooks/useOrderingParams'
@@ -90,6 +92,19 @@ const AlbumGallery = React.forwardRef(
       },
     })
 
+    const slideshowButton = (
+      <SlideshowButton
+        disabled={mediaState.media.length === 0}
+        onClick={() =>
+          openPresentModeAction({
+            dispatchMedia,
+            activeIndex: 0,
+            slideshow: true,
+          })
+        }
+      />
+    )
+
     let subAlbumElement = null
     if (album) {
       if (album.subAlbums.length > 0) {
@@ -106,13 +121,19 @@ const AlbumGallery = React.forwardRef(
 
     return (
       <div ref={ref}>
-        {showFilter && (
+        {showFilter ? (
           <AlbumFilter
             onlyFavorites={onlyFavorites}
             setOnlyFavorites={setOnlyFavorites}
             setOrdering={setOrdering}
             ordering={ordering}
-          />
+          >
+            {slideshowButton}
+          </AlbumFilter>
+        ) : (
+          mediaState.media.length > 0 && (
+            <div className="mb-4">{slideshowButton}</div>
+          )
         )}
         <AlbumTitle album={album} disableLink />
         {subAlbumElement}

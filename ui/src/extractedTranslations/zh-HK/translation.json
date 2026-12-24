@@ -43,16 +43,23 @@
   "duplicates_page": {
     "admin_only": "",
     "confirm_trash_other": "",
+    "confirm_trash_all_of_set": "",
     "confirm_trash_copies": "",
     "confirm_trash_others": "",
+    "confirm_trash_selected": "",
     "description": "",
     "empty": "",
     "keep": "",
+    "loading_more": "",
     "match_content": "",
     "match_name": "",
     "match_name_description": "",
     "no_exif": "",
     "same_name_title": "",
+    "select": "",
+    "select_hint": "",
+    "select_path": "",
+    "selected": "",
     "set_title_other": "",
     "status": {
       "identical": "",
@@ -66,6 +73,7 @@
     "trash_copies": "",
     "trash_other_files": "",
     "trash_others_other": "",
+    "trash_selected": "",
     "trash_this": "",
     "verdict": {
       "different": "",
@@ -569,6 +577,14 @@
     "shared_by_me": "",
     "shared_with_me": "",
     "trash": ""
+  },
+  "slideshow": {
+    "faster": "",
+    "pause": "",
+    "play": "",
+    "seconds": "",
+    "slower": "",
+    "start": ""
   },
   "timeline_filter": {
     "date": {

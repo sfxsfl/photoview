@@ -121,4 +121,6 @@ export interface myDuplicateMedia {
 
 export interface myDuplicateMediaVariables {
   match?: DuplicateMatch | null
+  limit: number
+  offset: number
 }

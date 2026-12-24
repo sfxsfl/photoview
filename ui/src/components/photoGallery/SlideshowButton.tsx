@@ -1,0 +1,50 @@
+import React from 'react'
+import { useTranslation } from 'react-i18next'
+
+/** Asks the browser for fullscreen; phones that can't (iPhone) keep the page. */
+export const enterFullscreen = () => {
+  const element = document.documentElement as HTMLElement & {
+    webkitRequestFullscreen?: () => void
+  }
+  try {
+    if (element.requestFullscreen) {
+      element.requestFullscreen().catch(() => undefined)
+    } else {
+      element.webkitRequestFullscreen?.()
+    }
+  } catch {
+    // not allowed: the slideshow runs in the page instead
+  }
+}
+
+type SlideshowButtonProps = {
+  onClick(): void
+  disabled?: boolean
+}
+
+/** The green play button that starts a slideshow of the photos. */
+const SlideshowButton = ({ onClick, disabled }: SlideshowButtonProps) => {
+  const { t } = useTranslation()
+  const label = t('slideshow.start', 'Play slideshow')
+  return (
+    <button
+      type="button"
+      data-testid="slideshow-start"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={() => {
+        // fullscreen needs the click itself, not a later effect
+        enterFullscreen()
+        onClick()
+      }}
+      className="inline-flex items-center justify-center w-12 h-[30px] rounded-lg border border-[#1b6e30] bg-gradient-to-b from-[#45b863] to-[#1f8a3c] shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_1px_2px_rgba(0,0,0,0.25)] hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-green-400 disabled:opacity-40 disabled:cursor-not-allowed"
+    >
+      <svg viewBox="0 0 24 24" className="w-4 h-4" aria-hidden>
+        <path d="M7 4.5v15l12.5-7.5z" fill="white" />
+      </svg>
+    </button>
+  )
+}
+
+export default SlideshowButton

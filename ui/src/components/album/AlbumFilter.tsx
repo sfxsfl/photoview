@@ -134,6 +134,8 @@ type AlbumFilterProps = {
   ordering?: MediaOrdering
   setOrdering?: SetOrderingFn
   sortingOptions?: SortingOption[]
+  /** further controls, e.g. to play a slideshow */
+  children?: React.ReactNode
 }
 
 const AlbumFilter = ({
@@ -142,9 +144,11 @@ const AlbumFilter = ({
   setOrdering,
   ordering,
   sortingOptions,
+  children,
 }: AlbumFilterProps) => {
   return (
     <div className="flex items-end gap-4 flex-wrap mb-4">
+      {children}
       {ordering && setOrdering ? (
         <SortingOptions
           ordering={ordering}

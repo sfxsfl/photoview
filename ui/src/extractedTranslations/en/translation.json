@@ -44,16 +44,23 @@
     "admin_only": "Only administrators can move copies to the trash.",
     "confirm_trash_one": "Keep \"{{path}}\" and move the other copy to the trash? The file stays on disk.",
     "confirm_trash_other": "Keep \"{{path}}\" and move the {{count}} other copies to the trash? The files stay on disk.",
+    "confirm_trash_all_of_set": "Careful: of {{sets}} sets all files are marked, none of them would stay in the gallery.",
     "confirm_trash_copies": "Move the {{copies}} identical copies to the trash? Of each file one copy stays, the files stay on disk.",
     "confirm_trash_others": "Keep \"{{path}}\" and move the {{others}} other files to the trash? The files stay on disk.",
+    "confirm_trash_selected": "Move the {{files}} marked files to the trash? The files stay on disk.",
     "description": "Files with exactly the same content, among the photos and videos you can see. Files appear here once a scan has computed their checksum.",
     "empty": "No duplicates found",
     "keep": "Keep {{path}}",
+    "loading_more": "Loading more duplicates",
     "match_content": "Same content",
     "match_name": "Same file name",
     "match_name_description": "Files with the same name but different content, e.g. resized, edited or WhatsApp copies. Check each one: different cameras also reuse names like IMG_0001.jpg.",
     "no_exif": "No EXIF data",
     "same_name_title": "{{files}} files named \"{{name}}\"",
+    "select": "Mark for the trash",
+    "select_hint": "Mark files with the check in their corner to move several to the trash at once.",
+    "select_path": "Mark {{path}} for the trash",
+    "selected": "{{files}} marked",
     "set_title_one": "{{count}} identical files",
     "set_title_other": "{{count}} identical files",
     "status": {
@@ -69,6 +76,7 @@
     "trash_other_files": "Keep selected, move {{others}} others to trash",
     "trash_others_one": "Keep selected, move the other copy to trash",
     "trash_others_other": "Keep selected, move {{count}} others to trash",
+    "trash_selected": "Move to trash",
     "trash_this": "Move to trash",
     "verdict": {
       "different": "Probably different photos (other camera or time, or no EXIF data): please check yourself.",
@@ -577,6 +585,14 @@
     "shared_by_me": "Sharing →",
     "shared_with_me": "→ Shared",
     "trash": "Trash"
+  },
+  "slideshow": {
+    "faster": "Shorter (−1 second)",
+    "pause": "Pause",
+    "play": "Play",
+    "seconds": "{{seconds}} s",
+    "slower": "Longer (+1 second)",
+    "start": "Play slideshow"
   },
   "timeline_filter": {
     "date": {

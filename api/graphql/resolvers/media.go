@@ -47,6 +47,11 @@ func (r *mediaResolver) VideoWeb(ctx context.Context, obj *models.Media) (*model
 
 // Album is the resolver for the album field.
 func (r *mediaResolver) Album(ctx context.Context, obj *models.Media) (*models.Album, error) {
+	// loaded with the media, e.g. for the many files of the duplicates page
+	if obj.Album.ID != 0 && obj.Album.ID == obj.AlbumID {
+		return &obj.Album, nil
+	}
+
 	var album models.Album
 	err := r.DB(ctx).Find(&album, obj.AlbumID).Error
 	if err != nil {
