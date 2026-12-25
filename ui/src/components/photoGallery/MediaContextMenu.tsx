@@ -4,6 +4,7 @@ import { useQuery } from '@apollo/client'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { MEDIA_FOLDER_QUERY } from '../tags/tagQueries'
+import { usePageMediaActions } from './mediaSelection/pageMediaActions'
 import {
   mediaFolder,
   mediaFolderVariables,
@@ -37,6 +38,7 @@ const MediaContextMenu = ({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const menuEl = useRef<HTMLDivElement>(null)
+  const pageActions = usePageMediaActions()
   const [position, setPosition] = useState({ left: x, top: y })
 
   const { data, loading } = useQuery<mediaFolder, mediaFolderVariables>(
@@ -91,9 +93,10 @@ const MediaContextMenu = ({
   const item = (
     label: string,
     onClick: () => void,
-    options: { disabled?: boolean; hint?: string } = {}
+    options: { disabled?: boolean; hint?: string; key?: string } = {}
   ) => (
     <button
+      key={options.key}
       type="button"
       role="menuitem"
       disabled={options.disabled}
@@ -148,6 +151,24 @@ const MediaContextMenu = ({
             : t('media_menu.mark', 'Mark'),
           toggleCheck
         )}
+      {pageActions.actions.length > 0 && (
+        <div
+          role="group"
+          aria-label={pageActions.group ?? undefined}
+          className="mt-1 pt-1 border-t dark:border-dark-border"
+        >
+          {pageActions.group && (
+            <div className="px-4 pt-1 text-xs uppercase font-semibold text-gray-500">
+              {pageActions.group}
+            </div>
+          )}
+          {pageActions.actions.map(action =>
+            item(action.label, () => action.run([mediaID], false), {
+              key: action.key,
+            })
+          )}
+        </div>
+      )}
     </div>,
     document.body
   )

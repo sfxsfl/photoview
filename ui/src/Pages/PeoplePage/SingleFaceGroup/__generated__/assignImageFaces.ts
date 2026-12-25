@@ -8,28 +8,28 @@
 // ====================================================
 
 export interface assignImageFaces_assignImageFaces_faceGroup {
-  __typename: "FaceGroup";
-  id: string;
+  __typename: 'FaceGroup'
+  id: string
   /**
    * The name of the person
    */
-  label: string | null;
+  label: string | null
 }
 
 export interface assignImageFaces_assignImageFaces {
-  __typename: "AssignImageFacesResult";
+  __typename: 'AssignImageFacesResult'
   /**
    * The person the faces now belong to
    */
-  faceGroup: assignImageFaces_assignImageFaces_faceGroup;
+  faceGroup: assignImageFaces_assignImageFaces_faceGroup
   /**
    * How many faces were moved
    */
-  moved: number;
+  moved: number
   /**
    * How many faces were left where they were, because the person already has a face on that photo
    */
-  skipped: number;
+  skipped: number
 }
 
 export interface assignImageFaces {
@@ -37,11 +37,11 @@ export interface assignImageFaces {
    * Give wrongly recognized faces the right name: move them to the person faceGroupID,
    * or to a new person called label when faceGroupID is not given
    */
-  assignImageFaces: assignImageFaces_assignImageFaces;
+  assignImageFaces: assignImageFaces_assignImageFaces
 }
 
 export interface assignImageFacesVariables {
-  imageFaceIDs: string[];
-  faceGroupID?: string | null;
-  label?: string | null;
+  imageFaceIDs: string[]
+  faceGroupID?: string | null
+  label?: string | null
 }

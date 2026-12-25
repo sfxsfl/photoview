@@ -27,6 +27,11 @@
   },
   "people_page": {
     "action_label": {
+      "change_label": "變更標籤",
+      "detach_images": "移除人臉",
+      "merge_face": "",
+      "move_faces": "移動人臉",
+      "pin": "",
       "select_faces": ""
     },
     "face_group": {
@@ -39,6 +44,14 @@
       }
     },
     "modal": {
+      "detach_image_faces": {
+        "action": {
+          "detach": "移除人臉",
+          "select_images": "選擇要移除的相片"
+        },
+        "description": "將選取的相片從此人臉群組中移除，並移至新的人臉群組",
+        "title": "移除相片中的人臉"
+      },
       "merge_face_groups": {
         "description": "此人臉群組中的所有相片將會合併至選取的人臉群組。"
       },
@@ -48,6 +61,18 @@
           "title": "選擇目標人臉"
         },
         "title": "合併人臉群組"
+      },
+      "move_image_faces": {
+        "description": "將此人臉群組中選取的相片移至其他人臉群組",
+        "destination_face_group_table": {
+          "move_action": "移動相片中的人臉",
+          "title": "選擇目標人臉群組"
+        },
+        "image_select_table": {
+          "next_action": "下一步",
+          "title": "選擇要移動的相片"
+        },
+        "title": "移動相片中的人臉"
       }
     },
     "select_faces": {
@@ -58,6 +83,10 @@
       "selected": "",
       "unassign": ""
     },
+    "selection": {
+      "assign": "",
+      "hint": ""
+    },
     "table": {
       "select_face_group": {
         "search_faces_placeholder": "搜尋人臉..."
@@ -65,6 +94,9 @@
       "select_image_faces": {
         "search_images_placeholder": "搜尋圖片..."
       }
+    },
+    "tableselect_image_faces": {
+      "search_images_placeholder": "搜尋相片..."
     }
   },
   "settings": {
@@ -101,6 +133,14 @@
     },
     "media": {
       "album": "相簿"
+    },
+    "people": {
+      "action_label": {
+        "detach_image": "移除相片",
+        "merge_face": "合併人臉",
+        "move_face": "移動人臉"
+      },
+      "confirm_image_detach": "您確定要移除這張相片嗎？"
     },
     "sharing": {
       "table_header": "公開分享"

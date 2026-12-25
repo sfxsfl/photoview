@@ -8,13 +8,23 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": null,
-      "detach_images": null,
+      "change_label": "",
+      "detach_images": "",
+      "merge_face": "",
       "merge_people": null,
-      "move_faces": null,
+      "move_faces": "",
+      "pin": "",
       "select_faces": ""
     },
     "modal": {
+      "detach_image_faces": {
+        "action": {
+          "detach": "分離相片臉孔",
+          "select_images": "選擇分離相片"
+        },
+        "description": "分離已選擇相片中的臉孔群組及移動到新臉孔群組",
+        "title": "分離相片中的臉孔"
+      },
       "merge_face_groups": {
         "description": "所有在此的臉孔群組將會合併到已選擇的臉孔群組"
       },
@@ -24,6 +34,18 @@
           "title": "選擇目標臉孔群組"
         },
         "title": "合併臉孔群組"
+      },
+      "move_image_faces": {
+        "description": "移動已選擇的臉孔群組到另一個面孔群組",
+        "destination_face_group_table": {
+          "move_action": "移動相片的面孔",
+          "title": "選擇目標臉孔群組"
+        },
+        "image_select_table": {
+          "next_action": "下一步",
+          "title": "選擇想移動的相片"
+        },
+        "title": "移動相片臉孔"
       }
     },
     "select_faces": {
@@ -33,6 +55,13 @@
       "select_none": "",
       "selected": "",
       "unassign": ""
+    },
+    "selection": {
+      "assign": "",
+      "hint": ""
+    },
+    "tableselect_image_faces": {
+      "search_images_placeholder": "搜尋相片..."
     }
   },
   "settings": {
@@ -77,6 +106,14 @@
           "return_not_detected": null
         }
       }
+    },
+    "people": {
+      "action_label": {
+        "detach_image": "",
+        "merge_face": "",
+        "move_face": ""
+      },
+      "confirm_image_detach": ""
     }
   }
 }

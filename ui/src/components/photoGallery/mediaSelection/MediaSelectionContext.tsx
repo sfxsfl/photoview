@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react'
 import { authToken } from '../../../helpers/authentication'
+import { PageMediaActionsProvider } from './pageMediaActions'
 
 /** The photos and videos the user marked in the galleries of a page */
 export type MediaSelectionState = {
@@ -142,7 +143,9 @@ export const MediaSelectionProvider = ({
 
   return (
     <MediaSelectionContext.Provider value={value}>
-      <div ref={root}>{children}</div>
+      <PageMediaActionsProvider>
+        <div ref={root}>{children}</div>
+      </PageMediaActionsProvider>
     </MediaSelectionContext.Provider>
   )
 }

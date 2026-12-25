@@ -194,12 +194,7 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "Label wijzigen",
-      "detach_images": "Gezicht loskoppelen",
-      "merge_face": "Gezicht samenvoegen",
       "merge_people": "Gezichten samenvoegen",
-      "move_faces": "Gezichten verplaatsen",
-      "pin": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -209,6 +204,12 @@
       "new_person": "",
       "search": "",
       "title": ""
+    },
+    "face_action": {
+      "group": "",
+      "hint": "",
+      "not_person": "",
+      "other_person": ""
     },
     "face_group": {
       "label_placeholder": "Label",
@@ -220,14 +221,6 @@
         "merge": "Samenvoegen",
         "next": "Volgende"
       },
-      "detach_image_faces": {
-        "action": {
-          "detach": "Gezichten loskoppelen",
-          "select_images": "Selecteer afbeeldingen om los te koppelen"
-        },
-        "description": "Koppel geselecteerde afbeeldingen los van deze gezichtsgroep en verplaats ze naar een nieuwe groep",
-        "title": "Gezichten loskoppelen"
-      },
       "merge_face_groups": {
         "destination_description": "Selecteer de gezichtsgroep waarin andere groepen worden samengevoegd.",
         "destination_table": {
@@ -238,35 +231,24 @@
           "title": "Selecteer één of meer brongezichten:"
         },
         "title": "Gezichtsgroepen samenvoegen"
-      },
-      "move_image_faces": {
-        "description": "Verplaats geselecteerde afbeeldingen naar een andere gezichtsgroep",
-        "destination_face_group_table": {
-          "move_action": "Gezichten verplaatsen",
-          "title": "Selecteer doelgezichtsgroep"
-        },
-        "image_select_table": {
-          "next_action": "Volgende",
-          "title": "Selecteer afbeeldingen"
-        },
-        "title": "Gezichten verplaatsen"
       }
     },
     "owner_group": {
       "title": ""
     },
+    "person_action": {
+      "merge": "",
+      "merge_hint": "",
+      "pin": "",
+      "rename": ""
+    },
     "recognize_unlabeled_faces_button": "Herken onbekende gezichten",
     "selection": {
-      "assign": "",
       "clear": "",
-      "detached": "",
-      "hint": ""
+      "detached": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Zoek gezichten..."
-    },
-    "tableselect_image_faces": {
-      "search_images_placeholder": "Zoek afbeeldingen..."
     }
   },
   "person_view": {
@@ -680,12 +662,6 @@
       }
     },
     "people": {
-      "action_label": {
-        "detach_image": "Afbeelding loskoppelen",
-        "merge_face": "Gezicht samenvoegen",
-        "move_face": "Gezicht verplaatsen"
-      },
-      "confirm_image_detach": "Weet je zeker dat je deze afbeelding wilt loskoppelen?",
       "title": "Personen"
     },
     "shared_with": {

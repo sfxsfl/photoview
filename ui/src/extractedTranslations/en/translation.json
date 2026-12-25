@@ -194,12 +194,7 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "Change label",
-      "detach_images": "Detach face",
-      "merge_face": "Merge face",
       "merge_people": "Merge face",
-      "move_faces": "Move faces",
-      "pin": "Pin to menu",
       "unpin": "Remove from menu"
     },
     "assign_faces": {
@@ -209,6 +204,12 @@
       "new_person": "New person \"{{name}}\"",
       "search": "Name of the person",
       "title": "Assign to another person"
+    },
+    "face_action": {
+      "group": "Face",
+      "hint": "Wrong face? Mark the photos, or right-click one.",
+      "not_person": "Not {{name}}",
+      "other_person": "Someone else…"
     },
     "face_group": {
       "label_placeholder": "Label",
@@ -220,14 +221,6 @@
         "merge": "Merge",
         "next": "Next"
       },
-      "detach_image_faces": {
-        "action": {
-          "detach": "Detach image faces",
-          "select_images": "Select images to detach"
-        },
-        "description": "Detach selected images of this face group and move them to a new face groups",
-        "title": "Detach Image Faces"
-      },
       "merge_face_groups": {
         "destination_description": "Select the face group that other groups should be merged into.",
         "destination_table": {
@@ -238,35 +231,24 @@
           "title": "Select one or more source faces to merge into:"
         },
         "title": "Merge Face Groups"
-      },
-      "move_image_faces": {
-        "description": "Move selected images of this face group to another face group",
-        "destination_face_group_table": {
-          "move_action": "Move image faces",
-          "title": "Select destination face group"
-        },
-        "image_select_table": {
-          "next_action": "Next",
-          "title": "Select images to move"
-        },
-        "title": "Move Image Faces"
       }
     },
     "owner_group": {
       "title": "A person of the photos of the group {{group}}: all members see and change it"
     },
+    "person_action": {
+      "merge": "Same person as…",
+      "merge_hint": "Combine this person with another one that shows the same person",
+      "pin": "Show in menu",
+      "rename": "Change name"
+    },
     "recognize_unlabeled_faces_button": "Recognize unlabeled faces",
     "selection": {
-      "assign": "Assign to another person…",
       "clear": "Clear selection",
-      "detached": "{{count_photos}} photos no longer show {{name}}",
-      "hint": "Tip: mark photos with the check in their corner first"
+      "detached": "{{count_photos}} photos no longer show {{name}}"
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Search faces..."
-    },
-    "tableselect_image_faces": {
-      "search_images_placeholder": "Search images..."
     }
   },
   "person_view": {
@@ -680,12 +662,6 @@
       }
     },
     "people": {
-      "action_label": {
-        "detach_image": "Detach image",
-        "merge_face": "Merge face",
-        "move_face": "Move face"
-      },
-      "confirm_image_detach": "Are you sure you want to detach this image?",
       "title": "People"
     },
     "shared_with": {

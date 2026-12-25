@@ -112,9 +112,8 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
   }, [data])
 
   const faceGroup = data?.faceGroup
-  // photos the user marked, by media id: the page's selection, also for exporting them
+  // the page's selection, cleared after faces left this person
   const selection = useMediaSelection()
-  const selectedMedia = selection?.selected ?? new Set<string>()
   // set after faces left this person: where to go if it was the last of them
   const [movedTo, setMovedTo] = useState<string | null | undefined>(undefined)
   const navigate = useNavigate()
@@ -129,9 +128,12 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
     }
   }, [data])
 
-  const selectedImageFaceIDs = (faceGroup?.imageFaces ?? [])
-    .filter(face => selectedMedia.has(face.media.id))
-    .map(face => face.id)
+  const faceIDsOf = (mediaIDs: string[]) => {
+    const wanted = new Set(mediaIDs)
+    return (faceGroup?.imageFaces ?? [])
+      .filter(face => wanted.has(face.media.id))
+      .map(face => face.id)
+  }
 
   if (error) {
     return <div>{error.message}</div>
@@ -141,7 +143,7 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
     <div ref={containerElem}>
       <FaceGroupTitle
         faceGroup={faceGroup}
-        selectedImageFaceIDs={selectedImageFaceIDs}
+        faceIDsOf={faceIDsOf}
         clearSelection={() => selection?.clear()}
         controls={
           <>

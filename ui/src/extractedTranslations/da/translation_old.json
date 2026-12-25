@@ -27,10 +27,12 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": null,
+      "change_label": "Ændre navn",
       "detach_face": null,
-      "merge_face": null,
-      "move_faces": null,
+      "detach_images": "Løsriv billeder",
+      "merge_face": "",
+      "move_faces": "Flyt ansigter",
+      "pin": "",
       "select_faces": ""
     },
     "face_group": {
@@ -43,6 +45,14 @@
       }
     },
     "modal": {
+      "detach_image_faces": {
+        "action": {
+          "detach": "Løsriv billeder",
+          "select_images": "Vælg billeder som skal løsrives"
+        },
+        "description": "Løsriv valgte billeder fra denne gruppe og flyt dem til sin egen gruppe",
+        "title": "Løsriv Billeder"
+      },
       "merge_face_groups": {
         "description": "Alle billeder fra denne gruppe vil blive flettet sammen med den valgte gruppe"
       },
@@ -52,6 +62,18 @@
           "title": "Vælg destinationsgruppe"
         },
         "title": "Vælg gruppe at flette med"
+      },
+      "move_image_faces": {
+        "description": "Flyt valgte billeder fra denne gruppe til en anden gruppe",
+        "destination_face_group_table": {
+          "move_action": "Flyt ansigter",
+          "title": "Vælg destinationsgruppe"
+        },
+        "image_select_table": {
+          "next_action": "Næste",
+          "title": "Vælg billeder som skal flyttes"
+        },
+        "title": "Flyt Ansigter"
       }
     },
     "select_faces": {
@@ -62,6 +84,10 @@
       "selected": "",
       "unassign": ""
     },
+    "selection": {
+      "assign": "",
+      "hint": ""
+    },
     "table": {
       "select_face_group": {
         "search_faces_placeholder": "Søg ansigter..."
@@ -69,6 +95,9 @@
       "select_image_faces": {
         "search_images_placeholder": "Søg billeder..."
       }
+    },
+    "tableselect_image_faces": {
+      "search_images_placeholder": "Søg billeder..."
     }
   },
   "settings": {
@@ -124,6 +153,14 @@
     },
     "media": {
       "album": "Album"
+    },
+    "people": {
+      "action_label": {
+        "detach_image": "Løsriv billede",
+        "merge_face": "Sammenflet person",
+        "move_face": "Flyt person"
+      },
+      "confirm_image_detach": "Er du sikker på at du vil løsrive dette billede?"
     },
     "sharing": {
       "table_header": "Offentlige delinger"

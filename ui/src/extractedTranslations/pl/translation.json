@@ -206,12 +206,7 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "Zmień etykietę",
-      "detach_images": "Odłącz twarz",
-      "merge_face": "",
       "merge_people": "Połącz twarze",
-      "move_faces": "Przenieś twarze",
-      "pin": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -221,6 +216,12 @@
       "new_person": "",
       "search": "",
       "title": ""
+    },
+    "face_action": {
+      "group": "",
+      "hint": "",
+      "not_person": "",
+      "other_person": ""
     },
     "face_group": {
       "label_placeholder": "Etykieta",
@@ -232,14 +233,6 @@
         "merge": "Połącz",
         "next": ""
       },
-      "detach_image_faces": {
-        "action": {
-          "detach": "Odłącz zdjęcia twarzy",
-          "select_images": "Zaznacz zdjęcia do odłączenia"
-        },
-        "description": "Odłącz wybrane zdjęcia w tej grupie twarzy i przenieś je do nowej grupy twarzy",
-        "title": "Odłącz zdjęcia twarzy"
-      },
       "merge_face_groups": {
         "destination_description": "",
         "destination_table": {
@@ -250,35 +243,24 @@
           "title": ""
         },
         "title": "Połącz grupy twarzy"
-      },
-      "move_image_faces": {
-        "description": "Przenieś wybrane obrazy tej grupy twarzy do innej grupy twarzy",
-        "destination_face_group_table": {
-          "move_action": "Przenieś twarze z obrazu",
-          "title": "Wybierz docelową grupę twarzy"
-        },
-        "image_select_table": {
-          "next_action": "Dalej",
-          "title": "Wybierz obrazy do przeniesienia"
-        },
-        "title": "Przenieś twarze z obrazu"
       }
     },
     "owner_group": {
       "title": ""
     },
+    "person_action": {
+      "merge": "",
+      "merge_hint": "",
+      "pin": "",
+      "rename": ""
+    },
     "recognize_unlabeled_faces_button": "Rozpoznaj nieoznakowane twarze",
     "selection": {
-      "assign": "",
       "clear": "",
-      "detached": "",
-      "hint": ""
+      "detached": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Szukaj twarzy..."
-    },
-    "tableselect_image_faces": {
-      "search_images_placeholder": "Szukaj obrazów..."
     }
   },
   "person_view": {
@@ -732,12 +714,6 @@
       }
     },
     "people": {
-      "action_label": {
-        "detach_image": "Odłącz zdjęcie",
-        "merge_face": "Połącz twarz",
-        "move_face": "Przesuń twarz"
-      },
-      "confirm_image_detach": "Czy na pewno chcesz odłączyć to zdjęcie?",
       "title": "Ludzie"
     },
     "shared_with": {

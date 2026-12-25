@@ -27,6 +27,11 @@
   },
   "people_page": {
     "action_label": {
+      "change_label": "Changer le label",
+      "detach_images": "Détacher le visage",
+      "merge_face": "Fusionner le visage",
+      "move_faces": "Déplacer les visages",
+      "pin": "",
       "select_faces": ""
     },
     "face_group": {
@@ -45,11 +50,11 @@
       },
       "detach_image_faces": {
         "action": {
-          "detach": null,
-          "select_images": null
+          "detach": "Détacher les visages des images",
+          "select_images": "Sélectionner les images de visages à détacher"
         },
-        "description": null,
-        "title": null
+        "description": "Détachez les images sélectionnées de ce groupe de visages et déplacez-les vers un nouveau groupe de visages",
+        "title": "Détacher les visages des images"
       },
       "merge_face_groups": {
         "description": null,
@@ -66,16 +71,16 @@
         "title": "Fusionner des groupes de visages"
       },
       "move_image_faces": {
-        "description": null,
+        "description": "Déplacer les images sélectionnées de ce groupe de visages vers un autre groupe de visages",
         "destination_face_group_table": {
-          "move_action": null,
-          "title": null
+          "move_action": "Déplacer les visages de l'image",
+          "title": "Sélectionner le groupe de visages de destination"
         },
         "image_select_table": {
-          "next_action": null,
-          "title": null
+          "next_action": "Suivant",
+          "title": "Sélectionner les images à déplacer"
         },
-        "title": null
+        "title": "Déplacer les visages des images"
       }
     },
     "select_faces": {
@@ -86,6 +91,10 @@
       "selected": "",
       "unassign": ""
     },
+    "selection": {
+      "assign": "",
+      "hint": ""
+    },
     "table": {
       "select_face_group": {
         "search_faces_placeholder": null
@@ -93,6 +102,9 @@
       "select_image_faces": {
         "search_images_placeholder": null
       }
+    },
+    "tableselect_image_faces": {
+      "search_images_placeholder": "Rechercher des images..."
     }
   },
   "settings": {
@@ -157,6 +169,14 @@
     },
     "media": {
       "album": ""
+    },
+    "people": {
+      "action_label": {
+        "detach_image": "Détacher l'image",
+        "merge_face": "Fusionner le visage",
+        "move_face": "Déplacer le visage"
+      },
+      "confirm_image_detach": "Êtes-vous sûr de vouloir détacher cette image ?"
     },
     "sharing": {
       "table_header": "Partages publics"

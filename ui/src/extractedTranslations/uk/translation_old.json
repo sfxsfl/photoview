@@ -8,11 +8,36 @@
   },
   "people_page": {
     "action_label": {
+      "change_label": "Змінити мітку",
+      "detach_images": "Від’єднати обличчя",
+      "merge_face": "",
+      "move_faces": "Перемістити обличчя",
+      "pin": "",
       "select_faces": ""
     },
     "modal": {
+      "detach_image_faces": {
+        "action": {
+          "detach": "Від’єднати світлини з обличчями",
+          "select_images": "Вибрати світлини для від’єднання"
+        },
+        "description": "Від’єднати обрані світлини цієї групи обличь та перемістити їх до нових груп",
+        "title": "Від’єднати світлини з обличчями"
+      },
       "merge_face_groups": {
         "description": "Усі світлини цієї групи обличь будуть обʼєднані з обраною групою."
+      },
+      "move_image_faces": {
+        "description": "Перемістити вибрані світлини цієї групи обличь до іншої групи обличь",
+        "destination_face_group_table": {
+          "move_action": "Перемістити світлини обличь",
+          "title": "Оберіть групу обличь призначення"
+        },
+        "image_select_table": {
+          "next_action": "Далі",
+          "title": "Оберіть світлини для переміщення"
+        },
+        "title": "Перемістити світлини обличь"
       }
     },
     "select_faces": {
@@ -22,6 +47,13 @@
       "select_none": "",
       "selected": "",
       "unassign": ""
+    },
+    "selection": {
+      "assign": "",
+      "hint": ""
+    },
+    "tableselect_image_faces": {
+      "search_images_placeholder": "Шукати світлини..."
     }
   },
   "settings": {
@@ -36,5 +68,15 @@
     "individual_photos_many": "",
     "individual_photos_other": "",
     "individual_photos_title": ""
+  },
+  "sidebar": {
+    "people": {
+      "action_label": {
+        "detach_image": "Від’єднати зображення",
+        "merge_face": "Об'єднати обличчя",
+        "move_face": "Перемістити обличчя"
+      },
+      "confirm_image_detach": "Ви впевнені, що бажаєте від’єднати це зображення?"
+    }
   }
 }

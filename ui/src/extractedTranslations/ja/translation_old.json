@@ -8,7 +8,34 @@
   },
   "people_page": {
     "action_label": {
+      "change_label": "ラベルを変更",
+      "detach_images": "顔グループを分割",
+      "merge_face": "顔グループを統合",
+      "move_faces": "顔グループを移動",
+      "pin": "",
       "select_faces": ""
+    },
+    "modal": {
+      "detach_image_faces": {
+        "action": {
+          "detach": "顔グループを分割",
+          "select_images": "写真を選択"
+        },
+        "description": "選択した写真をこの顔グループから削除し、新しい顔グループに移動します",
+        "title": "写真の顔グループを分割"
+      },
+      "move_image_faces": {
+        "description": "この顔グループの選択した写真を別の顔グループに移動します",
+        "destination_face_group_table": {
+          "move_action": "写真の顔グループを移動",
+          "title": "対象の顔グループを選択"
+        },
+        "image_select_table": {
+          "next_action": "次へ",
+          "title": "移動する写真を選択"
+        },
+        "title": "写真の顔グループを移動"
+      }
     },
     "select_faces": {
       "assign": "",
@@ -17,10 +44,27 @@
       "select_none": "",
       "selected": "",
       "unassign": ""
+    },
+    "selection": {
+      "assign": "",
+      "hint": ""
+    },
+    "tableselect_image_faces": {
+      "search_images_placeholder": "写真を検索…"
     }
   },
   "shared_page": {
     "individual_photos_other": "",
     "individual_photos_title": ""
+  },
+  "sidebar": {
+    "people": {
+      "action_label": {
+        "detach_image": "顔グループの分割",
+        "merge_face": "顔グループの統合",
+        "move_face": "顔グループの移動"
+      },
+      "confirm_image_detach": "この写真をこの顔グループから外しますか？"
+    }
   }
 }

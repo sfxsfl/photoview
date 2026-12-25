@@ -8,7 +8,34 @@
   },
   "people_page": {
     "action_label": {
+      "change_label": "Label wijzigen",
+      "detach_images": "Gezicht loskoppelen",
+      "merge_face": "Gezicht samenvoegen",
+      "move_faces": "Gezichten verplaatsen",
+      "pin": "",
       "select_faces": ""
+    },
+    "modal": {
+      "detach_image_faces": {
+        "action": {
+          "detach": "Gezichten loskoppelen",
+          "select_images": "Selecteer afbeeldingen om los te koppelen"
+        },
+        "description": "Koppel geselecteerde afbeeldingen los van deze gezichtsgroep en verplaats ze naar een nieuwe groep",
+        "title": "Gezichten loskoppelen"
+      },
+      "move_image_faces": {
+        "description": "Verplaats geselecteerde afbeeldingen naar een andere gezichtsgroep",
+        "destination_face_group_table": {
+          "move_action": "Gezichten verplaatsen",
+          "title": "Selecteer doelgezichtsgroep"
+        },
+        "image_select_table": {
+          "next_action": "Volgende",
+          "title": "Selecteer afbeeldingen"
+        },
+        "title": "Gezichten verplaatsen"
+      }
     },
     "select_faces": {
       "assign": "",
@@ -17,11 +44,28 @@
       "select_none": "",
       "selected": "",
       "unassign": ""
+    },
+    "selection": {
+      "assign": "",
+      "hint": ""
+    },
+    "tableselect_image_faces": {
+      "search_images_placeholder": "Zoek afbeeldingen..."
     }
   },
   "shared_page": {
     "individual_photos_one": "",
     "individual_photos_other": "",
     "individual_photos_title": ""
+  },
+  "sidebar": {
+    "people": {
+      "action_label": {
+        "detach_image": "Afbeelding loskoppelen",
+        "merge_face": "Gezicht samenvoegen",
+        "move_face": "Gezicht verplaatsen"
+      },
+      "confirm_image_detach": "Weet je zeker dat je deze afbeelding wilt loskoppelen?"
+    }
   }
 }

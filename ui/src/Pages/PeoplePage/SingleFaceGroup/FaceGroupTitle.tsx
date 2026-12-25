@@ -13,11 +13,9 @@ import {
   setGroupLabel,
   setGroupLabelVariables,
 } from '../__generated__/setGroupLabel'
-import DetachImageFacesModal from './DetachImageFacesModal'
 import MergeFaceGroupsModal, {
   MergeFaceGroupsModalState,
 } from './MergeFaceGroupsModal'
-import MoveImageFacesModal from './MoveImageFacesModal'
 import { singleFaceGroup_faceGroup } from './__generated__/singleFaceGroup'
 import {
   setFaceGroupPinned,
@@ -31,6 +29,7 @@ import {
 } from './__generated__/unassignImageFaces'
 import AssignFacesModal from './AssignFacesModal'
 import OwnerGroupBadge from '../OwnerGroupBadge'
+import { useRegisterPageMediaActions } from '../../../components/photoGallery/mediaSelection/pageMediaActions'
 
 export const SET_FACE_GROUP_PINNED_MUTATION = gql`
   mutation setFaceGroupPinned($faceGroupID: ID!, $pinned: Boolean!) {
@@ -43,8 +42,8 @@ export const SET_FACE_GROUP_PINNED_MUTATION = gql`
 
 type FaceGroupTitleProps = {
   faceGroup?: singleFaceGroup_faceGroup
-  /** faces of this person on the photos the user marked */
-  selectedImageFaceIDs?: string[]
+  /** the faces of this person on these photos */
+  faceIDsOf?(mediaIDs: string[]): string[]
   clearSelection?(): void
   /** the marked faces left this person: for another one, or for none (null) */
   onFacesMoved?(faceGroupID: string | null): void
@@ -54,7 +53,7 @@ type FaceGroupTitleProps = {
 
 const FaceGroupTitle = ({
   faceGroup,
-  selectedImageFaceIDs = [],
+  faceIDsOf = () => [],
   clearSelection,
   onFacesMoved,
   controls,
@@ -67,8 +66,6 @@ const FaceGroupTitle = ({
   const [mergeModalState, setMergeModalState] = useState(
     MergeFaceGroupsModalState.Closed
   )
-  const [moveModalOpen, setMoveModalOpen] = useState(false)
-  const [detachModalOpen, setDetachModalOpen] = useState(false)
 
   const [setGroupLabel, { loading: setLabelLoading }] = useMutation<
     setGroupLabel,
@@ -82,13 +79,12 @@ const FaceGroupTitle = ({
     refetchQueries: [{ query: PINNED_FACES_QUERY }],
   })
 
-  const [assignModalOpen, setAssignModalOpen] = useState(false)
+  // the faces to give another person, and whether they are of the marked photos
+  const [assigning, setAssigning] = useState<{
+    faceIDs: string[]
+    fromSelection: boolean
+  } | null>(null)
   const [status, setStatus] = useState<string | null>(null)
-  const selectedCount = selectedImageFaceIDs.length
-
-  useEffect(() => {
-    if (selectedCount > 0) setStatus(null)
-  }, [selectedCount])
 
   const [unassign, { loading: unassignLoading }] = useMutation<
     unassignImageFaces,
@@ -101,12 +97,14 @@ const FaceGroupTitle = ({
     faceGroup?.label ??
     t('people_page.face_group.unlabeled_person', 'Unlabeled person')
 
-  // Remove this person from the marked photos; other people on them stay
-  const detachSelected = () => {
-    const count = selectedCount
-    unassign({ variables: { imageFaceIDs: selectedImageFaceIDs } })
+  // Remove this person from the photos; other people on them stay
+  const detach = (imageFaceIDs: string[], fromSelection: boolean) => {
+    const count = imageFaceIDs.length
+    if (count === 0 || unassignLoading) return
+    setStatus(null)
+    unassign({ variables: { imageFaceIDs } })
       .then(() => {
-        clearSelection?.()
+        if (fromSelection) clearSelection?.()
         onFacesMoved?.(null)
         setStatus(
           t(
@@ -120,6 +118,35 @@ const FaceGroupTitle = ({
         // the error link shows the error
       })
   }
+
+  // what can be done with the face of this person on a photo: in the bar
+  // of the marked photos and in the right-click menu of a photo
+  useRegisterPageMediaActions(
+    t('people_page.face_action.group', 'Face'),
+    faceGroup
+      ? [
+          {
+            key: 'not-person',
+            label: t('people_page.face_action.not_person', 'Not {{name}}', {
+              name: personName,
+            }),
+            variant: 'negative',
+            run: (mediaIDs, fromSelection) =>
+              detach(faceIDsOf(mediaIDs), fromSelection),
+          },
+          {
+            key: 'other-person',
+            label: t('people_page.face_action.other_person', 'Someone else…'),
+            run: (mediaIDs, fromSelection) => {
+              const faceIDs = faceIDsOf(mediaIDs)
+              if (faceIDs.length === 0) return
+              setStatus(null)
+              setAssigning({ faceIDs, fromSelection })
+            },
+          },
+        ]
+      : []
+  )
 
   const resetLabel = () => {
     setInputValue(faceGroup?.label ?? '')
@@ -205,16 +232,6 @@ const FaceGroupTitle = ({
             },
           ]}
         />
-        <MoveImageFacesModal
-          open={moveModalOpen}
-          setOpen={setMoveModalOpen}
-          faceGroup={faceGroup}
-        />
-        <DetachImageFacesModal
-          open={detachModalOpen}
-          setOpen={setDetachModalOpen}
-          faceGroup={faceGroup}
-        />
       </>
     )
   }
@@ -231,48 +248,23 @@ const FaceGroupTitle = ({
           <ul className="flex gap-2 flex-wrap">
             <li>
               <Button className="px-3" onClick={() => setEditLabel(true)}>
-                {t('people_page.action_label.change_label', 'Change label')}
+                {t('people_page.person_action.rename', 'Change name')}
               </Button>
             </li>
             <li>
               <Button
                 className="px-3"
+                title={t(
+                  'people_page.person_action.merge_hint',
+                  'Combine this person with another one that shows the same person'
+                )}
                 onClick={() =>
                   setMergeModalState(
                     MergeFaceGroupsModalState.SelectDestination
                   )
                 }
               >
-                {t('people_page.action_label.merge_face', 'Merge face')}
-              </Button>
-            </li>
-            <li>
-              {selectedCount > 0 ? (
-                <Button
-                  className="px-3"
-                  variant="negative"
-                  disabled={unassignLoading}
-                  onClick={detachSelected}
-                >
-                  {t('people_page.action_label.detach_images', 'Detach images')}{' '}
-                  ({selectedCount})
-                </Button>
-              ) : (
-                <Button
-                  className="px-3"
-                  title={t(
-                    'people_page.selection.hint',
-                    'Tip: mark photos with the check in their corner first'
-                  )}
-                  onClick={() => setDetachModalOpen(true)}
-                >
-                  {t('people_page.action_label.detach_images', 'Detach images')}
-                </Button>
-              )}
-            </li>
-            <li>
-              <Button className="px-3" onClick={() => setMoveModalOpen(true)}>
-                {t('people_page.action_label.move_faces', 'Move faces')}
+                {t('people_page.person_action.merge', 'Same person as…')}
               </Button>
             </li>
             {faceGroup && (
@@ -292,31 +284,9 @@ const FaceGroupTitle = ({
                 >
                   {faceGroup.pinned
                     ? t('people_page.action_label.unpin', 'Remove from menu')
-                    : t('people_page.action_label.pin', 'Pin to menu')}
+                    : t('people_page.person_action.pin', 'Show in menu')}
                 </Button>
               </li>
-            )}
-            {selectedCount > 0 && (
-              <>
-                <li>
-                  <Button
-                    className="px-3"
-                    variant="positive"
-                    onClick={() => setAssignModalOpen(true)}
-                  >
-                    {t(
-                      'people_page.selection.assign',
-                      'Assign to another person…'
-                    )}{' '}
-                    ({selectedCount})
-                  </Button>
-                </li>
-                <li>
-                  <Button className="px-3" onClick={() => clearSelection?.()}>
-                    {t('people_page.selection.clear', 'Clear selection')}
-                  </Button>
-                </li>
-              </>
             )}
           </ul>
           {controls && (
@@ -328,6 +298,12 @@ const FaceGroupTitle = ({
             </div>
           )}
         </div>
+        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          {t(
+            'people_page.face_action.hint',
+            'Wrong face? Mark the photos, or right-click one.'
+          )}
+        </p>
         {status && (
           <p role="status" className="mt-2 text-green-700 dark:text-green-400">
             {status}
@@ -337,14 +313,14 @@ const FaceGroupTitle = ({
       {modals}
       {faceGroup && (
         <AssignFacesModal
-          open={assignModalOpen}
-          onClose={() => setAssignModalOpen(false)}
-          imageFaceIDs={selectedImageFaceIDs}
+          open={assigning !== null}
+          onClose={() => setAssigning(null)}
+          imageFaceIDs={assigning?.faceIDs ?? []}
           currentFaceGroupID={faceGroup.id}
           currentOwnerGroupName={faceGroup.ownerGroupName}
           onAssigned={result => {
-            setAssignModalOpen(false)
-            clearSelection?.()
+            if (assigning?.fromSelection) clearSelection?.()
+            setAssigning(null)
             onFacesMoved?.(result.faceGroup.id)
             const name =
               result.faceGroup.label ??

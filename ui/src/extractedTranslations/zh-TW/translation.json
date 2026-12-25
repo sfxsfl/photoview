@@ -188,12 +188,7 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "變更標籤",
-      "detach_images": "移除人臉",
-      "merge_face": "",
       "merge_people": "合併人臉",
-      "move_faces": "移動人臉",
-      "pin": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -203,6 +198,12 @@
       "new_person": "",
       "search": "",
       "title": ""
+    },
+    "face_action": {
+      "group": "",
+      "hint": "",
+      "not_person": "",
+      "other_person": ""
     },
     "face_group": {
       "label_placeholder": "標籤",
@@ -214,14 +215,6 @@
         "merge": "合併",
         "next": ""
       },
-      "detach_image_faces": {
-        "action": {
-          "detach": "移除人臉",
-          "select_images": "選擇要移除的相片"
-        },
-        "description": "將選取的相片從此人臉群組中移除，並移至新的人臉群組",
-        "title": "移除相片中的人臉"
-      },
       "merge_face_groups": {
         "destination_description": "",
         "destination_table": {
@@ -232,35 +225,24 @@
           "title": ""
         },
         "title": "合併人臉群組"
-      },
-      "move_image_faces": {
-        "description": "將此人臉群組中選取的相片移至其他人臉群組",
-        "destination_face_group_table": {
-          "move_action": "移動相片中的人臉",
-          "title": "選擇目標人臉群組"
-        },
-        "image_select_table": {
-          "next_action": "下一步",
-          "title": "選擇要移動的相片"
-        },
-        "title": "移動相片中的人臉"
       }
     },
     "owner_group": {
       "title": ""
     },
+    "person_action": {
+      "merge": "",
+      "merge_hint": "",
+      "pin": "",
+      "rename": ""
+    },
     "recognize_unlabeled_faces_button": "辨識未標示的人臉",
     "selection": {
-      "assign": "",
       "clear": "",
-      "detached": "",
-      "hint": ""
+      "detached": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "搜尋人臉..."
-    },
-    "tableselect_image_faces": {
-      "search_images_placeholder": "搜尋相片..."
     }
   },
   "person_view": {
@@ -659,12 +641,6 @@
       }
     },
     "people": {
-      "action_label": {
-        "detach_image": "移除相片",
-        "merge_face": "合併人臉",
-        "move_face": "移動人臉"
-      },
-      "confirm_image_detach": "您確定要移除這張相片嗎？",
       "title": "人物"
     },
     "shared_with": {

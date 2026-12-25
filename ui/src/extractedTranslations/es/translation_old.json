@@ -31,10 +31,12 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": null,
+      "change_label": "",
       "detach_face": null,
-      "merge_face": null,
-      "move_faces": null,
+      "detach_images": "",
+      "merge_face": "",
+      "move_faces": "",
+      "pin": "",
       "select_faces": ""
     },
     "face_group": {
@@ -53,11 +55,11 @@
       },
       "detach_image_faces": {
         "action": {
-          "detach": null,
-          "select_images": null
+          "detach": "",
+          "select_images": ""
         },
-        "description": null,
-        "title": null
+        "description": "",
+        "title": ""
       },
       "merge_face_groups": {
         "description": "",
@@ -74,16 +76,16 @@
         "title": ""
       },
       "move_image_faces": {
-        "description": null,
+        "description": "",
         "destination_face_group_table": {
-          "move_action": null,
-          "title": null
+          "move_action": "",
+          "title": ""
         },
         "image_select_table": {
-          "next_action": null,
-          "title": null
+          "next_action": "",
+          "title": ""
         },
-        "title": null
+        "title": ""
       }
     },
     "select_faces": {
@@ -93,6 +95,10 @@
       "select_none": "",
       "selected": "",
       "unassign": ""
+    },
+    "selection": {
+      "assign": "",
+      "hint": ""
     },
     "table": {
       "select_face_group": {
@@ -106,7 +112,7 @@
       "search_faces_placeholder": null
     },
     "tableselect_image_faces": {
-      "search_images_placeholder": null
+      "search_images_placeholder": ""
     }
   },
   "settings": {
@@ -178,6 +184,14 @@
     },
     "media": {
       "album": ""
+    },
+    "people": {
+      "action_label": {
+        "detach_image": "",
+        "merge_face": "",
+        "move_face": ""
+      },
+      "confirm_image_detach": ""
     },
     "sharing": {
       "delete": null,

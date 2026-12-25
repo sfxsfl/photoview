@@ -206,12 +206,7 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "Змінити мітку",
-      "detach_images": "Від’єднати обличчя",
-      "merge_face": "",
       "merge_people": "Обʼєднати обличчя",
-      "move_faces": "Перемістити обличчя",
-      "pin": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -221,6 +216,12 @@
       "new_person": "",
       "search": "",
       "title": ""
+    },
+    "face_action": {
+      "group": "",
+      "hint": "",
+      "not_person": "",
+      "other_person": ""
     },
     "face_group": {
       "label_placeholder": "Мітка",
@@ -232,14 +233,6 @@
         "merge": "Обʼєднати",
         "next": ""
       },
-      "detach_image_faces": {
-        "action": {
-          "detach": "Від’єднати світлини з обличчями",
-          "select_images": "Вибрати світлини для від’єднання"
-        },
-        "description": "Від’єднати обрані світлини цієї групи обличь та перемістити їх до нових груп",
-        "title": "Від’єднати світлини з обличчями"
-      },
       "merge_face_groups": {
         "destination_description": "Оберіть групу облич, до якої буде обʼєднано інші групи.",
         "destination_table": {
@@ -250,35 +243,24 @@
           "title": ""
         },
         "title": "Об’єднати групи обличь"
-      },
-      "move_image_faces": {
-        "description": "Перемістити вибрані світлини цієї групи обличь до іншої групи обличь",
-        "destination_face_group_table": {
-          "move_action": "Перемістити світлини обличь",
-          "title": "Оберіть групу обличь призначення"
-        },
-        "image_select_table": {
-          "next_action": "Далі",
-          "title": "Оберіть світлини для переміщення"
-        },
-        "title": "Перемістити світлини обличь"
       }
     },
     "owner_group": {
       "title": ""
     },
+    "person_action": {
+      "merge": "",
+      "merge_hint": "",
+      "pin": "",
+      "rename": ""
+    },
     "recognize_unlabeled_faces_button": "Розпізнати обличчя без міток",
     "selection": {
-      "assign": "",
       "clear": "",
-      "detached": "",
-      "hint": ""
+      "detached": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Шукати обличчя..."
-    },
-    "tableselect_image_faces": {
-      "search_images_placeholder": "Шукати світлини..."
     }
   },
   "person_view": {
@@ -732,12 +714,6 @@
       }
     },
     "people": {
-      "action_label": {
-        "detach_image": "Від’єднати зображення",
-        "merge_face": "Об'єднати обличчя",
-        "move_face": "Перемістити обличчя"
-      },
-      "confirm_image_detach": "Ви впевнені, що бажаєте від’єднати це зображення?",
       "title": "Люди"
     },
     "shared_with": {

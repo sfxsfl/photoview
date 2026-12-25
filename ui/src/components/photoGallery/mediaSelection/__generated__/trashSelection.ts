@@ -8,15 +8,15 @@
 // ====================================================
 
 export interface trashSelection_trashMedia {
-  __typename: "Media";
-  id: string;
-  trashed: boolean;
+  __typename: 'Media'
+  id: string
+  trashed: boolean
 }
 
 export interface trashSelection {
-  trashMedia: trashSelection_trashMedia[];
+  trashMedia: trashSelection_trashMedia[]
 }
 
 export interface trashSelectionVariables {
-  mediaIds: string[];
+  mediaIds: string[]
 }

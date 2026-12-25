@@ -8,28 +8,28 @@
 // ====================================================
 
 export interface moveMedia_moveMedia_moved {
-  __typename: "Media";
-  id: string;
+  __typename: 'Media'
+  id: string
 }
 
 export interface moveMedia_moveMedia {
-  __typename: "MoveMediaResult";
+  __typename: 'MoveMediaResult'
   /**
    * The media now in the target folder
    */
-  moved: moveMedia_moveMedia_moved[];
+  moved: moveMedia_moveMedia_moved[]
   /**
    * How many of them got a new file name, because the name was taken in the target folder
    */
-  renamed: number;
+  renamed: number
   /**
    * Why media could not be moved; moving stops at the first of them
    */
-  failed: string[];
+  failed: string[]
   /**
    * How many photos are searched for faces in the background, coming from a folder without face recognition
    */
-  facesToDetect: number;
+  facesToDetect: number
 }
 
 export interface moveMedia {
@@ -38,10 +38,10 @@ export interface moveMedia {
    * their RAW/JPG counterparts and sidecar files. Files are never overwritten: a
    * taken name gets a number. Faces, favorites and shares stay with the media.
    */
-  moveMedia: moveMedia_moveMedia;
+  moveMedia: moveMedia_moveMedia
 }
 
 export interface moveMediaVariables {
-  mediaIds: string[];
-  albumId: string;
+  mediaIds: string[]
+  albumId: string
 }

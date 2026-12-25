@@ -194,13 +194,8 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "Umbenennen",
-      "detach_images": "Ablösen",
-      "merge_face": "Zusammenführen…",
       "merge_people": "Gesichter zusammenführen",
-      "move_faces": "Verschieben…",
-      "pin": "Anheften",
-      "unpin": "Lösen"
+      "unpin": "Aus Menü entfernen"
     },
     "assign_faces": {
       "description": "Wer ist auf den {{selected}} ausgewählten Gesichtern zu sehen? Wähle eine Person oder gib einen neuen Namen ein.",
@@ -209,6 +204,12 @@
       "new_person": "Neue Person „{{name}}“",
       "search": "Name der Person",
       "title": "Anderer Person zuordnen"
+    },
+    "face_action": {
+      "group": "Gesicht",
+      "hint": "Falsches Gesicht? Fotos markieren oder ein Foto mit der rechten Maustaste anklicken.",
+      "not_person": "Ist nicht {{name}}",
+      "other_person": "Ist jemand anderes…"
     },
     "face_group": {
       "label_placeholder": "Zuordnung",
@@ -220,14 +221,6 @@
         "merge": "zusammenführen",
         "next": ""
       },
-      "detach_image_faces": {
-        "action": {
-          "detach": "Ablösen",
-          "select_images": "Bilder auswählen"
-        },
-        "description": "Ausgewählte Bilder werden von dieser Person abgelöst.",
-        "title": "Bilder von Person ablösen"
-      },
       "merge_face_groups": {
         "destination_description": "",
         "destination_table": {
@@ -238,35 +231,24 @@
           "title": ""
         },
         "title": "Personen zusammenführen"
-      },
-      "move_image_faces": {
-        "description": "Verschiebe ausgewählte Bilder in eine andere Person",
-        "destination_face_group_table": {
-          "move_action": "Verschiebe",
-          "title": "Verschiebe Bilder zu Person"
-        },
-        "image_select_table": {
-          "next_action": "weiter...",
-          "title": "Verschiebe Bilder zu Person"
-        },
-        "title": "Verschiebe Bilder zu Person"
       }
     },
     "owner_group": {
       "title": "Eine Person der Fotos der Gruppe {{group}}: alle Mitglieder sehen und bearbeiten sie"
     },
+    "person_action": {
+      "merge": "Ist dieselbe Person wie…",
+      "merge_hint": "Diese Person mit einer anderen vereinen, die dieselbe Person zeigt",
+      "pin": "Im Menü anzeigen",
+      "rename": "Name ändern"
+    },
     "recognize_unlabeled_faces_button": "Nicht zugeordnete Gesichter erkennen",
     "selection": {
-      "assign": "Zuordnen…",
       "clear": "Abwählen",
-      "detached": "{{count_photos}} Bilder zeigen nicht mehr {{name}}",
-      "hint": "Tipp: Bilder zuerst mit dem Haken in der Ecke markieren"
+      "detached": "{{count_photos}} Bilder zeigen nicht mehr {{name}}"
     },
     "tableselect_face_group": {
       "search_faces_placeholder": ""
-    },
-    "tableselect_image_faces": {
-      "search_images_placeholder": ""
     }
   },
   "person_view": {
@@ -680,13 +662,7 @@
       }
     },
     "people": {
-      "action_label": {
-        "detach_image": "Bilder ablösen",
-        "merge_face": "Gesichter zusammenführen",
-        "move_face": "Gesicht verschieben"
-      },
-      "confirm_image_detach": "Ablösen",
-      "title": "Bilder ablösen"
+      "title": "Personen"
     },
     "shared_with": {
       "add": "Mit Gruppe oder Person teilen",

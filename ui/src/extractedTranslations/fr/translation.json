@@ -200,12 +200,7 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "Changer le label",
-      "detach_images": "Détacher le visage",
-      "merge_face": "Fusionner le visage",
       "merge_people": "Fusionner les personnes",
-      "move_faces": "Déplacer les visages",
-      "pin": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -215,6 +210,12 @@
       "new_person": "",
       "search": "",
       "title": ""
+    },
+    "face_action": {
+      "group": "",
+      "hint": "",
+      "not_person": "",
+      "other_person": ""
     },
     "face_group": {
       "label_placeholder": "Étiquette",
@@ -226,14 +227,6 @@
         "merge": "Fusionner",
         "next": "Suivant"
       },
-      "detach_image_faces": {
-        "action": {
-          "detach": "Détacher les visages des images",
-          "select_images": "Sélectionner les images de visages à détacher"
-        },
-        "description": "Détachez les images sélectionnées de ce groupe de visages et déplacez-les vers un nouveau groupe de visages",
-        "title": "Détacher les visages des images"
-      },
       "merge_face_groups": {
         "destination_description": "Sélectionnez le groupe de visages dans lequel les autres groupes seront fusionnés.",
         "destination_table": {
@@ -244,35 +237,24 @@
           "title": "Sélectionnez un ou plusieurs groupes sources à fusionner :"
         },
         "title": "Fusionner des groupes de visages"
-      },
-      "move_image_faces": {
-        "description": "Déplacer les images sélectionnées de ce groupe de visages vers un autre groupe de visages",
-        "destination_face_group_table": {
-          "move_action": "Déplacer les visages de l'image",
-          "title": "Sélectionner le groupe de visages de destination"
-        },
-        "image_select_table": {
-          "next_action": "Suivant",
-          "title": "Sélectionner les images à déplacer"
-        },
-        "title": "Déplacer les visages des images"
       }
     },
     "owner_group": {
       "title": ""
     },
+    "person_action": {
+      "merge": "",
+      "merge_hint": "",
+      "pin": "",
+      "rename": ""
+    },
     "recognize_unlabeled_faces_button": "Reconnaître les visages sans étiquette",
     "selection": {
-      "assign": "",
       "clear": "",
-      "detached": "",
-      "hint": ""
+      "detached": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Rechercher des visages..."
-    },
-    "tableselect_image_faces": {
-      "search_images_placeholder": "Rechercher des images..."
     }
   },
   "person_view": {
@@ -706,12 +688,6 @@
       }
     },
     "people": {
-      "action_label": {
-        "detach_image": "Détacher l'image",
-        "merge_face": "Fusionner le visage",
-        "move_face": "Déplacer le visage"
-      },
-      "confirm_image_detach": "Êtes-vous sûr de vouloir détacher cette image ?",
       "title": "Personnes"
     },
     "shared_with": {

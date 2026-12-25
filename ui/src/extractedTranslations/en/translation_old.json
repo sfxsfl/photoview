@@ -27,6 +27,11 @@
   },
   "people_page": {
     "action_label": {
+      "change_label": "Change label",
+      "detach_images": "Detach face",
+      "merge_face": "Merge face",
+      "move_faces": "Move faces",
+      "pin": "Pin to menu",
       "select_faces": "Select photos"
     },
     "face_group": {
@@ -39,6 +44,14 @@
       }
     },
     "modal": {
+      "detach_image_faces": {
+        "action": {
+          "detach": "Detach image faces",
+          "select_images": "Select images to detach"
+        },
+        "description": "Detach selected images of this face group and move them to a new face groups",
+        "title": "Detach Image Faces"
+      },
       "merge_face_groups": {
         "description": "All images within this face group will be merged into the selected face group."
       },
@@ -48,6 +61,18 @@
           "title": "Select the destination face"
         },
         "title": "Merge Face Groups"
+      },
+      "move_image_faces": {
+        "description": "Move selected images of this face group to another face group",
+        "destination_face_group_table": {
+          "move_action": "Move image faces",
+          "title": "Select destination face group"
+        },
+        "image_select_table": {
+          "next_action": "Next",
+          "title": "Select images to move"
+        },
+        "title": "Move Image Faces"
       }
     },
     "select_faces": {
@@ -58,6 +83,10 @@
       "selected": "{{selected}} selected",
       "unassign": "Not {{name}} ({{selected}})"
     },
+    "selection": {
+      "assign": "Assign to another person…",
+      "hint": "Tip: mark photos with the check in their corner first"
+    },
     "table": {
       "select_face_group": {
         "search_faces_placeholder": "Search faces..."
@@ -65,6 +94,9 @@
       "select_image_faces": {
         "search_images_placeholder": "Search images..."
       }
+    },
+    "tableselect_image_faces": {
+      "search_images_placeholder": "Search images..."
     }
   },
   "settings": {
@@ -117,6 +149,14 @@
     },
     "media": {
       "album": "Album"
+    },
+    "people": {
+      "action_label": {
+        "detach_image": "Detach image",
+        "merge_face": "Merge face",
+        "move_face": "Move face"
+      },
+      "confirm_image_detach": "Are you sure you want to detach this image?"
     },
     "sharing": {
       "table_header": "Public shares"

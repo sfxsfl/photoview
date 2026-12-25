@@ -31,10 +31,12 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": null,
+      "change_label": "Zmień etykietę",
       "detach_face": null,
-      "merge_face": null,
-      "move_faces": null,
+      "detach_images": "Odłącz twarz",
+      "merge_face": "",
+      "move_faces": "Przenieś twarze",
+      "pin": "",
       "select_faces": ""
     },
     "face_group": {
@@ -53,11 +55,11 @@
       },
       "detach_image_faces": {
         "action": {
-          "detach": null,
-          "select_images": null
+          "detach": "Odłącz zdjęcia twarzy",
+          "select_images": "Zaznacz zdjęcia do odłączenia"
         },
-        "description": null,
-        "title": null
+        "description": "Odłącz wybrane zdjęcia w tej grupie twarzy i przenieś je do nowej grupy twarzy",
+        "title": "Odłącz zdjęcia twarzy"
       },
       "merge_face_groups": {
         "description": "Wszystkie obrazy w tej grupie twarzy zostaną połączone z wybraną grupą twarzy.",
@@ -74,16 +76,16 @@
         "title": ""
       },
       "move_image_faces": {
-        "description": null,
+        "description": "Przenieś wybrane obrazy tej grupy twarzy do innej grupy twarzy",
         "destination_face_group_table": {
-          "move_action": null,
-          "title": null
+          "move_action": "Przenieś twarze z obrazu",
+          "title": "Wybierz docelową grupę twarzy"
         },
         "image_select_table": {
-          "next_action": null,
-          "title": null
+          "next_action": "Dalej",
+          "title": "Wybierz obrazy do przeniesienia"
         },
-        "title": null
+        "title": "Przenieś twarze z obrazu"
       }
     },
     "select_faces": {
@@ -93,6 +95,10 @@
       "select_none": "",
       "selected": "",
       "unassign": ""
+    },
+    "selection": {
+      "assign": "",
+      "hint": ""
     },
     "table": {
       "select_face_group": {
@@ -106,7 +112,7 @@
       "search_faces_placeholder": null
     },
     "tableselect_image_faces": {
-      "search_images_placeholder": null
+      "search_images_placeholder": "Szukaj obrazów..."
     }
   },
   "settings": {
@@ -191,6 +197,14 @@
     },
     "media": {
       "album": ""
+    },
+    "people": {
+      "action_label": {
+        "detach_image": "Odłącz zdjęcie",
+        "merge_face": "Połącz twarz",
+        "move_face": "Przesuń twarz"
+      },
+      "confirm_image_detach": "Czy na pewno chcesz odłączyć to zdjęcie?"
     },
     "sharing": {
       "delete": null,

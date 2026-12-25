@@ -15,6 +15,7 @@ import { MediaSelectionProvider } from '../photoGallery/mediaSelection/MediaSele
 import SelectionBar from '../photoGallery/mediaSelection/SelectionBar'
 import { MEDIA_SELECTION_INFO_QUERY } from '../photoGallery/mediaSelection/selectionQueries'
 import MediaSidebarTags from './MediaSidebarTags'
+import { useRegisterPageMediaActions } from '../photoGallery/mediaSelection/pageMediaActions'
 import {
   ADD_MEDIA_TAGS_MUTATION,
   MEDIA_FOLDER_QUERY,
@@ -228,6 +229,33 @@ describe('right-click menu', () => {
     expect(
       screen.getAllByRole('checkbox', { name: 'Select photo' })[1]
     ).toHaveAttribute('aria-checked', 'true')
+  })
+
+  test('offers the actions of the page for the photo', async () => {
+    const run = vi.fn()
+    const FaceActions = () => {
+      useRegisterPageMediaActions('Face', [
+        { key: 'not', label: 'Not Blondie', run },
+      ])
+      return null
+    }
+    render(
+      <MockedProvider mocks={[folder('42')]} addTypename>
+        <MemoryRouter>
+          <MediaSelectionProvider>
+            <FaceActions />
+            <Gallery />
+          </MediaSelectionProvider>
+        </MemoryRouter>
+      </MockedProvider>
+    )
+    fireEvent.contextMenu(thumbnail(), { clientX: 10, clientY: 10 })
+    const group = await screen.findByRole('group', { name: 'Face' })
+    fireEvent.click(
+      within(group).getByRole('menuitem', { name: 'Not Blondie' })
+    )
+    expect(run).toHaveBeenCalledWith(['2'], false)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
   test('is no menu after a long press on a phone', () => {

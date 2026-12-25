@@ -7,6 +7,26 @@ import FaceGroupTitle, {
 } from './FaceGroupTitle'
 import { PINNED_FACES_QUERY } from '../../../components/layout/PinnedPeople'
 import { UNASSIGN_IMAGE_FACES_MUTATION } from './faceActions'
+import { MediaSelectionProvider } from '../../../components/photoGallery/mediaSelection/MediaSelectionContext'
+import { usePageMediaActions } from '../../../components/photoGallery/mediaSelection/pageMediaActions'
+
+vi.mock('../../../helpers/authentication', () => ({
+  authToken: () => 'token',
+}))
+
+/** The face actions the page offers, as the selection bar shows them */
+const PageActions = ({ mediaIDs }: { mediaIDs: string[] }) => {
+  const { group, actions } = usePageMediaActions()
+  return (
+    <div role="group" aria-label={group ?? ''}>
+      {actions.map(action => (
+        <button key={action.key} onClick={() => action.run(mediaIDs, true)}>
+          {action.label}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 test('pins the person to the menu', async () => {
   const pinned = vi.fn(() => ({
@@ -47,7 +67,7 @@ test('pins the person to the menu', async () => {
     </MockedProvider>
   )
 
-  fireEvent.click(screen.getByRole('button', { name: 'Pin to menu' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Show in menu' }))
   await waitFor(() => expect(pinned).toHaveBeenCalled())
 })
 
@@ -75,7 +95,7 @@ test('offers to remove a pinned person from the menu', () => {
   ).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('detaches only this person from the marked photos', async () => {
+test('offers to take this person off the marked photos', async () => {
   const unassigned = vi.fn(() => ({ data: { unassignImageFaces: 2 } }))
   const clearSelection = vi.fn()
   const onFacesMoved = vi.fn()
@@ -93,25 +113,34 @@ test('detaches only this person from the marked photos', async () => {
       ]}
     >
       <MemoryRouter>
-        <FaceGroupTitle
-          faceGroup={{
-            __typename: 'FaceGroup',
-            id: '5',
-            label: 'Alicia',
-            ownerGroupName: null,
-            pinned: false,
-            years: [],
-            imageFaces: [],
-          }}
-          selectedImageFaceIDs={['11', '12']}
-          clearSelection={clearSelection}
-          onFacesMoved={onFacesMoved}
-        />
+        <MediaSelectionProvider>
+          <PageActions mediaIDs={['m1', 'm2']} />
+          <FaceGroupTitle
+            faceGroup={{
+              __typename: 'FaceGroup',
+              id: '5',
+              label: 'Alicia',
+              ownerGroupName: null,
+              pinned: false,
+              years: [],
+              imageFaces: [],
+            }}
+            faceIDsOf={ids => ids.map(id => id.replace('m', '1'))}
+            clearSelection={clearSelection}
+            onFacesMoved={onFacesMoved}
+          />
+        </MediaSelectionProvider>
       </MemoryRouter>
     </MockedProvider>
   )
 
-  fireEvent.click(screen.getByRole('button', { name: 'Detach images (2)' }))
+  const group = screen.getByRole('group', { name: 'Face' })
+  expect(
+    Array.from(group.querySelectorAll('button')).map(b => b.textContent)
+  ).toEqual(['Not Alicia', 'Someone else…'])
+  // the person's own actions no longer act on photos
+  expect(screen.queryByRole('button', { name: /Detach|Move faces/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Not Alicia' }))
 
   await waitFor(() => expect(unassigned).toHaveBeenCalled())
   await waitFor(() => expect(onFacesMoved).toHaveBeenCalledWith(null))

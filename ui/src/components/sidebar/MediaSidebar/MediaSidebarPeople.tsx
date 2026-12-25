@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { useApolloClient, useMutation } from '@apollo/client'
 import FaceCircleImage from '../../../Pages/PeoplePage/FaceCircleImage'
 import { SidebarSection, SidebarSectionTitle } from '../SidebarComponents'
 import { MediaSidebarMedia, SIDEBAR_MEDIA_QUERY } from './MediaSidebar'
@@ -10,12 +11,16 @@ import { ReactComponent as PeopleDotsIcon } from './icons/peopleDotsIcon.svg'
 import { Menu } from '@headlessui/react'
 import { Button } from '../../../primitives/form/Input'
 import { ArrowPopoverPanel } from '../Sharing'
-import { isNil, tailwindClassNames } from '../../../helpers/utils'
+import { tailwindClassNames } from '../../../helpers/utils'
 import MergeFaceGroupsModal, {
   MergeFaceGroupsModalState,
 } from '../../../Pages/PeoplePage/SingleFaceGroup/MergeFaceGroupsModal'
-import { useDetachImageFaces } from '../../../Pages/PeoplePage/SingleFaceGroup/DetachImageFacesModal'
-import MoveImageFacesModal from '../../../Pages/PeoplePage/SingleFaceGroup/MoveImageFacesModal'
+import AssignFacesModal from '../../../Pages/PeoplePage/SingleFaceGroup/AssignFacesModal'
+import { UNASSIGN_IMAGE_FACES_MUTATION } from '../../../Pages/PeoplePage/SingleFaceGroup/faceActions'
+import {
+  unassignImageFaces,
+  unassignImageFacesVariables,
+} from '../../../Pages/PeoplePage/SingleFaceGroup/__generated__/unassignImageFaces'
 import { FaceDetails } from '../../../Pages/PeoplePage/PeoplePage'
 
 type PersonMoreMenuItemProps = {
@@ -66,7 +71,8 @@ const PersonMoreMenu = ({
   const [mergeModalState, setMergeModalState] = useState(
     MergeFaceGroupsModalState.Closed
   )
-  const [moveModalOpen, setMoveModalOpen] = useState(false)
+  const [assignOpen, setAssignOpen] = useState(false)
+  const client = useApolloClient()
 
   const refetchQueries = [
     {
@@ -77,10 +83,16 @@ const PersonMoreMenu = ({
     },
   ]
 
-  const navigate = useNavigate()
-  const detachImageFaceMutation = useDetachImageFaces({
-    refetchQueries,
+  const [unassign] = useMutation<
+    unassignImageFaces,
+    unassignImageFacesVariables
+  >(UNASSIGN_IMAGE_FACES_MUTATION, {
+    refetchQueries: [...refetchQueries, 'myFaces', 'pinnedFaces'],
   })
+
+  const personName =
+    face.faceGroup.label ??
+    t('people_page.face_group.unlabeled_person', 'Unlabeled person')
 
   const modals = (
     <>
@@ -90,30 +102,19 @@ const PersonMoreMenu = ({
         setState={setMergeModalState}
         refetchQueries={refetchQueries}
       />
-      <MoveImageFacesModal
-        faceGroup={{ imageFaces: [], years: [], ...face.faceGroup }}
-        open={moveModalOpen}
-        setOpen={setMoveModalOpen}
-        preselectedImageFaces={[face]}
+      <AssignFacesModal
+        open={assignOpen}
+        onClose={() => setAssignOpen(false)}
+        imageFaceIDs={[face.id]}
+        currentFaceGroupID={face.faceGroup.id}
+        currentOwnerGroupName={face.faceGroup.ownerGroupName}
+        onAssigned={() => {
+          setAssignOpen(false)
+          client.refetchQueries({ include: [SIDEBAR_MEDIA_QUERY] })
+        }}
       />
     </>
   )
-
-  const detachImageFace = () => {
-    if (
-      !confirm(
-        t(
-          'sidebar.people.confirm_image_detach',
-          'Are you sure you want to detach this image?'
-        )
-      )
-    )
-      return
-    detachImageFaceMutation([face]).then(({ data }) => {
-      if (isNil(data)) throw new Error('Expected data not to be null')
-      navigate(`/people/${data.detachImageFaces.id}`)
-    })
-  }
 
   return (
     <>
@@ -125,30 +126,35 @@ const PersonMoreMenu = ({
           <PeopleDotsIcon className="text-gray-500" />
         </Menu.Button>
         <Menu.Items className="">
-          <ArrowPopoverPanel width={120} flipped={menuFlipped}>
+          <ArrowPopoverPanel width={200} flipped={menuFlipped}>
             <PersonMoreMenuItem
               onClick={() => setChangeLabel(true)}
               className="border-b"
-              label={t('people_page.action_label.change_label', 'Change label')}
+              label={t('people_page.person_action.rename', 'Change name')}
             />
             <PersonMoreMenuItem
               onClick={() =>
                 setMergeModalState(MergeFaceGroupsModalState.SelectDestination)
               }
               className="border-b"
-              label={t('sidebar.people.action_label.merge_face', 'Merge face')}
+              label={t('people_page.person_action.merge', 'Same person as…')}
             />
             <PersonMoreMenuItem
-              onClick={() => detachImageFace()}
+              onClick={() =>
+                unassign({ variables: { imageFaceIDs: [face.id] } }).catch(
+                  () => {
+                    // the error link shows the error
+                  }
+                )
+              }
               className="border-b"
-              label={t(
-                'sidebar.people.action_label.detach_image',
-                'Detach image'
-              )}
+              label={t('people_page.face_action.not_person', 'Not {{name}}', {
+                name: personName,
+              })}
             />
             <PersonMoreMenuItem
-              onClick={() => setMoveModalOpen(true)}
-              label={t('sidebar.people.action_label.move_face', 'Move face')}
+              onClick={() => setAssignOpen(true)}
+              label={t('people_page.face_action.other_person', 'Someone else…')}
             />
           </ArrowPopoverPanel>
         </Menu.Items>

@@ -194,12 +194,7 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "Byt märkning",
-      "detach_images": "Skilj ansikte",
-      "merge_face": "Slå ihop ansikte",
       "merge_people": "Slå ihop ansikten",
-      "move_faces": "Flytta ansikten",
-      "pin": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -209,6 +204,12 @@
       "new_person": "",
       "search": "",
       "title": ""
+    },
+    "face_action": {
+      "group": "",
+      "hint": "",
+      "not_person": "",
+      "other_person": ""
     },
     "face_group": {
       "label_placeholder": "Märkning",
@@ -220,14 +221,6 @@
         "merge": "Slå ihop",
         "next": "Nästa"
       },
-      "detach_image_faces": {
-        "action": {
-          "detach": "",
-          "select_images": ""
-        },
-        "description": "",
-        "title": ""
-      },
       "merge_face_groups": {
         "destination_description": "Välj målansiktsgruppen som andra ansikten ska slås samman med.",
         "destination_table": {
@@ -238,35 +231,24 @@
           "title": "Välj minst ett ansikte att slå ihop med:"
         },
         "title": "Slå Ihop Ansiktsgrupper"
-      },
-      "move_image_faces": {
-        "description": "",
-        "destination_face_group_table": {
-          "move_action": "",
-          "title": ""
-        },
-        "image_select_table": {
-          "next_action": "",
-          "title": ""
-        },
-        "title": ""
       }
     },
     "owner_group": {
       "title": ""
     },
+    "person_action": {
+      "merge": "",
+      "merge_hint": "",
+      "pin": "",
+      "rename": ""
+    },
     "recognize_unlabeled_faces_button": "Identifiera omärkta ansikten",
     "selection": {
-      "assign": "",
       "clear": "",
-      "detached": "",
-      "hint": ""
+      "detached": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": ""
-    },
-    "tableselect_image_faces": {
-      "search_images_placeholder": ""
     }
   },
   "person_view": {
@@ -680,12 +662,6 @@
       }
     },
     "people": {
-      "action_label": {
-        "detach_image": "",
-        "merge_face": "",
-        "move_face": ""
-      },
-      "confirm_image_detach": "",
       "title": ""
     },
     "shared_with": {

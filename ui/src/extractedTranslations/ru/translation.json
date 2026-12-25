@@ -206,12 +206,7 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "",
-      "detach_images": "",
-      "merge_face": "",
       "merge_people": "",
-      "move_faces": "",
-      "pin": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -221,6 +216,12 @@
       "new_person": "",
       "search": "",
       "title": ""
+    },
+    "face_action": {
+      "group": "",
+      "hint": "",
+      "not_person": "",
+      "other_person": ""
     },
     "face_group": {
       "label_placeholder": "Метка",
@@ -232,14 +233,6 @@
         "merge": "Объединить",
         "next": ""
       },
-      "detach_image_faces": {
-        "action": {
-          "detach": "Отсоединить фото с лицами",
-          "select_images": "Выбрать фото для отсоединения"
-        },
-        "description": "Отсоединить выбранные фотографии с лицами из текущей группы и переместить их в новую группу.",
-        "title": "Отсоединить фото с лицами"
-      },
       "merge_face_groups": {
         "destination_description": "",
         "destination_table": {
@@ -250,35 +243,24 @@
           "title": ""
         },
         "title": "Обьединить группы лиц"
-      },
-      "move_image_faces": {
-        "description": "Переместить выбранные фото из текущей группы в другую группу с лицами.",
-        "destination_face_group_table": {
-          "move_action": "Переместить фото с лицами",
-          "title": "Выберите конечную группу с лицами"
-        },
-        "image_select_table": {
-          "next_action": "Далее",
-          "title": "Выберите фото для перемещения"
-        },
-        "title": "Переместить фото с лицами"
       }
     },
     "owner_group": {
       "title": ""
     },
+    "person_action": {
+      "merge": "",
+      "merge_hint": "",
+      "pin": "",
+      "rename": ""
+    },
     "recognize_unlabeled_faces_button": "Распознавать непомеченные лица",
     "selection": {
-      "assign": "",
       "clear": "",
-      "detached": "",
-      "hint": ""
+      "detached": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": ""
-    },
-    "tableselect_image_faces": {
-      "search_images_placeholder": ""
     }
   },
   "person_view": {
@@ -732,12 +714,6 @@
       }
     },
     "people": {
-      "action_label": {
-        "detach_image": "",
-        "merge_face": "",
-        "move_face": ""
-      },
-      "confirm_image_detach": "",
       "title": ""
     },
     "shared_with": {

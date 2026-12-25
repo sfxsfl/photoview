@@ -10,6 +10,7 @@ import ShareSelectionDialog from './ShareSelectionDialog'
 import MoveSelectionDialog from './MoveSelectionDialog'
 import SelectionSlideshow from './SelectionSlideshow'
 import TagSelectionDialog from '../../tags/TagSelectionDialog'
+import { usePageMediaActions } from './pageMediaActions'
 import {
   FAVORITE_MEDIA_LIST_MUTATION,
   MEDIA_SELECTION_INFO_QUERY,
@@ -77,6 +78,7 @@ const SelectionBarContent = ({
   selection: MediaSelectionState
 }) => {
   const { t } = useTranslation()
+  const pageActions = usePageMediaActions()
   const client = useApolloClient()
   const [dialog, setDialog] = useState<Dialog>(null)
   const [message, setMessage] = useState<{
@@ -244,6 +246,29 @@ const SelectionBarContent = ({
             count: visible.length,
           })}
         </BarButton>
+      )}
+      {pageActions.actions.length > 0 && (
+        <div
+          role="group"
+          aria-label={pageActions.group ?? undefined}
+          className="flex flex-wrap items-center gap-2 pl-3 ml-1 border-l border-blue-200 dark:border-blue-900"
+          data-testid="page-actions"
+        >
+          {pageActions.group && (
+            <span className="text-xs uppercase font-semibold text-gray-600 dark:text-gray-400">
+              {pageActions.group}
+            </span>
+          )}
+          {pageActions.actions.map(action => (
+            <BarButton
+              key={action.key}
+              variant={action.variant === 'negative' ? 'negative' : undefined}
+              onClick={() => action.run(ordered, true)}
+            >
+              {action.label} ({selected.size})
+            </BarButton>
+          ))}
+        </div>
       )}
       <span className="flex-1" />
       <BarButton onClick={() => setDialog('export')}>

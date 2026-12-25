@@ -188,12 +188,7 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "修改面孔命名",
-      "detach_images": "解除面孔标记",
-      "merge_face": "",
       "merge_people": "合并面孔至",
-      "move_faces": "移动面孔至",
-      "pin": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -203,6 +198,12 @@
       "new_person": "",
       "search": "",
       "title": ""
+    },
+    "face_action": {
+      "group": "",
+      "hint": "",
+      "not_person": "",
+      "other_person": ""
     },
     "face_group": {
       "label_placeholder": "名称",
@@ -214,14 +215,6 @@
         "merge": "合并",
         "next": ""
       },
-      "detach_image_faces": {
-        "action": {
-          "detach": "解除标记",
-          "select_images": "选择要解除标记的照片"
-        },
-        "description": "将该组面孔选中的照片取消标记，并移动至新的面孔",
-        "title": "解除面孔标记"
-      },
       "merge_face_groups": {
         "destination_description": "",
         "destination_table": {
@@ -232,35 +225,24 @@
           "title": ""
         },
         "title": "合并面孔组"
-      },
-      "move_image_faces": {
-        "description": "将该组面孔中选择的照片移动到另一组面孔",
-        "destination_face_group_table": {
-          "move_action": "移动照片",
-          "title": "选择目标面孔"
-        },
-        "image_select_table": {
-          "next_action": "下一步",
-          "title": "选择想移动的照片"
-        },
-        "title": "移动照片面孔"
       }
     },
     "owner_group": {
       "title": ""
     },
+    "person_action": {
+      "merge": "",
+      "merge_hint": "",
+      "pin": "",
+      "rename": ""
+    },
     "recognize_unlabeled_faces_button": "已识别的未命名面孔",
     "selection": {
-      "assign": "",
       "clear": "",
-      "detached": "",
-      "hint": ""
+      "detached": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "搜寻面孔..."
-    },
-    "tableselect_image_faces": {
-      "search_images_placeholder": "搜寻照片..."
     }
   },
   "person_view": {
@@ -655,12 +637,6 @@
       }
     },
     "people": {
-      "action_label": {
-        "detach_image": "解除面孔标记",
-        "merge_face": "合并面孔",
-        "move_face": "移动面孔"
-      },
-      "confirm_image_detach": "您确认要取消该图片的面孔标记吗？",
       "title": "人物"
     },
     "shared_with": {

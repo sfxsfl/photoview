@@ -200,12 +200,7 @@
   },
   "people_page": {
     "action_label": {
-      "change_label": "Cambia etichetta",
-      "detach_images": "Separa viso",
-      "merge_face": "",
       "merge_people": "Unisci viso",
-      "move_faces": "Sposta visi",
-      "pin": "",
       "unpin": ""
     },
     "assign_faces": {
@@ -215,6 +210,12 @@
       "new_person": "",
       "search": "",
       "title": ""
+    },
+    "face_action": {
+      "group": "",
+      "hint": "",
+      "not_person": "",
+      "other_person": ""
     },
     "face_group": {
       "label_placeholder": "Etichetta",
@@ -226,14 +227,6 @@
         "merge": "Unisci",
         "next": ""
       },
-      "detach_image_faces": {
-        "action": {
-          "detach": "Separa immagini",
-          "select_images": "Seleziona le immagini da separare"
-        },
-        "description": "Separa le immagini selezionate di questo volto e muovile in nuovo volto",
-        "title": "Separa immagini volto"
-      },
       "merge_face_groups": {
         "destination_description": "",
         "destination_table": {
@@ -244,35 +237,24 @@
           "title": ""
         },
         "title": "Unisci immagini volto"
-      },
-      "move_image_faces": {
-        "description": "Sposta le immagini selezionate di questo volto in un altro volto",
-        "destination_face_group_table": {
-          "move_action": "Muovi immagini",
-          "title": "Seleziona il volto di destinazione"
-        },
-        "image_select_table": {
-          "next_action": "Avanti",
-          "title": "Seleziona immagini"
-        },
-        "title": "Muovi immagini volto"
       }
     },
     "owner_group": {
       "title": ""
     },
+    "person_action": {
+      "merge": "",
+      "merge_hint": "",
+      "pin": "",
+      "rename": ""
+    },
     "recognize_unlabeled_faces_button": "Identifica facce senza etichetta",
     "selection": {
-      "assign": "",
       "clear": "",
-      "detached": "",
-      "hint": ""
+      "detached": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Ricerca visi..."
-    },
-    "tableselect_image_faces": {
-      "search_images_placeholder": "Ricerca immagini..."
     }
   },
   "person_view": {
@@ -706,12 +688,6 @@
       }
     },
     "people": {
-      "action_label": {
-        "detach_image": "Scollega immagine",
-        "merge_face": "Unisci viso",
-        "move_face": "Sposta viso"
-      },
-      "confirm_image_detach": "Sei sicuro di volere scollegare questa immagine?",
       "title": "Persone"
     },
     "shared_with": {

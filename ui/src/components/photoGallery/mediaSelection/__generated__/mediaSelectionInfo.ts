@@ -8,50 +8,50 @@
 // ====================================================
 
 export interface mediaSelectionInfo_mediaSelectionInfo_tags {
-  __typename: "TagCount";
-  name: string;
-  count: number;
+  __typename: 'TagCount'
+  name: string
+  count: number
 }
 
 export interface mediaSelectionInfo_mediaSelectionInfo {
-  __typename: "MediaSelectionInfo";
+  __typename: 'MediaSelectionInfo'
   /**
    * How many of the marked media the user can see; the others are left out
    */
-  count: number;
+  count: number
   /**
    * Move the files into another folder: admins anywhere, others in their own folders
    */
-  canMove: boolean;
+  canMove: boolean
   /**
    * Share with groups or users: the owners of the folders and admins
    */
-  canShare: boolean;
+  canShare: boolean
   /**
    * Move to the trash: admins, in folders they own
    */
-  canTrash: boolean;
+  canTrash: boolean
   /**
    * Restore from the trash: admins, in folders they own
    */
-  canRestore: boolean;
+  canRestore: boolean
   /**
    * Add and remove tags: the owners of the folders and admins
    */
-  canTag: boolean;
+  canTag: boolean
   /**
    * The tags of the media the user can see, with how many of them have each
    */
-  tags: mediaSelectionInfo_mediaSelectionInfo_tags[];
+  tags: mediaSelectionInfo_mediaSelectionInfo_tags[]
 }
 
 export interface mediaSelectionInfo {
   /**
    * What the logged in user may do with all of the given media
    */
-  mediaSelectionInfo: mediaSelectionInfo_mediaSelectionInfo;
+  mediaSelectionInfo: mediaSelectionInfo_mediaSelectionInfo
 }
 
 export interface mediaSelectionInfoVariables {
-  mediaIds: string[];
+  mediaIds: string[]
 }
