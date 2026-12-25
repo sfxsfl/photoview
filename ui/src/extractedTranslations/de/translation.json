@@ -85,6 +85,41 @@
       "unknown": "Die Prüfsumme einer Datei ist noch nicht bekannt: bitte zuerst erneut scannen."
     }
   },
+  "folders_page": {
+    "badge": {
+      "excluded": "ausgeschlossen",
+      "inherited": "(von oben)",
+      "no_faces": "ohne Gesichtserkennung"
+    },
+    "collapse": "{{name}} zuklappen",
+    "confirm_exclude": {
+      "description": "„{{path}}“ mit allen Unterordnern aus Photoview ausschließen? Die Fotos verschwinden aus Photoview, mit den darauf gefundenen Gesichtern, Favoriten und Freigaben. Die Dateien bleiben auf der Platte; stellst du den Ordner zurück, erscheinen sie wieder.",
+      "title": "Ordner ausschließen"
+    },
+    "confirm_no_faces": {
+      "description": "Gesichtserkennung für „{{path}}“ und seine Unterordner ausschalten? Die auf diesen Fotos gefundenen Gesichter werden entfernt; Personen ohne weitere Fotos verschwinden. Die Fotos bleiben.",
+      "title": "Gesichtserkennung ausschalten"
+    },
+    "description": "Lege für jeden Ordner fest, was Photoview damit macht. Unterordner machen es genauso, solange du nichts anderes wählst. Ausgeschlossene Ordner bleiben auf der Platte, Photoview lässt sie nur weg.",
+    "excluded_above": "Ein Ordner darüber ist ausgeschlossen und damit auch dieser",
+    "expand": "{{name}} aufklappen",
+    "faces_to_detect_one": "{{count}} Foto wird im Hintergrund nach Gesichtern durchsucht.",
+    "faces_to_detect_other": "{{count}} Fotos werden im Hintergrund nach Gesichtern durchsucht.",
+    "file_count_one": "{{count}} Datei",
+    "file_count_other": "{{count}} Dateien",
+    "mode": {
+      "default": "Standard: {{mode}}",
+      "exclude": "Aus Photoview ausschließen",
+      "inherit": "Wie darüber: {{mode}}",
+      "no_faces": "Anzeigen, ohne Gesichtserkennung",
+      "normal": "Anzeigen"
+    },
+    "mode_for": "Einstellung für {{name}}",
+    "protected": "(Ordner eines Benutzers)",
+    "saved": "Gespeichert.",
+    "scan_started": "Ein Scan wurde gestartet; die Fotos erscheinen gleich wieder.",
+    "title": "Ordner"
+  },
   "general": {
     "action": {
       "add": "Hinzufügen",
@@ -578,6 +613,7 @@
   "sidemenu": {
     "albums": "Alben",
     "duplicates": "Duplikate",
+    "folders": "Ordner",
     "people": "Personen",
     "photos": "Fotos",
     "places": "Orte",

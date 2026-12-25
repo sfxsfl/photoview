@@ -91,6 +91,45 @@
       "unknown": ""
     }
   },
+  "folders_page": {
+    "badge": {
+      "excluded": "",
+      "inherited": "",
+      "no_faces": ""
+    },
+    "collapse": "",
+    "confirm_exclude": {
+      "description": "",
+      "title": ""
+    },
+    "confirm_no_faces": {
+      "description": "",
+      "title": ""
+    },
+    "description": "",
+    "excluded_above": "",
+    "expand": "",
+    "faces_to_detect_one": "",
+    "faces_to_detect_few": "",
+    "faces_to_detect_many": "",
+    "faces_to_detect_other": "",
+    "file_count_one": "",
+    "file_count_few": "",
+    "file_count_many": "",
+    "file_count_other": "",
+    "mode": {
+      "default": "",
+      "exclude": "",
+      "inherit": "",
+      "no_faces": "",
+      "normal": ""
+    },
+    "mode_for": "",
+    "protected": "",
+    "saved": "",
+    "scan_started": "",
+    "title": ""
+  },
   "general": {
     "action": {
       "add": "Dodaj",
@@ -594,6 +633,7 @@
   "sidemenu": {
     "albums": "Albumy",
     "duplicates": "",
+    "folders": "",
     "people": "Ludzie",
     "photos": "Zdjęcia",
     "places": "Miejsca",

@@ -64,6 +64,12 @@ func FindAlbumsForUser(db *gorm.DB, user *models.User, albumCache *scanner_cache
 
 	scanErrors := make([]error, 0)
 
+	// folders left out of Photoview in the folder explorer
+	folders, err := models.LoadFolderSettings(db)
+	if err != nil {
+		return nil, []error{errors.Wrap(err, "load folder settings")}
+	}
+
 	type scanInfo struct {
 		path   string
 		parent *models.Album
@@ -214,7 +220,12 @@ func FindAlbumsForUser(db *gorm.DB, user *models.User, albumCache *scanner_cache
 				continue
 			}
 
-			if (item.IsDir() || isDirSymlink) && directoryContainsPhotos(subalbumPath, albumCache, albumIgnore) {
+			if (item.IsDir() || isDirSymlink) && folders.Excluded(subalbumPath) {
+				log.Printf("Skip, directory %s is excluded in the folder explorer", subalbumPath)
+				continue
+			}
+
+			if (item.IsDir() || isDirSymlink) && directoryContainsPhotos(subalbumPath, albumCache, albumIgnore, folders) {
 				scanQueue.PushBack(scanInfo{
 					path:   subalbumPath,
 					parent: album,
@@ -230,7 +241,7 @@ func FindAlbumsForUser(db *gorm.DB, user *models.User, albumCache *scanner_cache
 	return userAlbums, scanErrors
 }
 
-func directoryContainsPhotos(rootPath string, cache *scanner_cache.AlbumScannerCache, albumIgnore []string) bool {
+func directoryContainsPhotos(rootPath string, cache *scanner_cache.AlbumScannerCache, albumIgnore []string, folders models.FolderSettings) bool {
 
 	if containsImage := cache.AlbumContainsPhotos(rootPath); containsImage != nil {
 		return *containsImage
@@ -273,7 +284,9 @@ func directoryContainsPhotos(rootPath string, cache *scanner_cache.AlbumScannerC
 			}
 
 			if fileInfo.IsDir() || isDirSymlink {
-				scanQueue.PushBack(filePath)
+				if !folders.Excluded(filePath) {
+					scanQueue.PushBack(filePath)
+				}
 			} else {
 				if cache.IsPathMedia(filePath) {
 					if ignoreEntries.MatchesPath(fileInfo.Name()) {

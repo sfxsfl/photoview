@@ -10,6 +10,15 @@
 /**
  * Supported language translations of the user interface
  */
+/**
+ * What Photoview does with a folder and, unless set otherwise, its subfolders
+ */
+export enum FolderMode {
+  EXCLUDE = "EXCLUDE",
+  NORMAL = "NORMAL",
+  NO_FACES = "NO_FACES",
+}
+
 export enum LanguageTranslation {
   Basque = "Basque",
   Danish = "Danish",

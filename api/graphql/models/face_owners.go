@@ -295,3 +295,9 @@ func SyncFaceGroupOwnersOnStart(db *gorm.DB) {
 		log.Printf("Moved %d faces to the persons of the owner of their photo\n", moved)
 	}
 }
+
+// DeleteEmptyFaceGroups removes persons left without faces, e.g. after the
+// photos of a folder were left out of face recognition.
+func DeleteEmptyFaceGroups(tx *gorm.DB) error {
+	return deleteEmptyFaceGroups(tx)
+}

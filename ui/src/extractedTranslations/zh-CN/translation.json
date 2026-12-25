@@ -82,6 +82,39 @@
       "unknown": ""
     }
   },
+  "folders_page": {
+    "badge": {
+      "excluded": "",
+      "inherited": "",
+      "no_faces": ""
+    },
+    "collapse": "",
+    "confirm_exclude": {
+      "description": "",
+      "title": ""
+    },
+    "confirm_no_faces": {
+      "description": "",
+      "title": ""
+    },
+    "description": "",
+    "excluded_above": "",
+    "expand": "",
+    "faces_to_detect_other": "",
+    "file_count_other": "",
+    "mode": {
+      "default": "",
+      "exclude": "",
+      "inherit": "",
+      "no_faces": "",
+      "normal": ""
+    },
+    "mode_for": "",
+    "protected": "",
+    "saved": "",
+    "scan_started": "",
+    "title": ""
+  },
   "general": {
     "action": {
       "add": "加入",
@@ -571,6 +604,7 @@
   "sidemenu": {
     "albums": "相册",
     "duplicates": "",
+    "folders": "",
     "people": "人物",
     "photos": "时间线",
     "places": "地点",

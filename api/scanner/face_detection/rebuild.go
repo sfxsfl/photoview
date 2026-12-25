@@ -4,6 +4,7 @@ package face_detection
 
 import (
 	"log"
+	"path"
 
 	"github.com/photoview/photoview/api/graphql/models"
 	"github.com/pkg/errors"
@@ -35,12 +36,23 @@ func (fd *faceDetector) RebuildFaces(db *gorm.DB) error {
 		return err
 	}
 
+	// folders left out of face recognition in the folder explorer
+	folders, err := models.LoadFolderSettings(db)
+	if err != nil {
+		return errors.Wrap(err, "load folder settings")
+	}
+
 	var faces []rebuiltFace
 	var searched []int
 	for i, mediaID := range mediaIDs {
 		var media models.Media
 		if err := db.Preload("MediaURL").First(&media, mediaID).Error; err != nil {
 			// removed meanwhile
+			updateRebuildStatus(func(s *RebuildStatus) { s.Done = i + 1 })
+			continue
+		}
+
+		if folders.FacesExcluded(path.Dir(media.Path)) {
 			updateRebuildStatus(func(s *RebuildStatus) { s.Done = i + 1 })
 			continue
 		}

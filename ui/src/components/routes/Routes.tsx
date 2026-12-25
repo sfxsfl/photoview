@@ -44,6 +44,9 @@ const SharedWithMePage = SharedPage('SharedWithMePage')
 const SharedByMePage = SharedPage('SharedByMePage')
 const SharedByMeRecipientPage = SharedPage('SharedByMeRecipientPage')
 const UploadPage = React.lazy(() => import('../../Pages/UploadPage/UploadPage'))
+const FoldersPage = React.lazy(
+  () => import('../../Pages/FoldersPage/FoldersPage')
+)
 const DuplicatesPage = React.lazy(
   () => import('../../Pages/DuplicatesPage/DuplicatesPage')
 )
@@ -132,6 +135,10 @@ const Routes = () => {
     {
       path: '/shared-by-me/:kind/:id',
       element: authorized(<SharedByMeRecipientPage />),
+    },
+    {
+      path: '/folders',
+      element: authorized(<FoldersPage />),
     },
     {
       path: '/duplicates',

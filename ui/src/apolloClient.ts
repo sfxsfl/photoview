@@ -176,6 +176,10 @@ const memoryCache = new InMemoryCache({
     MediaURL: {
       keyFields: ['url'],
     },
+    // folders of the folder explorer have no id of their own
+    Folder: {
+      keyFields: ['path'],
+    },
     Album: {
       fields: {
         media: paginateCache(['onlyFavorites', 'order']),

@@ -67,6 +67,15 @@ type FaceRebuildStatus struct {
 	FinishedAt *time.Time `json:"finishedAt,omitempty"`
 }
 
+// What changing a folder's mode did
+type FolderModeResult struct {
+	Folder *Folder `json:"folder"`
+	// A scan was started to find photos coming back into Photoview
+	ScanStarted bool `json:"scanStarted"`
+	// Photos face recognition searches again, in the background
+	FacesToDetect int `json:"facesToDetect"`
+}
+
 type MediaDownload struct {
 	// A description of the role of the media file
 	Title    string    `json:"title"`

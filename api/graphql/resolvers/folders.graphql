@@ -1,0 +1,49 @@
+"What Photoview does with a folder and, unless set otherwise, its subfolders"
+enum FolderMode {
+  "Show the photos and search them for faces"
+  NORMAL
+  "Show the photos, without face recognition"
+  NO_FACES
+  "Leave the folder out of Photoview; the files stay on the disk"
+  EXCLUDE
+}
+
+"A folder on the disk, as the folder explorer shows it"
+type Folder {
+  path: String!
+  name: String!
+  "What was set for this folder; null when it does what its parent does"
+  mode: FolderMode
+  "What applies to the folder, inherited from above where not set"
+  effectiveMode: FolderMode!
+  hasSubfolders: Boolean!
+  "The files directly in the folder"
+  fileCount: Int!
+  "The album of the folder, when Photoview shows it"
+  albumId: ID
+  "Whether the user may change the folder's settings"
+  canEdit: Boolean!
+  "The folder holds the folder of a user or a group and can't be excluded"
+  protected: Boolean!
+}
+
+"What changing a folder's mode did"
+type FolderModeResult {
+  folder: Folder!
+  "A scan was started to find photos coming back into Photoview"
+  scanStarted: Boolean!
+  "Photos face recognition searches again, in the background"
+  facesToDetect: Int!
+}
+
+extend type Query {
+  "The top folders of the user's folder explorer"
+  folderRoots: [Folder!]! @isAuthorized
+  "The subfolders of a folder, sorted by name"
+  folderChildren(path: String!): [Folder!]! @isAuthorized
+}
+
+extend type Mutation {
+  "Set what Photoview does with a folder; without mode it does what its parent does"
+  setFolderMode(path: String!, mode: FolderMode): FolderModeResult! @isAuthorized
+}

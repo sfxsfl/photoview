@@ -85,6 +85,41 @@
       "unknown": "The checksum of a file is not known yet: scan again first."
     }
   },
+  "folders_page": {
+    "badge": {
+      "excluded": "excluded",
+      "inherited": "(from above)",
+      "no_faces": "no face recognition"
+    },
+    "collapse": "Collapse {{name}}",
+    "confirm_exclude": {
+      "description": "Leave \"{{path}}\" and all its subfolders out of Photoview? Their photos disappear from Photoview, together with the faces found on them, favorites and shares. The files stay on the disk; set the folder back to show them again.",
+      "title": "Exclude folder"
+    },
+    "confirm_no_faces": {
+      "description": "Turn off face recognition for \"{{path}}\" and its subfolders? The faces found on their photos are removed; people without other photos disappear. The photos stay.",
+      "title": "Turn off face recognition"
+    },
+    "description": "Choose for each folder what Photoview does with it. Subfolders do the same unless you choose otherwise. Excluded folders stay on the disk, Photoview just leaves them out.",
+    "excluded_above": "A folder above is excluded, and with it this one",
+    "expand": "Expand {{name}}",
+    "faces_to_detect_one": "{{count}} photo is searched for faces in the background.",
+    "faces_to_detect_other": "{{count}} photos are searched for faces in the background.",
+    "file_count_one": "{{count}} file",
+    "file_count_other": "{{count}} files",
+    "mode": {
+      "default": "Default: {{mode}}",
+      "exclude": "Exclude from Photoview",
+      "inherit": "Like above: {{mode}}",
+      "no_faces": "Show, without face recognition",
+      "normal": "Show"
+    },
+    "mode_for": "Setting for {{name}}",
+    "protected": "(folder of a user)",
+    "saved": "Saved.",
+    "scan_started": "A scan was started; the photos show again in a moment.",
+    "title": "Folders"
+  },
   "general": {
     "action": {
       "add": "Add",
@@ -578,6 +613,7 @@
   "sidemenu": {
     "albums": "Albums",
     "duplicates": "Duplicates",
+    "folders": "Folders",
     "people": "People",
     "photos": "Timeline",
     "places": "Places",

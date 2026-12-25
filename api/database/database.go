@@ -177,6 +177,7 @@ var database_models []interface{} = []interface{}{
 	&models.FaceRejection{},
 	&models.PersonView{},
 	&models.PersonViewPerson{},
+	&models.FolderSetting{},
 }
 
 func MigrateDatabase(db *gorm.DB) error {

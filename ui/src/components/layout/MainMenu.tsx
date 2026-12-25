@@ -170,6 +170,20 @@ export const MainMenu = () => {
         ) : null}
         <MenuSeparator />
         <MenuButton
+          to="/folders"
+          exact
+          label={t('sidemenu.folders', 'Folders')}
+          background="#8fb8de"
+          activeClasses="ring-[#eef5fb] bg-[#eef5fb] dark:ring-[#151d26] dark:bg-[#151d26]"
+          // the phone's tab bar has no room left for it
+          className="hidden lg:block focus:ring-blue-200 dark:focus:ring-[#3f6a92]"
+          icon={
+            <svg viewBox="0 0 24 24" fill="white">
+              <path d="M10 4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2h6z"></path>
+            </svg>
+          }
+        />
+        <MenuButton
           to="/duplicates"
           exact
           label={t('sidemenu.duplicates', 'Duplicates')}
