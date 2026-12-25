@@ -718,7 +718,9 @@
     "play": "Play slideshow (G)",
     "seconds": "{{seconds}} s",
     "slower": "Longer (+1 second)",
-    "start": "Play slideshow"
+    "start": "Play slideshow",
+    "start_selection_one": "Play slideshow of the marked photo",
+    "start_selection_other": "Play slideshow of the {{count}} marked photos"
   },
   "timeline_filter": {
     "date": {

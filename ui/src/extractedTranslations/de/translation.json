@@ -718,7 +718,9 @@
     "play": "Diashow abspielen (G)",
     "seconds": "{{seconds}} s",
     "slower": "Länger (+1 Sekunde)",
-    "start": "Diashow abspielen"
+    "start": "Diashow abspielen",
+    "start_selection_one": "Diashow des markierten Fotos abspielen",
+    "start_selection_other": "Diashow der {{count}} markierten Fotos abspielen"
   },
   "timeline_filter": {
     "date": {

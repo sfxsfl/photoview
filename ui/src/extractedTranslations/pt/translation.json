@@ -744,7 +744,10 @@
     "play": "Play slideshow (G)",
     "seconds": "",
     "slower": "",
-    "start": ""
+    "start": "",
+    "start_selection_one": "",
+    "start_selection_many": "",
+    "start_selection_other": ""
   },
   "timeline_filter": {
     "date": {

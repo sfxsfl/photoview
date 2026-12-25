@@ -8,6 +8,9 @@ import { MediaGalleryFields } from '../__generated__/MediaGalleryFields'
 import { LONG_PRESS_MS } from '../MediaThumbnail'
 import { MediaSelectionProvider } from './MediaSelectionContext'
 import SelectionBar from './SelectionBar'
+import SlideshowButton from '../SlideshowButton'
+import { InMemoryCache } from '@apollo/client'
+import { MEDIA_GALLERY_FRAGMENT } from '../MediaGallery'
 import { MEDIA_SELECTION_INFO_QUERY } from './selectionQueries'
 import {
   exportSingleFiles,
@@ -262,4 +265,50 @@ test('a ZIP download goes into a hidden frame', () => {
   } finally {
     submit.mockRestore()
   }
+})
+
+test('the play button plays only the marked photos', () => {
+  const cache = new InMemoryCache()
+  MEDIA.forEach(media =>
+    cache.writeFragment({ fragment: MEDIA_GALLERY_FRAGMENT, data: media })
+  )
+  const playAll = vi.fn()
+  render(
+    <MockedProvider cache={cache} addTypename>
+      <MediaSelectionProvider>
+        <SlideshowButton onClick={playAll} />
+        <Gallery />
+      </MediaSelectionProvider>
+    </MockedProvider>
+  )
+  expect(screen.getByTestId('slideshow-start')).toHaveAttribute(
+    'aria-label',
+    'Play slideshow'
+  )
+
+  fireEvent.click(checks()[1])
+  fireEvent.click(checks()[3])
+  const button = screen.getByTestId('slideshow-start')
+  expect(button).toHaveAttribute(
+    'aria-label',
+    'Play slideshow of the 2 marked photos'
+  )
+  expect(screen.getByTestId('slideshow-marked-count')).toHaveTextContent('2')
+
+  fireEvent.click(button)
+  expect(playAll).not.toHaveBeenCalled()
+  const view = document.querySelector('[data-present-view]')
+  expect(view).toBeInTheDocument()
+  // the first marked photo is shown first
+  expect(view!.querySelector('img')).toBeTruthy()
+
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(document.querySelector('[data-present-view]')).toBeNull()
+  // the photos stay marked
+  expect(checks()[1]).toHaveAttribute('aria-checked', 'true')
+
+  fireEvent.click(checks()[1])
+  fireEvent.click(checks()[3])
+  fireEvent.click(screen.getByTestId('slideshow-start'))
+  expect(playAll).toHaveBeenCalledTimes(1)
 })
