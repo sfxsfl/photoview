@@ -182,7 +182,7 @@ const memoryCache = new InMemoryCache({
     },
     Album: {
       fields: {
-        media: paginateCache(['onlyFavorites', 'order']),
+        media: paginateCache(['onlyFavorites', 'order', 'seed']),
       },
     },
     FaceGroup: {

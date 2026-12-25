@@ -1,0 +1,51 @@
+"What the logged in user may do with every one of the photos and videos they marked in a gallery"
+type MediaSelectionInfo {
+  "How many of the marked media the user can see; the others are left out"
+  count: Int!
+  "Move the files into another folder: admins anywhere, others in their own folders"
+  canMove: Boolean!
+  "Share with groups or users: the owners of the folders and admins"
+  canShare: Boolean!
+  "Move to the trash: admins, in folders they own"
+  canTrash: Boolean!
+  "Restore from the trash: admins, in folders they own"
+  canRestore: Boolean!
+}
+
+"What moving media into another folder did"
+type MoveMediaResult {
+  "The media now in the target folder"
+  moved: [Media!]!
+  "How many of them got a new file name, because the name was taken in the target folder"
+  renamed: Int!
+  "Why media could not be moved; moving stops at the first of them"
+  failed: [String!]!
+  "How many photos are searched for faces in the background, coming from a folder without face recognition"
+  facesToDetect: Int!
+}
+
+extend type Query {
+  "What the logged in user may do with all of the given media"
+  mediaSelectionInfo(mediaIds: [ID!]!): MediaSelectionInfo! @isAuthorized
+}
+
+extend type Mutation {
+  "Mark or unmark all of the given media as favorites. Nothing changes if the user can't see one of them."
+  favoriteMediaList(mediaIds: [ID!]!, favorite: Boolean!): [Media!]! @isAuthorized
+
+  "Restore the given media from the trash. Nothing is restored if the user doesn't own one of them."
+  restoreMedia(mediaIds: [ID!]!): [Media!]! @isAdmin
+
+  """
+  Share all of the given media with a group or a user. Give either groupId or userId.
+  Nothing is shared if the user may not share one of them. Returns how many media are shared.
+  """
+  shareMediaListWith(mediaIds: [ID!]!, groupId: ID, userId: ID): Int! @isAuthorized
+
+  """
+  Move the files of the given media on disk into the folder of the album, with
+  their RAW/JPG counterparts and sidecar files. Files are never overwritten: a
+  taken name gets a number. Faces, favorites and shares stay with the media.
+  """
+  moveMedia(mediaIds: [ID!]!, albumId: ID!): MoveMediaResult! @isAuthorized
+}

@@ -2,7 +2,11 @@ import React from 'react'
 import { authToken } from '../../helpers/authentication'
 import { useTranslation } from 'react-i18next'
 import { OrderDirection } from '../../__generated__/globalTypes'
-import { MediaOrdering, SetOrderingFn } from '../../hooks/useOrderingParams'
+import {
+  MediaOrdering,
+  RANDOM_ORDER,
+  SetOrderingFn,
+} from '../../hooks/useOrderingParams'
 import Checkbox from '../../primitives/form/Checkbox'
 
 import { ReactComponent as SortingIcon } from './icons/sorting.svg'
@@ -11,7 +15,12 @@ import { ReactComponent as DirectionIcon } from './icons/direction-arrow.svg'
 import Dropdown from '../../primitives/form/Dropdown'
 import classNames from 'classnames'
 
-export type SortingOptionValue = 'date_shot' | 'updated_at' | 'title' | 'type'
+export type SortingOptionValue =
+  | 'date_shot'
+  | 'updated_at'
+  | 'title'
+  | 'type'
+  | 'random'
 export type SortingOption = { value: SortingOptionValue; label: string }
 
 export type FavoriteCheckboxProps = {
@@ -83,6 +92,10 @@ const SortingOptions = ({
         value: 'type',
         label: t('album_filter.sorting_options.type', 'Kind'),
       },
+      {
+        value: 'random',
+        label: t('album_filter.sorting_options.random', 'Random'),
+      },
     ],
     [t]
   )
@@ -105,24 +118,37 @@ const SortingOptions = ({
           value={ordering?.orderBy || undefined}
           items={sortingOptions}
         />
-        <button
-          title={t('album_filter.sort_direction', 'Sort direction')}
-          aria-label={t('album_filter.sort_direction', 'Sort direction')}
-          aria-pressed={ordering?.orderDirection === OrderDirection.DESC}
-          className={classNames(
-            'bg-gray-50 h-[30px] align-top px-2 py-1 rounded ml-2 border border-gray-200 focus:outline-none focus:border-blue-300 text-[#8b8b8b] hover:bg-gray-100 hover:text-[#777]',
-            'dark:bg-dark-input-bg dark:border-dark-input-border dark:text-dark-input-text dark:focus:border-blue-300',
-            { 'flip-y': ordering?.orderDirection === OrderDirection.ASC }
-          )}
-          onClick={changeOrderDirection}
-        >
-          <DirectionIcon />
-          <span className="sr-only">
-            {ordering?.orderDirection === OrderDirection.ASC
-              ? t('album_filter.order_direction.ascending', 'Ascending')
-              : t('album_filter.order_direction.descending', 'Descending')}
-          </span>
-        </button>
+        {ordering?.orderBy === RANDOM_ORDER ? (
+          <button
+            type="button"
+            className={classNames(
+              'h-[30px] align-top px-3 py-1 rounded ml-2 border border-gray-200 bg-gray-50 hover:bg-gray-100 focus:outline-none focus:border-blue-300',
+              'dark:bg-dark-input-bg dark:border-dark-input-border dark:text-dark-input-text dark:focus:border-blue-300'
+            )}
+            onClick={() => changeOrderBy(RANDOM_ORDER)}
+          >
+            🔀 {t('photo_order.reshuffle', 'Shuffle again')}
+          </button>
+        ) : (
+          <button
+            title={t('album_filter.sort_direction', 'Sort direction')}
+            aria-label={t('album_filter.sort_direction', 'Sort direction')}
+            aria-pressed={ordering?.orderDirection === OrderDirection.DESC}
+            className={classNames(
+              'bg-gray-50 h-[30px] align-top px-2 py-1 rounded ml-2 border border-gray-200 focus:outline-none focus:border-blue-300 text-[#8b8b8b] hover:bg-gray-100 hover:text-[#777]',
+              'dark:bg-dark-input-bg dark:border-dark-input-border dark:text-dark-input-text dark:focus:border-blue-300',
+              { 'flip-y': ordering?.orderDirection === OrderDirection.ASC }
+            )}
+            onClick={changeOrderDirection}
+          >
+            <DirectionIcon />
+            <span className="sr-only">
+              {ordering?.orderDirection === OrderDirection.ASC
+                ? t('album_filter.order_direction.ascending', 'Ascending')
+                : t('album_filter.order_direction.descending', 'Descending')}
+            </span>
+          </button>
+        )}
       </div>
     </fieldset>
   )

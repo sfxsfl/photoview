@@ -259,6 +259,7 @@ const PresentView = ({
   return (
     <StyledContainer
       className={className}
+      data-present-view
       $besidePanel={infoOpen && pinned && sidebarContent != null}
       onPointerDown={event => {
         showControls()

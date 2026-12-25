@@ -6,7 +6,8 @@
     "title": "Albums"
   },
   "duplicates_page": {
-    "largest": "Largest file, probably the best quality"
+    "largest": "Largest file, probably the best quality",
+    "marked_sets": "{{sets}} sets marked"
   },
   "general": {
     "action": {

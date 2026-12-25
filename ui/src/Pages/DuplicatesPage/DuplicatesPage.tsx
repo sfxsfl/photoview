@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   ApolloCache,
   gql,
@@ -129,6 +129,58 @@ type DuplicateSelection = {
   toggle(mediaID: string): void
 }
 
+/**
+ * Sets marked to carry out their choice together with other sets: each set
+ * keeps the file chosen in it and sends the others to the trash.
+ */
+type BulkMark = {
+  marked: boolean
+  /** the files of the set to trash, or null to unmark it */
+  setMarked(trashIDs: string[] | null): void
+  /** grows when the user marks all sets */
+  markAllRequest: number
+}
+
+/** Keeps the bulk mark of a set in step with the choice made in it */
+const useBulkMark = (bulk: BulkMark | undefined, trashIDs: string[] | null) => {
+  const key = trashIDs?.join(',') ?? ''
+  useEffect(() => {
+    if (bulk?.marked) bulk.setMarked(trashIDs)
+  }, [key])
+  useEffect(() => {
+    if (bulk && bulk.markAllRequest > 0 && trashIDs) bulk.setMarked(trashIDs)
+  }, [bulk?.markAllRequest])
+}
+
+const BulkCheckbox = ({
+  bulk,
+  trashIDs,
+}: {
+  bulk?: BulkMark
+  trashIDs: string[]
+}) => {
+  const { t } = useTranslation()
+  if (!bulk) return null
+  return (
+    <label
+      className="flex items-center gap-2 cursor-pointer text-sm"
+      title={t(
+        'duplicates_page.bulk_mark_title',
+        'Carry out the choice of this set together with other marked sets'
+      )}
+    >
+      <input
+        type="checkbox"
+        data-testid="duplicate-bulk-mark"
+        className="w-5 h-5 cursor-pointer"
+        checked={bulk.marked}
+        onChange={e => bulk.setMarked(e.target.checked ? trashIDs : null)}
+      />
+      {t('duplicates_page.bulk_mark', 'Mark')}
+    </label>
+  )
+}
+
 /** The check in the corner of a file's preview, to mark it for the trash */
 const SelectCheck = ({
   media,
@@ -170,9 +222,15 @@ type DuplicateSetProps = {
   set: myDuplicateMedia_myDuplicateMedia
   canTrash: boolean
   selection?: DuplicateSelection
+  bulk?: BulkMark
 }
 
-const DuplicateSet = ({ set, canTrash, selection }: DuplicateSetProps) => {
+const DuplicateSet = ({
+  set,
+  canTrash,
+  selection,
+  bulk,
+}: DuplicateSetProps) => {
   const { t } = useTranslation()
   const [keepId, setKeepId] = useState(set.media[0].id)
   const [error, setError] = useState<string | null>(null)
@@ -189,6 +247,10 @@ const DuplicateSet = ({ set, canTrash, selection }: DuplicateSetProps) => {
 
   const othersCount = set.media.length - 1
   const size = formatFileSize(set.media[0].fileSize)
+  const trashIDs = set.media
+    .filter(media => media.id !== keepId)
+    .map(media => media.id)
+  useBulkMark(bulk, trashIDs)
 
   const confirmAndTrash = () => {
     const keep = set.media.find(media => media.id === keepId)
@@ -259,18 +321,20 @@ const DuplicateSet = ({ set, canTrash, selection }: DuplicateSetProps) => {
         ))}
       </ul>
       {canTrash && (
-        <Button
-          className="mt-3"
-          variant="negative"
-          disabled={loading}
-          onClick={confirmAndTrash}
-        >
-          {t(
-            'duplicates_page.trash_others',
-            'Keep selected, move {{count}} others to trash',
-            { count: othersCount }
-          )}
-        </Button>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <BulkCheckbox bulk={bulk} trashIDs={trashIDs} />
+          <Button
+            variant="negative"
+            disabled={loading}
+            onClick={confirmAndTrash}
+          >
+            {t(
+              'duplicates_page.trash_others',
+              'Keep selected, move {{count}} others to trash',
+              { count: othersCount }
+            )}
+          </Button>
+        </div>
       )}
       {error && (
         <p role="alert" className="mt-2 text-red-600">
@@ -317,13 +381,14 @@ type SameNameSetProps = {
   set: myDuplicateMedia_myDuplicateMedia
   canTrash: boolean
   selection?: DuplicateSelection
+  bulk?: BulkMark
 }
 
 /**
  * Files with the same name: grouped by their checksum and compared by size,
  * resolution and EXIF data, so it is clear which one to keep.
  */
-const SameNameSet = ({ set, canTrash, selection }: SameNameSetProps) => {
+const SameNameSet = ({ set, canTrash, selection, bulk }: SameNameSetProps) => {
   const { t } = useTranslation()
   const [keepId, setKeepId] = useState<string | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
@@ -360,6 +425,14 @@ const SameNameSet = ({ set, canTrash, selection }: SameNameSetProps) => {
 
   const others = set.media.filter(media => media.id !== keep)
   const keepMedia = set.media.find(media => media.id === keep)
+  // what the button of the set would trash: the others of the kept file,
+  // or only identical copies when the files may be different photos
+  const bulkTrashIDs = analysis.canTrashOthers
+    ? others.map(media => media.id)
+    : analysis.copyIds.length > 0
+    ? analysis.copyIds
+    : null
+  useBulkMark(bulk, bulkTrashIDs)
 
   const trashCopies = () => {
     if (
@@ -539,33 +612,27 @@ const SameNameSet = ({ set, canTrash, selection }: SameNameSetProps) => {
           )
         })}
       </ul>
-      {canTrash && analysis.canTrashOthers && (
-        <Button
-          className="mt-3"
-          variant="negative"
-          disabled={loading}
-          onClick={trashOthers}
-        >
-          {t(
-            'duplicates_page.trash_other_files',
-            'Keep selected, move {{others}} others to trash',
-            { others: others.length }
+      {canTrash && bulkTrashIDs && (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <BulkCheckbox bulk={bulk} trashIDs={bulkTrashIDs} />
+          {analysis.canTrashOthers ? (
+            <Button variant="negative" disabled={loading} onClick={trashOthers}>
+              {t(
+                'duplicates_page.trash_other_files',
+                'Keep selected, move {{others}} others to trash',
+                { others: others.length }
+              )}
+            </Button>
+          ) : (
+            <Button variant="negative" disabled={loading} onClick={trashCopies}>
+              {t(
+                'duplicates_page.trash_copies',
+                'Move {{copies}} identical copies to trash',
+                { copies: analysis.copyIds.length }
+              )}
+            </Button>
           )}
-        </Button>
-      )}
-      {canTrash && !analysis.canTrashOthers && analysis.copyIds.length > 0 && (
-        <Button
-          className="mt-3"
-          variant="negative"
-          disabled={loading}
-          onClick={trashCopies}
-        >
-          {t(
-            'duplicates_page.trash_copies',
-            'Move {{copies}} identical copies to trash',
-            { copies: analysis.copyIds.length }
-          )}
-        </Button>
+        </div>
       )}
       {error && (
         <p role="alert" className="mt-2 text-red-600">
@@ -582,6 +649,9 @@ const DuplicatesPage = () => {
   const [match, setMatchState] = useState(DuplicateMatch.CONTENT)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [trashError, setTrashError] = useState<string | null>(null)
+  // sets marked to carry out their choice together: the files each would trash
+  const [markedSets, setMarkedSets] = useState<Record<string, string[]>>({})
+  const [markAllRequest, setMarkAllRequest] = useState(0)
 
   const { data, loading, error, fetchMore } = useQuery<
     myDuplicateMedia,
@@ -606,7 +676,11 @@ const DuplicatesPage = () => {
     update: (cache, { data }) => {
       if (data) removeTrashedFromCache(cache, data.trashMedia)
     },
-    onCompleted: () => setSelected(new Set()),
+    onCompleted: () => {
+      setSelected(new Set())
+      setMarkedSets({})
+      setMarkAllRequest(0)
+    },
     onError: error => setTrashError(error.message),
   })
 
@@ -616,6 +690,8 @@ const DuplicatesPage = () => {
   const setMatch = (value: DuplicateMatch) => {
     setMatchState(value)
     setSelected(new Set())
+    setMarkedSets({})
+    setMarkAllRequest(0)
     setTrashError(null)
   }
 
@@ -637,6 +713,49 @@ const DuplicatesPage = () => {
     .flatMap(set => set.media.map(media => media.id))
     .filter(id => selected.has(id))
   const uniqueSelectedIDs = [...new Set(selectedIDs)]
+
+  const bulkFor = (key: string): BulkMark | undefined =>
+    canTrash
+      ? {
+          marked: key in markedSets,
+          markAllRequest,
+          setMarked: trashIDs => {
+            setTrashError(null)
+            setMarkedSets(current => {
+              const next = { ...current }
+              if (trashIDs) next[key] = trashIDs
+              else delete next[key]
+              return next
+            })
+          },
+        }
+      : undefined
+  const listedIDs = new Set(sets.flatMap(set => set.media.map(m => m.id)))
+  const markedSetKeys = sets
+    .map(set => set.key)
+    .filter(key => key in markedSets)
+  const markedTrashIDs = [
+    ...new Set(
+      markedSetKeys
+        .flatMap(key => markedSets[key])
+        .filter(id => listedIDs.has(id))
+    ),
+  ]
+
+  const confirmAndTrashMarkedSets = () => {
+    if (
+      !confirm(
+        t(
+          'duplicates_page.confirm_trash_marked_sets',
+          'Carry out the choice of the {{sets}} marked sets? Each keeps its chosen file; {{files}} files go to the trash. The files stay on disk.',
+          { sets: markedSetKeys.length, files: markedTrashIDs.length }
+        )
+      )
+    )
+      return
+    setTrashError(null)
+    trashSelected({ variables: { mediaIds: markedTrashIDs } })
+  }
 
   const confirmAndTrashSelected = () => {
     const emptied = sets.filter(set =>
@@ -708,28 +827,72 @@ const DuplicatesPage = () => {
               'Only administrators can move copies to the trash.'
             )}
       </p>
-      {uniqueSelectedIDs.length > 0 && (
+      {canTrash && sets.length > 0 && (
+        <div className="flex flex-wrap gap-2 mb-4">
+          <Button
+            className="px-3"
+            onClick={() => setMarkAllRequest(n => n + 1)}
+          >
+            {t('duplicates_page.mark_all_sets', 'Mark all sets')}
+          </Button>
+        </div>
+      )}
+      {(uniqueSelectedIDs.length > 0 || markedSetKeys.length > 0) && (
         <div
           data-testid="duplicate-selection-bar"
           className="sticky top-[60px] z-[9] -mx-3 px-3 lg:-mx-2 lg:px-2 py-3 mb-4 bg-white dark:bg-dark-bg border-b dark:border-dark-border flex flex-wrap items-center gap-2"
         >
-          <span className="mr-2">
-            {t('duplicates_page.selected', '{{files}} marked', {
-              files: uniqueSelectedIDs.length,
-            })}
-          </span>
-          <Button
-            className="px-3"
-            variant="negative"
-            disabled={trashing}
-            onClick={confirmAndTrashSelected}
-          >
-            {t('duplicates_page.trash_selected', 'Move to trash')} (
-            {uniqueSelectedIDs.length})
-          </Button>
-          <Button className="px-3" onClick={() => setSelected(new Set())}>
-            {t('people_page.selection.clear', 'Clear selection')}
-          </Button>
+          {markedSetKeys.length > 0 && (
+            <>
+              <span className="mr-2" data-testid="duplicate-marked-sets">
+                {t('duplicates_page.marked_sets', '{{count}} sets marked', {
+                  count: markedSetKeys.length,
+                })}
+              </span>
+              <Button
+                className="px-3"
+                variant="negative"
+                disabled={trashing}
+                onClick={confirmAndTrashMarkedSets}
+              >
+                {t(
+                  'duplicates_page.trash_marked_sets',
+                  'Keep the choices, move {{files}} others to trash',
+                  { files: markedTrashIDs.length }
+                )}
+              </Button>
+              <Button
+                className="px-3"
+                onClick={() => {
+                  setMarkedSets({})
+                  setMarkAllRequest(0)
+                }}
+              >
+                {t('duplicates_page.unmark_sets', 'Unmark sets')}
+              </Button>
+            </>
+          )}
+          {uniqueSelectedIDs.length > 0 && (
+            <>
+              <span className="mr-2">
+                {t('duplicates_page.selected', '{{files}} marked', {
+                  files: uniqueSelectedIDs.length,
+                })}
+              </span>
+              <Button
+                className="px-3"
+                variant="negative"
+                disabled={trashing}
+                onClick={confirmAndTrashSelected}
+              >
+                {t('duplicates_page.trash_selected', 'Move to trash')} (
+                {uniqueSelectedIDs.length})
+              </Button>
+              <Button className="px-3" onClick={() => setSelected(new Set())}>
+                {t('people_page.selection.clear', 'Clear selection')}
+              </Button>
+            </>
+          )}
           {trashError && (
             <span role="alert" className="text-red-600">
               {trashError}
@@ -752,6 +915,7 @@ const DuplicatesPage = () => {
               set={set}
               canTrash={canTrash}
               selection={selection}
+              bulk={bulkFor(set.key)}
             />
           ) : (
             <DuplicateSet
@@ -759,6 +923,7 @@ const DuplicatesPage = () => {
               set={set}
               canTrash={canTrash}
               selection={selection}
+              bulk={bulkFor(set.key)}
             />
           )
         )}

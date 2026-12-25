@@ -9,7 +9,8 @@
     "title": "Alben"
   },
   "duplicates_page": {
-    "largest": "Größte Datei, vermutlich beste Qualität"
+    "largest": "Größte Datei, vermutlich beste Qualität",
+    "marked_sets": "{{sets}} Gruppen vorgemerkt"
   },
   "general": {
     "action": {

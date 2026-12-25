@@ -11,6 +11,7 @@
     "sorting_options": {
       "date_imported": "Date imported",
       "date_shot": "Date shot",
+      "random": "Random",
       "title": "Title",
       "type": "Kind"
     }
@@ -42,16 +43,22 @@
   },
   "duplicates_page": {
     "admin_only": "Only administrators can move copies to the trash.",
+    "bulk_mark": "Mark",
+    "bulk_mark_title": "Carry out the choice of this set together with other marked sets",
     "confirm_trash_one": "Keep \"{{path}}\" and move the other copy to the trash? The file stays on disk.",
     "confirm_trash_other": "Keep \"{{path}}\" and move the {{count}} other copies to the trash? The files stay on disk.",
     "confirm_trash_all_of_set": "Careful: of {{sets}} sets all files are marked, none of them would stay in the gallery.",
     "confirm_trash_copies": "Move the {{copies}} identical copies to the trash? Of each file one copy stays, the files stay on disk.",
+    "confirm_trash_marked_sets": "Carry out the choice of the {{sets}} marked sets? Each keeps its chosen file; {{files}} files go to the trash. The files stay on disk.",
     "confirm_trash_others": "Keep \"{{path}}\" and move the {{others}} other files to the trash? The files stay on disk.",
     "confirm_trash_selected": "Move the {{files}} marked files to the trash? The files stay on disk.",
     "description": "Files with exactly the same content, among the photos and videos you can see. Files appear here once a scan has computed their checksum.",
     "empty": "No duplicates found",
     "keep": "Keep {{path}}",
     "loading_more": "Loading more duplicates",
+    "mark_all_sets": "Mark all sets",
+    "marked_sets_one": "{{count}} set marked",
+    "marked_sets_other": "{{count}} sets marked",
     "match_content": "Same content",
     "match_name": "Same file name",
     "match_name_description": "Files with the same name but different content, e.g. resized, edited or WhatsApp copies. Check each one: different cameras also reuse names like IMG_0001.jpg.",
@@ -73,11 +80,13 @@
     },
     "title": "Duplicates",
     "trash_copies": "Move {{copies}} identical copies to trash",
+    "trash_marked_sets": "Keep the choices, move {{files}} others to trash",
     "trash_other_files": "Keep selected, move {{others}} others to trash",
     "trash_others_one": "Keep selected, move the other copy to trash",
     "trash_others_other": "Keep selected, move {{count}} others to trash",
     "trash_selected": "Move to trash",
     "trash_this": "Move to trash",
+    "unmark_sets": "Unmark sets",
     "verdict": {
       "different": "Probably different photos (other camera or time, or no EXIF data): please check yourself.",
       "identical": "All files are identical (same checksum).",
@@ -299,6 +308,87 @@
   },
   "routes": {
     "page_not_found": "Page not found"
+  },
+  "selection": {
+    "action": {
+      "export": "Export",
+      "favorite": "Favorite",
+      "move": "Move",
+      "restore": "Restore",
+      "rotate": "Rotate",
+      "share": "Share",
+      "slideshow": "Slideshow",
+      "trash": "Trash",
+      "unfavorite": "Remove favorite"
+    },
+    "clear": "Clear selection (Esc)",
+    "count_one": "{{count}} selected",
+    "count_other": "{{count}} selected",
+    "done": {
+      "export_one": "The download of {{count}} file starts.",
+      "export_other": "The download of {{count}} files starts.",
+      "faces_one": "Faces are searched in {{count}} photo in the background.",
+      "faces_other": "Faces are searched in {{count}} photos in the background.",
+      "favorite": "Marked as favorites.",
+      "move_one": "{{count}} moved to {{folder}}.",
+      "move_other": "{{count}} moved to {{folder}}.",
+      "move_failed": "Stopped: {{reason}}",
+      "renamed_one": "{{count}} file got a new name, as the name was taken.",
+      "renamed_other": "{{count}} got a new name, as the name was taken.",
+      "restore_one": "{{count}} restored.",
+      "restore_other": "{{count}} restored.",
+      "rotate_one": "{{count}} photo rotated.",
+      "rotate_other": "{{count}} photos rotated.",
+      "share_one": "{{count}} shared with {{target}}.",
+      "share_other": "{{count}} shared with {{target}}.",
+      "trash_one": "{{count}} moved to the trash.",
+      "trash_other": "{{count}} moved to the trash.",
+      "unfavorite": "Removed from favorites."
+    },
+    "export": {
+      "description_one": "Download the marked photo.",
+      "description_other": "Download the {{count}} marked photos and videos.",
+      "format": "Format",
+      "how": "How",
+      "jpg": "JPG",
+      "jpg_description": "Opens everywhere: RAW and HEIC photos are converted, videos as MP4",
+      "original": "Original file",
+      "original_description": "The file exactly as it is stored",
+      "single": "As single files",
+      "single_description": "The browser may ask whether to allow several downloads",
+      "start": "Download",
+      "title": "Export",
+      "zip": "As one ZIP file",
+      "zip_description": "Recommended for many files"
+    },
+    "move": {
+      "description_one": "Move the file of the marked photo into another folder. Files of the same name are never overwritten.",
+      "description_other": "Move the files of the {{count}} marked photos into another folder. Files of the same name are never overwritten.",
+      "filter": "Find folder",
+      "folder": "Target folder",
+      "moving": "Moving…",
+      "no_folders": "No folder found",
+      "start": "Move here",
+      "title": "Move"
+    },
+    "rotating_one": "Rotating {{done}} of {{count}}…",
+    "rotating_other": "Rotating {{done}} of {{count}}…",
+    "select_all_one": "Select all ({{count}})",
+    "select_all_other": "Select all ({{count}})",
+    "share": {
+      "choose": "Choose group or user",
+      "description_one": "Show the marked photo to a group or a user. They find it under \"Shared with me\".",
+      "description_other": "Show the {{count}} marked photos to a group or a user. They find them under \"Shared with me\".",
+      "start": "Share",
+      "target": "Group or user",
+      "title": "Share"
+    },
+    "toolbar": "Marked photos",
+    "trash": {
+      "description_one": "Move the marked photo to the trash? It disappears from Photoview for everyone and can be restored from the trash. The file stays on disk.",
+      "description_other": "Move the {{count}} marked photos to the trash? They disappear from Photoview for everyone and can be restored from the trash. The files stay on disk.",
+      "title": "Move to trash"
+    }
   },
   "settings": {
     "change_password": {

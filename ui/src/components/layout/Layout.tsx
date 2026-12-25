@@ -6,6 +6,9 @@ import { Authorized } from '../routes/AuthorizedRoute'
 import { Sidebar, SidebarContext } from '../sidebar/Sidebar'
 import MainMenu from './MainMenu'
 import UploadDock from '../upload/UploadDock'
+import { useInRouterContext, useLocation } from 'react-router-dom'
+import { MediaSelectionProvider } from '../photoGallery/mediaSelection/MediaSelectionContext'
+import SelectionBar from '../photoGallery/mediaSelection/SelectionBar'
 
 export const ADMIN_QUERY = gql`
   query adminQuery {
@@ -20,8 +23,20 @@ type LayoutProps = {
   title: string
 }
 
+/** Lets the user mark photos; they are forgotten on another page */
+const PageSelection = ({ children }: { children: React.ReactNode }) => {
+  const location = useLocation()
+  return (
+    <MediaSelectionProvider key={location.pathname}>
+      <SelectionBar />
+      {children}
+    </MediaSelectionProvider>
+  )
+}
+
 const Layout = ({ children, title, ...otherProps }: LayoutProps) => {
   const { pinned, content: sidebarContent } = useContext(SidebarContext)
+  const inRouter = useInRouterContext()
 
   return (
     <>
@@ -43,7 +58,14 @@ const Layout = ({ children, title, ...otherProps }: LayoutProps) => {
             }`}
             id="layout-content"
           >
-            {children}
+            {inRouter ? (
+              <PageSelection>{children}</PageSelection>
+            ) : (
+              <MediaSelectionProvider>
+                <SelectionBar />
+                {children}
+              </MediaSelectionProvider>
+            )}
           </div>
         </div>
         <Sidebar />

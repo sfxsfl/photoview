@@ -14,6 +14,7 @@ import PhotoOrderControl from '../../../components/photoGallery/PhotoOrderContro
 import usePhotoOrderParams from '../../../components/photoGallery/usePhotoOrderParams'
 import YearFilter from '../../../components/photoGallery/YearFilter'
 import SlideshowButton from '../../../components/photoGallery/SlideshowButton'
+import { useMediaSelection } from '../../../components/photoGallery/mediaSelection/MediaSelectionContext'
 import {
   singleFaceGroup,
   singleFaceGroupVariables,
@@ -111,8 +112,9 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
   }, [data])
 
   const faceGroup = data?.faceGroup
-  // photos the user marked, by media id
-  const [selectedMedia, setSelectedMedia] = useState<Set<string>>(new Set())
+  // photos the user marked, by media id: the page's selection, also for exporting them
+  const selection = useMediaSelection()
+  const selectedMedia = selection?.selected ?? new Set<string>()
   // set after faces left this person: where to go if it was the last of them
   const [movedTo, setMovedTo] = useState<string | null | undefined>(undefined)
   const navigate = useNavigate()
@@ -131,13 +133,6 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
     .filter(face => selectedMedia.has(face.media.id))
     .map(face => face.id)
 
-  const toggleMedia = (mediaID: string) => {
-    const next = new Set(selectedMedia)
-    if (next.has(mediaID)) next.delete(mediaID)
-    else next.add(mediaID)
-    setSelectedMedia(next)
-  }
-
   if (error) {
     return <div>{error.message}</div>
   }
@@ -147,7 +142,7 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
       <FaceGroupTitle
         faceGroup={faceGroup}
         selectedImageFaceIDs={selectedImageFaceIDs}
-        clearSelection={() => setSelectedMedia(new Set())}
+        clearSelection={() => selection?.clear()}
         controls={
           <>
             <SlideshowButton
@@ -183,7 +178,6 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
           loading={loading}
           dispatchMedia={dispatchMedia}
           mediaState={mediaState}
-          selection={{ selected: selectedMedia, toggle: toggleMedia }}
         />
         <PaginateLoader
           active={!finishedLoadingMore && !loading}

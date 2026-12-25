@@ -22,6 +22,7 @@ const ALBUM_QUERY = gql`
     $onlyFavorites: Boolean
     $mediaOrderBy: String
     $orderDirection: OrderDirection
+    $seed: Int
     $limit: Int
     $offset: Int
   ) {
@@ -57,6 +58,7 @@ function AlbumPage() {
       onlyFavorites,
       mediaOrderBy: orderParams.orderBy,
       orderDirection: orderParams.orderDirection,
+      seed: orderParams.seed,
       offset: 0,
       limit: 200,
     },

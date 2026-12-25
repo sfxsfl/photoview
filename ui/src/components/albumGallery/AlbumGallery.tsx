@@ -39,6 +39,7 @@ export const ALBUM_GALLERY_FRAGMENT = gql`
       paginate: { limit: $limit, offset: $offset }
       order: { order_by: $mediaOrderBy, order_direction: $orderDirection }
       onlyFavorites: $onlyFavorites
+      seed: $seed
     ) {
       ...MediaGalleryFields
     }

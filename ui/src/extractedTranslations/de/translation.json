@@ -11,6 +11,7 @@
     "sorting_options": {
       "date_imported": "Importdatum",
       "date_shot": "Aufnahmedatum",
+      "random": "Zufällig",
       "title": "Titel",
       "type": "Typ"
     }
@@ -42,16 +43,22 @@
   },
   "duplicates_page": {
     "admin_only": "Nur Administratoren können Kopien in den Papierkorb verschieben.",
+    "bulk_mark": "Vormerken",
+    "bulk_mark_title": "Die Wahl dieser Gruppe zusammen mit anderen vorgemerkten Gruppen ausführen",
     "confirm_trash_one": "„{{path}}“ behalten und die andere Kopie in den Papierkorb verschieben? Die Datei bleibt auf der Festplatte.",
     "confirm_trash_other": "„{{path}}“ behalten und die {{count}} anderen Kopien in den Papierkorb verschieben? Die Dateien bleiben auf der Festplatte.",
     "confirm_trash_all_of_set": "Achtung: In {{sets}} Gruppen sind alle Dateien markiert, keine davon bliebe in der Galerie.",
     "confirm_trash_copies": "Die {{copies}} identischen Kopien in den Papierkorb verschieben? Von jeder Datei bleibt eine erhalten, die Dateien bleiben auf der Festplatte.",
+    "confirm_trash_marked_sets": "Die Wahl der {{sets}} vorgemerkten Gruppen ausführen? Jede behält ihre gewählte Datei; {{files}} Dateien kommen in den Papierkorb. Die Dateien bleiben auf der Platte.",
     "confirm_trash_others": "„{{path}}“ behalten und die {{others}} anderen Dateien in den Papierkorb verschieben? Die Dateien bleiben auf der Festplatte.",
     "confirm_trash_selected": "Die {{files}} markierten Dateien in den Papierkorb verschieben? Die Dateien bleiben auf der Festplatte.",
     "description": "Dateien mit genau gleichem Inhalt, unter den Fotos und Videos, die du sehen kannst. Dateien erscheinen hier, sobald ein Scan ihre Prüfsumme berechnet hat.",
     "empty": "Keine Duplikate gefunden",
     "keep": "{{path}} behalten",
     "loading_more": "Lade weitere Duplikate",
+    "mark_all_sets": "Alle Gruppen vormerken",
+    "marked_sets_one": "{{count}} Gruppe vorgemerkt",
+    "marked_sets_other": "{{count}} Gruppen vorgemerkt",
     "match_content": "Gleicher Inhalt",
     "match_name": "Gleicher Dateiname",
     "match_name_description": "Dateien mit gleichem Namen, eingeordnet nach Inhalt, Größe und EXIF-Daten. Identische Dateien und kleinere Versionen derselben Aufnahme können gemeinsam in den Papierkorb; gleichnamige Dateien anderer Kameras, z. B. IMG_0001.jpg, nur einzeln.",
@@ -73,11 +80,13 @@
     },
     "title": "Duplikate",
     "trash_copies": "{{copies}} identische Kopien in den Papierkorb",
+    "trash_marked_sets": "Auswahl jeweils behalten, {{files}} andere in den Papierkorb",
     "trash_other_files": "Auswahl behalten, {{others}} andere in den Papierkorb",
     "trash_others_one": "Auswahl behalten, die andere Kopie in den Papierkorb",
     "trash_others_other": "Auswahl behalten, {{count}} andere in den Papierkorb",
     "trash_selected": "In den Papierkorb",
     "trash_this": "In den Papierkorb",
+    "unmark_sets": "Vormerkung aufheben",
     "verdict": {
       "different": "Vermutlich verschiedene Fotos (andere Kamera oder Zeit, oder keine EXIF-Daten): bitte selbst prüfen.",
       "identical": "Alle Dateien sind identisch (gleiche Prüfsumme).",
@@ -299,6 +308,87 @@
   },
   "routes": {
     "page_not_found": "Seite nicht gefunden"
+  },
+  "selection": {
+    "action": {
+      "export": "Exportieren",
+      "favorite": "Favorit",
+      "move": "Verschieben",
+      "restore": "Wiederherstellen",
+      "rotate": "Drehen",
+      "share": "Teilen",
+      "slideshow": "Diashow",
+      "trash": "Papierkorb",
+      "unfavorite": "Kein Favorit"
+    },
+    "clear": "Auswahl aufheben (Esc)",
+    "count_one": "{{count}} ausgewählt",
+    "count_other": "{{count}} ausgewählt",
+    "done": {
+      "export_one": "Der Download von {{count}} Datei startet.",
+      "export_other": "Der Download von {{count}} Dateien startet.",
+      "faces_one": "In {{count}} Foto werden im Hintergrund Gesichter gesucht.",
+      "faces_other": "In {{count}} Fotos werden im Hintergrund Gesichter gesucht.",
+      "favorite": "Als Favoriten markiert.",
+      "move_one": "{{count}} Foto nach {{folder}} verschoben.",
+      "move_other": "{{count}} Fotos nach {{folder}} verschoben.",
+      "move_failed": "Abgebrochen: {{reason}}",
+      "renamed_one": "{{count}} Datei hat einen neuen Namen bekommen, weil der Name schon vergeben war.",
+      "renamed_other": "{{count}} Dateien haben einen neuen Namen bekommen, weil der Name schon vergeben war.",
+      "restore_one": "{{count}} Foto wiederhergestellt.",
+      "restore_other": "{{count}} Fotos wiederhergestellt.",
+      "rotate_one": "{{count}} Foto gedreht.",
+      "rotate_other": "{{count}} Fotos gedreht.",
+      "share_one": "{{count}} Foto mit {{target}} geteilt.",
+      "share_other": "{{count}} Fotos mit {{target}} geteilt.",
+      "trash_one": "{{count}} Foto in den Papierkorb verschoben.",
+      "trash_other": "{{count}} Fotos in den Papierkorb verschoben.",
+      "unfavorite": "Aus den Favoriten entfernt."
+    },
+    "export": {
+      "description_one": "Das markierte Foto herunterladen.",
+      "description_other": "Die {{count}} markierten Fotos und Videos herunterladen.",
+      "format": "Format",
+      "how": "Art",
+      "jpg": "JPG",
+      "jpg_description": "Lässt sich überall öffnen: RAW- und HEIC-Fotos werden umgewandelt, Videos als MP4",
+      "original": "Originaldatei",
+      "original_description": "Die Datei genau so, wie sie gespeichert ist",
+      "single": "Als einzelne Dateien",
+      "single_description": "Der Browser fragt eventuell, ob mehrere Downloads erlaubt sind",
+      "start": "Herunterladen",
+      "title": "Exportieren",
+      "zip": "Als eine ZIP-Datei",
+      "zip_description": "Empfohlen bei vielen Dateien"
+    },
+    "move": {
+      "description_one": "Die Datei des markierten Fotos in einen anderen Ordner verschieben. Gleichnamige Dateien werden nie überschrieben.",
+      "description_other": "Die Dateien der {{count}} markierten Fotos in einen anderen Ordner verschieben. Gleichnamige Dateien werden nie überschrieben.",
+      "filter": "Ordner suchen",
+      "folder": "Zielordner",
+      "moving": "Verschiebe…",
+      "no_folders": "Kein Ordner gefunden",
+      "start": "Hierher verschieben",
+      "title": "Verschieben"
+    },
+    "rotating_one": "Drehe {{done}} von {{count}}…",
+    "rotating_other": "Drehe {{done}} von {{count}}…",
+    "select_all_one": "Alle auswählen ({{count}})",
+    "select_all_other": "Alle auswählen ({{count}})",
+    "share": {
+      "choose": "Gruppe oder Benutzer wählen",
+      "description_one": "Das markierte Foto einer Gruppe oder einem Benutzer zeigen. Es erscheint dort unter „Geteilt“.",
+      "description_other": "Die {{count}} markierten Fotos einer Gruppe oder einem Benutzer zeigen. Sie erscheinen dort unter „Geteilt“.",
+      "start": "Teilen",
+      "target": "Gruppe oder Benutzer",
+      "title": "Teilen"
+    },
+    "toolbar": "Markierte Fotos",
+    "trash": {
+      "description_one": "Das markierte Foto in den Papierkorb verschieben? Es verschwindet für alle aus Photoview und kann aus dem Papierkorb wiederhergestellt werden. Die Datei bleibt auf der Platte.",
+      "description_other": "Die {{count}} markierten Fotos in den Papierkorb verschieben? Sie verschwinden für alle aus Photoview und können aus dem Papierkorb wiederhergestellt werden. Die Dateien bleiben auf der Platte.",
+      "title": "In den Papierkorb"
+    }
   },
   "settings": {
     "change_password": {

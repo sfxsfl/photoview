@@ -11,6 +11,7 @@
     "sorting_options": {
       "date_imported": "加入日期",
       "date_shot": "拍摄日期",
+      "random": "",
       "title": "标题",
       "type": "文件类型"
     }
@@ -42,15 +43,20 @@
   },
   "duplicates_page": {
     "admin_only": "",
+    "bulk_mark": "",
+    "bulk_mark_title": "",
     "confirm_trash_other": "",
     "confirm_trash_all_of_set": "",
     "confirm_trash_copies": "",
+    "confirm_trash_marked_sets": "",
     "confirm_trash_others": "",
     "confirm_trash_selected": "",
     "description": "",
     "empty": "",
     "keep": "",
     "loading_more": "",
+    "mark_all_sets": "",
+    "marked_sets_other": "",
     "match_content": "",
     "match_name": "",
     "match_name_description": "",
@@ -71,10 +77,12 @@
     },
     "title": "",
     "trash_copies": "",
+    "trash_marked_sets": "",
     "trash_other_files": "",
     "trash_others_other": "",
     "trash_selected": "",
     "trash_this": "",
+    "unmark_sets": "",
     "verdict": {
       "different": "",
       "identical": "",
@@ -294,6 +302,72 @@
   },
   "routes": {
     "page_not_found": "找不到网页"
+  },
+  "selection": {
+    "action": {
+      "export": "",
+      "favorite": "",
+      "move": "",
+      "restore": "",
+      "rotate": "",
+      "share": "",
+      "slideshow": "",
+      "trash": "",
+      "unfavorite": ""
+    },
+    "clear": "",
+    "count_other": "",
+    "done": {
+      "export_other": "",
+      "faces_other": "",
+      "favorite": "",
+      "move_other": "",
+      "move_failed": "",
+      "renamed_other": "",
+      "restore_other": "",
+      "rotate_other": "",
+      "share_other": "",
+      "trash_other": "",
+      "unfavorite": ""
+    },
+    "export": {
+      "description_other": "",
+      "format": "",
+      "how": "",
+      "jpg": "",
+      "jpg_description": "",
+      "original": "",
+      "original_description": "",
+      "single": "",
+      "single_description": "",
+      "start": "",
+      "title": "",
+      "zip": "",
+      "zip_description": ""
+    },
+    "move": {
+      "description_other": "",
+      "filter": "",
+      "folder": "",
+      "moving": "",
+      "no_folders": "",
+      "start": "",
+      "title": ""
+    },
+    "rotating_other": "",
+    "select_all_other": "",
+    "share": {
+      "choose": "",
+      "description_other": "",
+      "start": "",
+      "target": "",
+      "title": ""
+    },
+    "toolbar": "",
+    "trash": {
+      "description_other": "",
+      "title": ""
+    }
   },
   "settings": {
     "change_password": {

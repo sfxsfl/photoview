@@ -1,4 +1,5 @@
 import React, { useContext } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { MediaThumbnail } from '../photoGallery/MediaThumbnail'
 import { PhotoFiller } from '../photoGallery/MediaGallery'
@@ -8,6 +9,7 @@ import {
 } from '../photoGallery/photoGalleryMutations'
 import MediaSidebar from '../sidebar/MediaSidebar/MediaSidebar'
 import { SidebarContext } from '../sidebar/Sidebar'
+import { useMediaSelection } from '../photoGallery/mediaSelection/MediaSelectionContext'
 import {
   getActiveTimelineImage,
   openTimelinePresentMode,
@@ -37,6 +39,8 @@ const TimelineGroupAlbum = ({
   const [markFavorite] = useMarkFavoriteMutation()
 
   const { updateSidebar } = useContext(SidebarContext)
+  const { t } = useTranslation()
+  const selection = useMediaSelection()
 
   const mediaElms = media.map((media, index) => (
     <MediaThumbnail
@@ -70,6 +74,16 @@ const TimelineGroupAlbum = ({
         })
       }}
       active={media.id === getActiveTimelineImage({ mediaState })?.id}
+      check={
+        selection
+          ? {
+              checked: selection.selected.has(media.id),
+              checking: selection.selected.size > 0,
+              label: t('photo_gallery.select_photo', 'Select photo'),
+              toggle: range => selection.toggle(media.id, range),
+            }
+          : undefined
+      }
     />
   ))
 
@@ -80,7 +94,10 @@ const TimelineGroupAlbum = ({
           {albumTitle}
         </span>
       </Link>
-      <div className="flex flex-wrap items-center relative -mx-1 overflow-hidden">
+      <div
+        className="flex flex-wrap items-center relative -mx-1 overflow-hidden"
+        data-media-gallery
+      >
         {mediaElms}
         <PhotoFiller />
       </div>

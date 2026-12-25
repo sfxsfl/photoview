@@ -462,6 +462,120 @@ describe('marking files', () => {
   })
 })
 
+describe('marking sets', () => {
+  const threeSets = duplicatesQuery([
+    {
+      checksum: 'aaa',
+      media: [media('1', '/photos/a.jpg'), media('2', '/photos/copy/a.jpg')],
+    },
+    {
+      checksum: 'bbb',
+      media: [media('3', '/photos/b.jpg'), media('4', '/photos/copy/b.jpg')],
+    },
+    {
+      checksum: 'ccc',
+      media: [media('5', '/photos/c.jpg'), media('6', '/photos/copy/c.jpg')],
+    },
+  ])
+  const trashed = (id: string) => ({
+    __typename: 'Media',
+    id,
+    trashed: true,
+    album: { __typename: 'Album', id: '7' },
+  })
+
+  beforeEach(() => isAdmin.mockReturnValue(true))
+
+  test('carries out the choice of each marked set at once', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    let trashCalled = false
+    render(
+      <MockedProvider
+        mocks={[
+          threeSets,
+          {
+            request: {
+              query: TRASH_MEDIA_MUTATION,
+              variables: { mediaIds: ['1', '4'] },
+            },
+            result: () => {
+              trashCalled = true
+              return { data: { trashMedia: [trashed('1'), trashed('4')] } }
+            },
+          },
+        ]}
+      >
+        <DuplicatesPage />
+      </MockedProvider>
+    )
+
+    const marks = await screen.findAllByTestId('duplicate-bulk-mark')
+    expect(marks).toHaveLength(3)
+
+    // first set: keep the copy instead, marked before and after the choice
+    await userEvent.click(marks[0])
+    await userEvent.click(screen.getByLabelText('Keep /photos/copy/a.jpg'))
+    // second set: keep the first file, as chosen by default
+    await userEvent.click(marks[1])
+    expect(screen.getByTestId('duplicate-marked-sets')).toHaveTextContent(
+      '2 sets marked'
+    )
+
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Keep the choices, move 2 others to trash',
+      })
+    )
+    expect(confirm).toHaveBeenCalledWith(
+      'Carry out the choice of the 2 marked sets? Each keeps its chosen file; 2 files go to the trash. The files stay on disk.'
+    )
+    expect(await screen.findAllByTestId('duplicate-set')).toHaveLength(1)
+    expect(trashCalled).toBe(true)
+    expect(screen.queryByTestId('duplicate-marked-sets')).toBeNull()
+    confirm.mockRestore()
+  })
+
+  test('marks all sets, and unmarks them again', async () => {
+    render(
+      <MockedProvider mocks={[threeSets]}>
+        <DuplicatesPage />
+      </MockedProvider>
+    )
+    await screen.findAllByTestId('duplicate-bulk-mark')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mark all sets' }))
+    expect(screen.getByTestId('duplicate-marked-sets')).toHaveTextContent(
+      '3 sets marked'
+    )
+    screen
+      .getAllByTestId('duplicate-bulk-mark')
+      .forEach(mark => expect(mark).toBeChecked())
+    expect(
+      screen.getByRole('button', {
+        name: 'Keep the choices, move 3 others to trash',
+      })
+    ).toBeEnabled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Unmark sets' }))
+    expect(screen.queryByTestId('duplicate-marked-sets')).toBeNull()
+    screen
+      .getAllByTestId('duplicate-bulk-mark')
+      .forEach(mark => expect(mark).not.toBeChecked())
+  })
+
+  test('regular users cannot mark sets', async () => {
+    isAdmin.mockReturnValue(false)
+    render(
+      <MockedProvider mocks={[threeSets]}>
+        <DuplicatesPage />
+      </MockedProvider>
+    )
+    expect(await screen.findAllByTestId('duplicate-set')).toHaveLength(3)
+    expect(screen.queryByTestId('duplicate-bulk-mark')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mark all sets' })).toBeNull()
+  })
+})
+
 test('names the camera without repeating the maker', () => {
   expect(cameraName({ maker: 'Canon', camera: 'Canon EOS 400D' })).toBe(
     'Canon EOS 400D'

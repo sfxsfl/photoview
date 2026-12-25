@@ -18,6 +18,8 @@ import (
 )
 
 func RegisterDownloadRoutes(db *gorm.DB, router *mux.Router) {
+	registerMediaDownloadRoutes(db, router)
+
 	router.HandleFunc("/album/{album_id}/{media_purpose}", func(w http.ResponseWriter, r *http.Request) {
 		albumID, err := strconv.Atoi(mux.Vars(r)["album_id"])
 		if err != nil || albumID <= 0 {

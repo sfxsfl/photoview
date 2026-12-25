@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon'
-import React from 'react'
+import React, { useRef } from 'react'
 import styled from 'styled-components'
 import { ProtectedImage } from './ProtectedMedia'
 import { MediaType } from '../../__generated__/globalTypes'
@@ -220,8 +220,12 @@ export type MediaCheck = {
   /** some photo is checked: show every check, and a click checks the photo */
   checking: boolean
   label: string
-  toggle(): void
+  /** with range, as with shift-click, every photo up to the one toggled before */
+  toggle(range?: boolean): void
 }
+
+/** How long a finger rests on a photo to mark it, as phones have no hover for the check */
+export const LONG_PRESS_MS = 500
 
 type MediaThumbnailProps = {
   media: MediaGalleryFields
@@ -260,6 +264,14 @@ export const MediaThumbnail = ({
 
   const year = mediaYear(media.date)
 
+  // marking a photo by holding a finger on it
+  const pressTimer = useRef<number | null>(null)
+  const pressed = useRef(false)
+  const cancelPress = () => {
+    if (pressTimer.current !== null) window.clearTimeout(pressTimer.current)
+    pressTimer.current = null
+  }
+
   let minWidth = 100
   if (media.thumbnail) {
     minWidth = Math.floor(
@@ -275,9 +287,32 @@ export const MediaThumbnail = ({
         cursor: 'pointer',
         minWidth: `clamp(124px, ${minWidth}px, 100% - 8px)`,
       }}
-      onClick={() => {
-        if (check?.checking) check.toggle()
-        else clickPresent()
+      onClick={event => {
+        if (pressed.current) {
+          // the end of a long press, which marked the photo already
+          pressed.current = false
+          return
+        }
+        if (check && (check.checking || event.shiftKey)) {
+          check.toggle(event.shiftKey)
+        } else clickPresent()
+      }}
+      onTouchStart={() => {
+        if (!check) return
+        pressed.current = false
+        cancelPress()
+        pressTimer.current = window.setTimeout(() => {
+          pressTimer.current = null
+          pressed.current = true
+          check.toggle()
+        }, LONG_PRESS_MS)
+      }}
+      onTouchMove={cancelPress}
+      onTouchEnd={cancelPress}
+      onTouchCancel={cancelPress}
+      onContextMenu={event => {
+        // phones open a menu on a long press
+        if (pressed.current) event.preventDefault()
       }}
     >
       <div
@@ -298,7 +333,7 @@ export const MediaThumbnail = ({
             label={check.label}
             onClick={e => {
               e.stopPropagation()
-              check.toggle()
+              check.toggle(e.shiftKey)
             }}
           />
         )}

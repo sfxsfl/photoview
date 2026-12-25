@@ -4,10 +4,13 @@ type Album {
 
   "The media inside this album"
   media(
+    "order_by \"random\" shuffles the media, see seed"
     order: Ordering,
     paginate: Pagination
     "Return only the favorited media"
     onlyFavorites: Boolean
+    "For order_by \"random\": another seed gives another order, the same seed the same"
+    seed: Int
   ): [Media!]!
 
   "The albums contained in this album"

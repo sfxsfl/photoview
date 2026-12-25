@@ -134,6 +134,7 @@ export interface albumQueryVariables {
   onlyFavorites?: boolean | null;
   mediaOrderBy?: string | null;
   orderDirection?: OrderDirection | null;
+  seed?: number | null;
   limit?: number | null;
   offset?: number | null;
 }

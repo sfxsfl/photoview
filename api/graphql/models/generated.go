@@ -82,6 +82,32 @@ type MediaDownload struct {
 	MediaURL *MediaURL `json:"mediaUrl"`
 }
 
+// What the logged in user may do with every one of the photos and videos they marked in a gallery
+type MediaSelectionInfo struct {
+	// How many of the marked media the user can see; the others are left out
+	Count int `json:"count"`
+	// Move the files into another folder: admins anywhere, others in their own folders
+	CanMove bool `json:"canMove"`
+	// Share with groups or users: the owners of the folders and admins
+	CanShare bool `json:"canShare"`
+	// Move to the trash: admins, in folders they own
+	CanTrash bool `json:"canTrash"`
+	// Restore from the trash: admins, in folders they own
+	CanRestore bool `json:"canRestore"`
+}
+
+// What moving media into another folder did
+type MoveMediaResult struct {
+	// The media now in the target folder
+	Moved []*Media `json:"moved"`
+	// How many of them got a new file name, because the name was taken in the target folder
+	Renamed int `json:"renamed"`
+	// Why media could not be moved; moving stops at the first of them
+	Failed []string `json:"failed"`
+	// How many photos are searched for faces in the background, coming from a folder without face recognition
+	FacesToDetect int `json:"facesToDetect"`
+}
+
 type Mutation struct {
 }
 

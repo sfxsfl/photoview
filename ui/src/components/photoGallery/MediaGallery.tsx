@@ -15,6 +15,7 @@ import {
 import MediaSidebar from '../sidebar/MediaSidebar/MediaSidebar'
 import { SidebarContext } from '../sidebar/Sidebar'
 import { gql } from '@apollo/client'
+import { useMediaSelection } from './mediaSelection/MediaSelectionContext'
 
 const Gallery = styled.div`
   display: flex;
@@ -59,23 +60,27 @@ export const MEDIA_GALLERY_FRAGMENT = gql`
 /** Photos the user marked, by media id */
 export type MediaSelection = {
   selected: Set<string>
-  toggle(mediaID: string): void
+  /** with range, as with shift-click, every photo up to the one toggled before */
+  toggle(mediaID: string, range?: boolean): void
 }
 
 type MediaGalleryProps = {
   loading: boolean
   mediaState: MediaGalleryState
   dispatchMedia: React.Dispatch<PhotoGalleryAction>
-  /** lets the user mark photos with a check */
+  /** lets the user mark photos with a check; the page's selection by default */
   selection?: MediaSelection
 }
 
 const MediaGallery = ({
   mediaState,
   dispatchMedia,
-  selection,
+  selection: selectionProp,
 }: MediaGalleryProps) => {
   const { t } = useTranslation()
+  const pageSelection = useMediaSelection()
+  const selection: MediaSelection | undefined =
+    selectionProp ?? pageSelection ?? undefined
   const [markFavorite] = useMarkFavoriteMutation()
 
   const { media, activeIndex, presenting } = mediaState
@@ -97,7 +102,7 @@ const MediaGallery = ({
               checked: selection.selected.has(media.id),
               checking: selection.selected.size > 0,
               label: t('photo_gallery.select_photo', 'Select photo'),
-              toggle: () => selection.toggle(media.id),
+              toggle: range => selection.toggle(media.id, range),
             }
           }
           selectImage={() => {
@@ -127,7 +132,7 @@ const MediaGallery = ({
 
   return (
     <>
-      <Gallery data-testid="photo-gallery-wrapper">
+      <Gallery data-testid="photo-gallery-wrapper" data-media-gallery>
         {mediaElements}
         <PhotoFiller />
       </Gallery>

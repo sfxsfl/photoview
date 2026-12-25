@@ -18,7 +18,7 @@ import (
 )
 
 // Media is the resolver for the media field.
-func (r *albumResolver) Media(ctx context.Context, obj *models.Album, order *models.Ordering, paginate *models.Pagination, onlyFavorites *bool) ([]*models.Media, error) {
+func (r *albumResolver) Media(ctx context.Context, obj *models.Album, order *models.Ordering, paginate *models.Pagination, onlyFavorites *bool, seed *int) ([]*models.Media, error) {
 	db := r.DB(ctx)
 
 	query := db.
@@ -41,7 +41,7 @@ func (r *albumResolver) Media(ctx context.Context, obj *models.Album, order *mod
 		query = query.Where("EXISTS (?)", favoriteQuery)
 	}
 
-	query = models.FormatSQL(query, order, paginate)
+	query = orderAlbumMedia(query, order, paginate, seed)
 
 	var media []*models.Media
 	if err := query.Find(&media).Error; err != nil {
