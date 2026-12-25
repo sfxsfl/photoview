@@ -81,7 +81,7 @@ func TestMediaSelectionInfo(t *testing.T) {
 	t.Run("the owner may move and share, but only admins trash", func(t *testing.T) {
 		info, err := actions.MediaSelectionInfo(f.db, f.owner, ids(own))
 		require.NoError(t, err)
-		assert.Equal(t, &models.MediaSelectionInfo{Count: 1, CanMove: true, CanShare: true}, info)
+		assert.Equal(t, &models.MediaSelectionInfo{Count: 1, CanMove: true, CanShare: true, CanTag: true, Tags: []*models.TagCount{}}, info)
 	})
 
 	t.Run("media the user can't see are left out", func(t *testing.T) {
@@ -93,7 +93,7 @@ func TestMediaSelectionInfo(t *testing.T) {
 	t.Run("an admin may do everything in folders they own", func(t *testing.T) {
 		info, err := actions.MediaSelectionInfo(f.db, f.admin, ids(own, foreign))
 		require.NoError(t, err)
-		assert.Equal(t, &models.MediaSelectionInfo{Count: 2, CanMove: true, CanShare: true, CanTrash: true}, info)
+		assert.Equal(t, &models.MediaSelectionInfo{Count: 2, CanMove: true, CanShare: true, CanTrash: true, CanTag: true, Tags: []*models.TagCount{}}, info)
 	})
 
 	t.Run("media shared with a user may only be viewed", func(t *testing.T) {
@@ -102,7 +102,7 @@ func TestMediaSelectionInfo(t *testing.T) {
 
 		info, err := actions.MediaSelectionInfo(f.db, f.owner, ids(own, foreign))
 		require.NoError(t, err)
-		assert.Equal(t, &models.MediaSelectionInfo{Count: 2}, info)
+		assert.Equal(t, &models.MediaSelectionInfo{Count: 2, Tags: []*models.TagCount{}}, info)
 	})
 
 	t.Run("trashed media may be restored, nothing else", func(t *testing.T) {
@@ -111,7 +111,7 @@ func TestMediaSelectionInfo(t *testing.T) {
 
 		info, err := actions.MediaSelectionInfo(f.db, f.admin, ids(own))
 		require.NoError(t, err)
-		assert.Equal(t, &models.MediaSelectionInfo{Count: 1, CanRestore: true}, info)
+		assert.Equal(t, &models.MediaSelectionInfo{Count: 1, CanRestore: true, CanTag: true, Tags: []*models.TagCount{}}, info)
 
 		restored, err := actions.RestoreMedia(f.db, f.admin, ids(own))
 		require.NoError(t, err)

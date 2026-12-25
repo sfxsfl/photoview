@@ -162,7 +162,8 @@
       "placeholder": "Procurar",
       "result_type": {
         "albums": "Álbuns",
-        "media": "Mídia"
+        "media": "Mídia",
+        "tags": ""
       }
     }
   },
@@ -184,6 +185,15 @@
       "title": "Configurações Iniciais"
     },
     "welcome": "Bem-vindo ao Photoview"
+  },
+  "media_menu": {
+    "folder_hidden": "",
+    "info": "",
+    "label": "",
+    "mark": "",
+    "open_folder": "",
+    "open_folder_loading": "",
+    "unmark": ""
   },
   "meta": {
     "description": "Galeria de fotos simples e fácil de usar para servidores pessoais"
@@ -324,6 +334,7 @@
       "rotate": "",
       "share": "",
       "slideshow": "",
+      "tags": "",
       "trash": "",
       "unfavorite": ""
     },
@@ -748,6 +759,31 @@
     "start_selection_one": "",
     "start_selection_many": "",
     "start_selection_other": ""
+  },
+  "tags": {
+    "input": {
+      "add": "",
+      "label": "",
+      "placeholder": ""
+    },
+    "page": {
+      "empty": "",
+      "kind": ""
+    },
+    "remove": "",
+    "selection": {
+      "all": "",
+      "description_one": "",
+      "description_many": "",
+      "description_other": "",
+      "done": "",
+      "none": "",
+      "some_one": "",
+      "some_many": "",
+      "some_other": "",
+      "title": ""
+    },
+    "title": ""
   },
   "timeline_filter": {
     "date": {

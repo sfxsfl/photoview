@@ -150,7 +150,8 @@
       "placeholder": "查找",
       "result_type": {
         "albums": "相册",
-        "media": "媒体"
+        "media": "媒体",
+        "tags": ""
       }
     }
   },
@@ -172,6 +173,15 @@
       "title": "初始设置"
     },
     "welcome": "欢迎使用 Photoview"
+  },
+  "media_menu": {
+    "folder_hidden": "",
+    "info": "",
+    "label": "",
+    "mark": "",
+    "open_folder": "",
+    "open_folder_loading": "",
+    "unmark": ""
   },
   "meta": {
     "description": "为个人服务器打造的简单及易用的照片库"
@@ -312,6 +322,7 @@
       "rotate": "",
       "share": "",
       "slideshow": "",
+      "tags": "",
       "trash": "",
       "unfavorite": ""
     },
@@ -695,6 +706,27 @@
     "slower": "",
     "start": "",
     "start_selection_other": ""
+  },
+  "tags": {
+    "input": {
+      "add": "",
+      "label": "",
+      "placeholder": ""
+    },
+    "page": {
+      "empty": "",
+      "kind": ""
+    },
+    "remove": "",
+    "selection": {
+      "all": "",
+      "description_other": "",
+      "done": "",
+      "none": "",
+      "some_other": "",
+      "title": ""
+    },
+    "title": ""
   },
   "timeline_filter": {
     "date": {

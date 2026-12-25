@@ -6,6 +6,7 @@ import AlbumGallery, {
 import Layout from '../../components/layout/Layout'
 import useURLParameters from '../../hooks/useURLParameters'
 import useScrollPagination from '../../hooks/useScrollPagination'
+import useScrollToMedia from '../../hooks/useScrollToMedia'
 import PaginateLoader from '../../components/PaginateLoader'
 import { useTranslation } from 'react-i18next'
 import { albumQuery, albumQueryVariables } from './__generated__/albumQuery'
@@ -71,6 +72,15 @@ function AlbumPage() {
       data,
       getItems: data => data.album.media,
     })
+
+  // "open folder" from a photo elsewhere leads here with ?photo=<id>
+  useScrollToMedia<albumQuery>({
+    mediaID: urlParams.getParam('photo'),
+    loadedIDs: data?.album.media.map(media => media.id) ?? [],
+    loading,
+    fetchMore,
+    getItems: data => data.album.media,
+  })
 
   const toggleFavorites = useCallback(
     (onlyFavorites: boolean) => {

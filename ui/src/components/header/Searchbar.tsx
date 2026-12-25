@@ -9,7 +9,9 @@ import {
   searchQuery,
   searchQuery_search_albums,
   searchQuery_search_media,
+  searchQuery_search_tags,
 } from './__generated__/searchQuery'
+import { tagLink } from '../tags/TagInput'
 import classNames from 'classnames'
 
 const SEARCH_QUERY = gql`
@@ -34,6 +36,10 @@ const SEARCH_QUERY = gql`
         album {
           id
         }
+      }
+      tags {
+        name
+        count
       }
     }
   }
@@ -88,13 +94,18 @@ const SearchBar = () => {
   const searchData = fetchResult.data
   let media = searchData?.search.media || []
   let albums = searchData?.search.albums || []
+  const tags = (searchData?.search.tags || []).slice(0, 5)
 
   albums = albums.slice(0, 5)
   media = media.slice(0, 5)
 
   const selectedItemId =
     selectedItem !== null
-      ? [...albums.map(x => x.id), ...media.map(x => x.id)][selectedItem]
+      ? [
+          ...tags.map(x => `tag-${x.name}`),
+          ...albums.map(x => x.id),
+          ...media.map(x => x.id),
+        ][selectedItem]
       : null
 
   useEffect(() => {
@@ -123,7 +134,7 @@ const SearchBar = () => {
   }, [searchData])
 
   useEffect(() => {
-    const totalItems = albums.length + media.length
+    const totalItems = tags.length + albums.length + media.length
 
     const keydownEvent = (event: KeyboardEvent) => {
       if (!expanded) return
@@ -151,6 +162,7 @@ const SearchBar = () => {
   if (query.trim().length > 0 && fetched) {
     results = (
       <SearchResults
+        tags={tags}
         albums={albums}
         media={media}
         query={fetchResult.data?.search.query || ''}
@@ -191,6 +203,7 @@ const ResultTitle = styled.h1.attrs({
 })``
 
 type SearchResultsProps = {
+  tags: searchQuery_search_tags[]
   albums: searchQuery_search_albums[]
   media: searchQuery_search_media[]
   loading: boolean
@@ -201,6 +214,7 @@ type SearchResultsProps = {
 }
 
 const SearchResults = ({
+  tags,
   albums,
   media,
   loading,
@@ -211,29 +225,40 @@ const SearchResults = ({
 }: SearchResultsProps) => {
   const { t } = useTranslation()
 
+  const tagElements = tags.map((tag, i) => (
+    <TagRow
+      key={tag.name}
+      query={query}
+      tag={tag}
+      selected={selectedItem == i}
+      setSelected={() => setSelectedItem(i)}
+    />
+  ))
+
   const albumElements = albums.map((album, i) => (
     <AlbumRow
       key={album.id}
       query={query}
       album={album}
-      selected={selectedItem == i}
-      setSelected={() => setSelectedItem(i)}
+      selected={selectedItem == i + tagElements.length}
+      setSelected={() => setSelectedItem(i + tagElements.length)}
     />
   ))
+  const mediaOffset = tagElements.length + albumElements.length
 
   const mediaElements = media.map((media, i) => (
     <PhotoRow
       key={media.id}
       query={query}
       media={media}
-      selected={selectedItem == i + albumElements.length}
-      setSelected={() => setSelectedItem(i + albumElements.length)}
+      selected={selectedItem == i + mediaOffset}
+      setSelected={() => setSelectedItem(i + mediaOffset)}
     />
   ))
 
   let message = null
   if (loading) message = t('header.search.loading', 'Loading results...')
-  else if (media.length == 0 && albums.length == 0)
+  else if (media.length == 0 && albums.length == 0 && tags.length == 0)
     message = t('header.search.no_results', 'No results found')
 
   if (message) message = <div className="mt-8 text-center">{message}</div>
@@ -254,6 +279,14 @@ const SearchResults = ({
       }}
     >
       {message}
+      {tagElements.length > 0 && (
+        <>
+          <ResultTitle>
+            {t('header.search.result_type.tags', 'Tags')}
+          </ResultTitle>
+          <ul aria-label="tags">{tagElements}</ul>
+        </>
+      )}
       {albumElements.length > 0 && (
         <>
           <ResultTitle>
@@ -296,7 +329,7 @@ const SearchRow = ({
 
   useEffect(() => {
     const keydownEvent = (event: KeyboardEvent) => {
-      if (event.key == 'Enter') navigate(link)
+      if (event.key == 'Enter' && selected) navigate(link)
     }
 
     document.addEventListener('keydown', keydownEvent)
@@ -342,7 +375,7 @@ const PhotoRow = ({ query, media, selected, setSelected }: PhotoRowArgs) => (
   <SearchRow
     key={media.id}
     id={media.id}
-    link={`/album/${media.album.id}`}
+    link={`/album/${media.album.id}?photo=${media.id}`}
     preview={
       <ProtectedImage
         src={media?.thumbnail?.url}
@@ -350,6 +383,36 @@ const PhotoRow = ({ query, media, selected, setSelected }: PhotoRowArgs) => (
       />
     }
     label={searchHighlighted(query, media.title)}
+    selected={selected}
+    setSelected={setSelected}
+  />
+)
+
+type TagRowArgs = {
+  query: string
+  tag: searchQuery_search_tags
+  selected: boolean
+  setSelected(): void
+}
+
+const TagRow = ({ query, tag, selected, setSelected }: TagRowArgs) => (
+  <SearchRow
+    id={`tag-${tag.name}`}
+    link={tagLink(tag.name)}
+    preview={
+      <span
+        aria-hidden
+        className="w-14 h-10 flex items-center justify-center rounded bg-blue-50 text-blue-800 dark:bg-[#1f2a37] dark:text-blue-100 text-lg"
+      >
+        #
+      </span>
+    }
+    label={
+      <>
+        {searchHighlighted(query, tag.name)}
+        <span className="ml-2 text-xs text-gray-500">{tag.count}</span>
+      </>
+    }
     selected={selected}
     setSelected={setSelected}
   />

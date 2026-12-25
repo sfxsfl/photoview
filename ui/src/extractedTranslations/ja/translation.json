@@ -150,7 +150,8 @@
       "placeholder": "検索",
       "result_type": {
         "albums": "アルバム",
-        "media": "メディア"
+        "media": "メディア",
+        "tags": ""
       }
     }
   },
@@ -172,6 +173,15 @@
       "title": "初期設定"
     },
     "welcome": "Photoview へようこそ"
+  },
+  "media_menu": {
+    "folder_hidden": "",
+    "info": "",
+    "label": "",
+    "mark": "",
+    "open_folder": "",
+    "open_folder_loading": "",
+    "unmark": ""
   },
   "meta": {
     "description": "個人サーバー向けのシンプルで使いやすい写真ギャラリー"
@@ -312,6 +322,7 @@
       "rotate": "",
       "share": "",
       "slideshow": "",
+      "tags": "",
       "trash": "",
       "unfavorite": ""
     },
@@ -699,6 +710,27 @@
     "slower": "",
     "start": "",
     "start_selection_other": ""
+  },
+  "tags": {
+    "input": {
+      "add": "",
+      "label": "",
+      "placeholder": ""
+    },
+    "page": {
+      "empty": "",
+      "kind": ""
+    },
+    "remove": "",
+    "selection": {
+      "all": "",
+      "description_other": "",
+      "done": "",
+      "none": "",
+      "some_other": "",
+      "title": ""
+    },
+    "title": ""
   },
   "timeline_filter": {
     "date": {

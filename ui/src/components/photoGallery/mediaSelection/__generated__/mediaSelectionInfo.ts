@@ -7,6 +7,12 @@
 // GraphQL query operation: mediaSelectionInfo
 // ====================================================
 
+export interface mediaSelectionInfo_mediaSelectionInfo_tags {
+  __typename: "TagCount";
+  name: string;
+  count: number;
+}
+
 export interface mediaSelectionInfo_mediaSelectionInfo {
   __typename: "MediaSelectionInfo";
   /**
@@ -29,6 +35,14 @@ export interface mediaSelectionInfo_mediaSelectionInfo {
    * Restore from the trash: admins, in folders they own
    */
   canRestore: boolean;
+  /**
+   * Add and remove tags: the owners of the folders and admins
+   */
+  canTag: boolean;
+  /**
+   * The tags of the media the user can see, with how many of them have each
+   */
+  tags: mediaSelectionInfo_mediaSelectionInfo_tags[];
 }
 
 export interface mediaSelectionInfo {

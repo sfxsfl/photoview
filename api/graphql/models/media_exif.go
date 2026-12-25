@@ -22,6 +22,8 @@ type MediaEXIF struct {
 	ExposureProgram *int64
 	GPSLatitude     *float64
 	GPSLongitude    *float64
+	// Keywords of the file, saved as tags of the media, see MediaTag
+	Keywords []string `gorm:"-"`
 }
 
 func (MediaEXIF) TableName() string {

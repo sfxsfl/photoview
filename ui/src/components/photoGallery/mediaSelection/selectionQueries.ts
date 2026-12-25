@@ -8,6 +8,11 @@ export const MEDIA_SELECTION_INFO_QUERY = gql`
       canShare
       canTrash
       canRestore
+      canTag
+      tags {
+        name
+        count
+      }
     }
   }
 `

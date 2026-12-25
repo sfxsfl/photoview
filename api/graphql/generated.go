@@ -160,6 +160,7 @@ type ComplexityRoot struct {
 	Media struct {
 		Album         func(childComplexity int) int
 		Blurhash      func(childComplexity int) int
+		CanEditTags   func(childComplexity int) int
 		CanShare      func(childComplexity int) int
 		Checksum      func(childComplexity int) int
 		Date          func(childComplexity int) int
@@ -168,12 +169,14 @@ type ComplexityRoot struct {
 		Faces         func(childComplexity int) int
 		Favorite      func(childComplexity int) int
 		FileSize      func(childComplexity int) int
+		FolderAlbumID func(childComplexity int) int
 		HighRes       func(childComplexity int) int
 		ID            func(childComplexity int) int
 		Path          func(childComplexity int) int
 		Rotation      func(childComplexity int) int
 		SharedWith    func(childComplexity int) int
 		Shares        func(childComplexity int) int
+		Tags          func(childComplexity int) int
 		Thumbnail     func(childComplexity int) int
 		Title         func(childComplexity int) int
 		Trashed       func(childComplexity int) int
@@ -208,8 +211,10 @@ type ComplexityRoot struct {
 		CanMove    func(childComplexity int) int
 		CanRestore func(childComplexity int) int
 		CanShare   func(childComplexity int) int
+		CanTag     func(childComplexity int) int
 		CanTrash   func(childComplexity int) int
 		Count      func(childComplexity int) int
+		Tags       func(childComplexity int) int
 	}
 
 	MediaShare struct {
@@ -235,6 +240,7 @@ type ComplexityRoot struct {
 	}
 
 	Mutation struct {
+		AddMediaTags                func(childComplexity int, mediaIds []int, tags []string) int
 		AssignImageFaces            func(childComplexity int, imageFaceIDs []int, faceGroupID *int, label *string) int
 		AuthorizeGuest              func(childComplexity int) int
 		AuthorizeUser               func(childComplexity int, username string, password string) int
@@ -256,6 +262,7 @@ type ComplexityRoot struct {
 		ProtectShareToken           func(childComplexity int, token string, password *string) int
 		RebuildFaceRecognition      func(childComplexity int) int
 		RecognizeUnlabeledFaces     func(childComplexity int) int
+		RemoveMediaTag              func(childComplexity int, mediaIds []int, tag string) int
 		RenameUserGroup             func(childComplexity int, id int, name string) int
 		ResetAlbumCover             func(childComplexity int, albumID int) int
 		RestoreMedia                func(childComplexity int, mediaIds []int) int
@@ -322,6 +329,7 @@ type ComplexityRoot struct {
 		Media                      func(childComplexity int, id int, tokenCredentials *models.ShareTokenCredentials) int
 		MediaList                  func(childComplexity int, ids []int) int
 		MediaSelectionInfo         func(childComplexity int, mediaIds []int) int
+		MediaWithTag               func(childComplexity int, tag string, paginate *models.Pagination) int
 		MyAlbums                   func(childComplexity int, order *models.Ordering, paginate *models.Pagination, onlyRoot *bool, showEmpty *bool, onlyWithFavorites *bool) int
 		MyDuplicateMedia           func(childComplexity int, paginate *models.Pagination, match *models.DuplicateMatch) int
 		MyFaceGroups               func(childComplexity int, paginate *models.Pagination) int
@@ -343,6 +351,7 @@ type ComplexityRoot struct {
 		SharedWithMe               func(childComplexity int) int
 		SharedWithMeMedia          func(childComplexity int, sharedByID *int, orderBy *models.SharedMediaOrder, orderDirection *models.OrderDirection) int
 		SiteInfo                   func(childComplexity int) int
+		TagSuggestions             func(childComplexity int, text *string, limit *int) int
 		UploadFolders              func(childComplexity int) int
 		User                       func(childComplexity int, order *models.Ordering, paginate *models.Pagination) int
 		UserGroups                 func(childComplexity int) int
@@ -359,6 +368,7 @@ type ComplexityRoot struct {
 		Albums func(childComplexity int) int
 		Media  func(childComplexity int) int
 		Query  func(childComplexity int) int
+		Tags   func(childComplexity int) int
 	}
 
 	ShareTargets struct {
@@ -399,6 +409,11 @@ type ComplexityRoot struct {
 
 	Subscription struct {
 		Notification func(childComplexity int) int
+	}
+
+	TagCount struct {
+		Count func(childComplexity int) int
+		Name  func(childComplexity int) int
 	}
 
 	TimelineGroup struct {
@@ -498,6 +513,9 @@ type MediaResolver interface {
 
 	CanShare(ctx context.Context, obj *models.Media) (bool, error)
 	SharedWith(ctx context.Context, obj *models.Media) ([]*models.MediaShare, error)
+	Tags(ctx context.Context, obj *models.Media) ([]string, error)
+	CanEditTags(ctx context.Context, obj *models.Media) (bool, error)
+	FolderAlbumID(ctx context.Context, obj *models.Media) (*int, error)
 }
 type MutationResolver interface {
 	ResetAlbumCover(ctx context.Context, albumID int) (*models.Album, error)
@@ -538,6 +556,8 @@ type MutationResolver interface {
 	UnshareAlbumWith(ctx context.Context, shareID int) (*models.AlbumShare, error)
 	ShareMediaWith(ctx context.Context, mediaID int, groupID *int, userID *int) (*models.MediaShare, error)
 	UnshareMediaWith(ctx context.Context, shareID int) (*models.MediaShare, error)
+	AddMediaTags(ctx context.Context, mediaIds []int, tags []string) ([]*models.Media, error)
+	RemoveMediaTag(ctx context.Context, mediaIds []int, tag string) ([]*models.Media, error)
 	UnassignImageFaces(ctx context.Context, imageFaceIDs []int) (int, error)
 	AssignImageFaces(ctx context.Context, imageFaceIDs []int, faceGroupID *int, label *string) (*models.AssignImageFacesResult, error)
 	AuthorizeUser(ctx context.Context, username string, password string) (*models.AuthorizeResult, error)
@@ -590,6 +610,8 @@ type QueryResolver interface {
 	SharedWithMeMedia(ctx context.Context, sharedByID *int, orderBy *models.SharedMediaOrder, orderDirection *models.OrderDirection) ([]*models.SharedMediaItem, error)
 	SharedByMeMedia(ctx context.Context, groupID *int, userID *int, orderBy *models.SharedMediaOrder, orderDirection *models.OrderDirection) ([]*models.SharedMediaItem, error)
 	SiteInfo(ctx context.Context) (*models.SiteInfo, error)
+	TagSuggestions(ctx context.Context, text *string, limit *int) ([]*models.TagCount, error)
+	MediaWithTag(ctx context.Context, tag string, paginate *models.Pagination) ([]*models.Media, error)
 	MyTimeline(ctx context.Context, paginate *models.Pagination, onlyFavorites *bool, fromDate *time.Time, order *models.PhotoOrder, seed *int) ([]*models.Media, error)
 	UploadFolders(ctx context.Context) ([]*actions.UploadFolder, error)
 	User(ctx context.Context, order *models.Ordering, paginate *models.Pagination) ([]*models.User, error)
@@ -1100,6 +1122,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Media.Blurhash(childComplexity), true
+	case "Media.canEditTags":
+		if e.ComplexityRoot.Media.CanEditTags == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Media.CanEditTags(childComplexity), true
 	case "Media.canShare":
 		if e.ComplexityRoot.Media.CanShare == nil {
 			break
@@ -1148,6 +1176,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Media.FileSize(childComplexity), true
+	case "Media.folderAlbumId":
+		if e.ComplexityRoot.Media.FolderAlbumID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Media.FolderAlbumID(childComplexity), true
 	case "Media.highRes":
 		if e.ComplexityRoot.Media.HighRes == nil {
 			break
@@ -1184,6 +1218,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Media.Shares(childComplexity), true
+	case "Media.tags":
+		if e.ComplexityRoot.Media.Tags == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Media.Tags(childComplexity), true
 	case "Media.thumbnail":
 		if e.ComplexityRoot.Media.Thumbnail == nil {
 			break
@@ -1337,6 +1377,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.MediaSelectionInfo.CanShare(childComplexity), true
+	case "MediaSelectionInfo.canTag":
+		if e.ComplexityRoot.MediaSelectionInfo.CanTag == nil {
+			break
+		}
+
+		return e.ComplexityRoot.MediaSelectionInfo.CanTag(childComplexity), true
 	case "MediaSelectionInfo.canTrash":
 		if e.ComplexityRoot.MediaSelectionInfo.CanTrash == nil {
 			break
@@ -1349,6 +1395,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.MediaSelectionInfo.Count(childComplexity), true
+	case "MediaSelectionInfo.tags":
+		if e.ComplexityRoot.MediaSelectionInfo.Tags == nil {
+			break
+		}
+
+		return e.ComplexityRoot.MediaSelectionInfo.Tags(childComplexity), true
 
 	case "MediaShare.id":
 		if e.ComplexityRoot.MediaShare.ID == nil {
@@ -1431,6 +1483,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.MoveMediaResult.Renamed(childComplexity), true
 
+	case "Mutation.addMediaTags":
+		if e.ComplexityRoot.Mutation.AddMediaTags == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_addMediaTags_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.AddMediaTags(childComplexity, args["mediaIds"].([]int), args["tags"].([]string)), true
 	case "Mutation.assignImageFaces":
 		if e.ComplexityRoot.Mutation.AssignImageFaces == nil {
 			break
@@ -1647,6 +1710,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.RecognizeUnlabeledFaces(childComplexity), true
+	case "Mutation.removeMediaTag":
+		if e.ComplexityRoot.Mutation.RemoveMediaTag == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_removeMediaTag_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.RemoveMediaTag(childComplexity, args["mediaIds"].([]int), args["tag"].(string)), true
 	case "Mutation.renameUserGroup":
 		if e.ComplexityRoot.Mutation.RenameUserGroup == nil {
 			break
@@ -2193,6 +2267,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.MediaSelectionInfo(childComplexity, args["mediaIds"].([]int)), true
+	case "Query.mediaWithTag":
+		if e.ComplexityRoot.Query.MediaWithTag == nil {
+			break
+		}
+
+		args, err := ec.field_Query_mediaWithTag_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.MediaWithTag(childComplexity, args["tag"].(string), args["paginate"].(*models.Pagination)), true
 	case "Query.myAlbums":
 		if e.ComplexityRoot.Query.MyAlbums == nil {
 			break
@@ -2379,6 +2464,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.SiteInfo(childComplexity), true
+	case "Query.tagSuggestions":
+		if e.ComplexityRoot.Query.TagSuggestions == nil {
+			break
+		}
+
+		args, err := ec.field_Query_tagSuggestions_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.TagSuggestions(childComplexity, args["text"].(*string), args["limit"].(*int)), true
 	case "Query.uploadFolders":
 		if e.ComplexityRoot.Query.UploadFolders == nil {
 			break
@@ -2446,6 +2542,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.SearchResult.Query(childComplexity), true
+	case "SearchResult.tags":
+		if e.ComplexityRoot.SearchResult.Tags == nil {
+			break
+		}
+
+		return e.ComplexityRoot.SearchResult.Tags(childComplexity), true
 
 	case "ShareTargets.groups":
 		if e.ComplexityRoot.ShareTargets.Groups == nil {
@@ -2584,6 +2686,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Subscription.Notification(childComplexity), true
+
+	case "TagCount.count":
+		if e.ComplexityRoot.TagCount.Count == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagCount.Count(childComplexity), true
+	case "TagCount.name":
+		if e.ComplexityRoot.TagCount.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagCount.Name(childComplexity), true
 
 	case "TimelineGroup.album":
 		if e.ComplexityRoot.TimelineGroup.Album == nil {
@@ -2869,7 +2984,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/face_rebuild.graphql" "resolvers/faces.graphql" "resolvers/folders.graphql" "resolvers/guest.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/media_selection.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/person_views.graphql" "resolvers/photo_order.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/timeline.graphql" "resolvers/unassign_faces.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
+//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/face_rebuild.graphql" "resolvers/faces.graphql" "resolvers/folders.graphql" "resolvers/guest.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/media_selection.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/person_views.graphql" "resolvers/photo_order.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/tags.graphql" "resolvers/timeline.graphql" "resolvers/unassign_faces.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -2902,6 +3017,7 @@ var sources = []*ast.Source{
 	{Name: "resolvers/share_token.graphql", Input: sourceData("resolvers/share_token.graphql"), BuiltIn: false},
 	{Name: "resolvers/sharing.graphql", Input: sourceData("resolvers/sharing.graphql"), BuiltIn: false},
 	{Name: "resolvers/site_info.graphql", Input: sourceData("resolvers/site_info.graphql"), BuiltIn: false},
+	{Name: "resolvers/tags.graphql", Input: sourceData("resolvers/tags.graphql"), BuiltIn: false},
 	{Name: "resolvers/timeline.graphql", Input: sourceData("resolvers/timeline.graphql"), BuiltIn: false},
 	{Name: "resolvers/unassign_faces.graphql", Input: sourceData("resolvers/unassign_faces.graphql"), BuiltIn: false},
 	{Name: "resolvers/upload.graphql", Input: sourceData("resolvers/upload.graphql"), BuiltIn: false},
@@ -3172,6 +3288,12 @@ func (ec *executionContext) childFields_Media(ctx context.Context, field graphql
 		return ec.fieldContext_Media_canShare(ctx, field)
 	case "sharedWith":
 		return ec.fieldContext_Media_sharedWith(ctx, field)
+	case "tags":
+		return ec.fieldContext_Media_tags(ctx, field)
+	case "canEditTags":
+		return ec.fieldContext_Media_canEditTags(ctx, field)
+	case "folderAlbumId":
+		return ec.fieldContext_Media_folderAlbumId(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Media", field.Name)
 }
@@ -3232,6 +3354,10 @@ func (ec *executionContext) childFields_MediaSelectionInfo(ctx context.Context, 
 		return ec.fieldContext_MediaSelectionInfo_canTrash(ctx, field)
 	case "canRestore":
 		return ec.fieldContext_MediaSelectionInfo_canRestore(ctx, field)
+	case "canTag":
+		return ec.fieldContext_MediaSelectionInfo_canTag(ctx, field)
+	case "tags":
+		return ec.fieldContext_MediaSelectionInfo_tags(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type MediaSelectionInfo", field.Name)
 }
@@ -3342,6 +3468,8 @@ func (ec *executionContext) childFields_SearchResult(ctx context.Context, field 
 		return ec.fieldContext_SearchResult_albums(ctx, field)
 	case "media":
 		return ec.fieldContext_SearchResult_media(ctx, field)
+	case "tags":
+		return ec.fieldContext_SearchResult_tags(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type SearchResult", field.Name)
 }
@@ -3416,6 +3544,16 @@ func (ec *executionContext) childFields_SiteInfo(ctx context.Context, field grap
 		return ec.fieldContext_SiteInfo_guestUser(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type SiteInfo", field.Name)
+}
+
+func (ec *executionContext) childFields_TagCount(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "name":
+		return ec.fieldContext_TagCount_name(ctx, field)
+	case "count":
+		return ec.fieldContext_TagCount_count(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type TagCount", field.Name)
 }
 
 func (ec *executionContext) childFields_UploadFolder(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -3709,6 +3847,28 @@ func (ec *executionContext) field_FaceGroup_imageFaces_args(ctx context.Context,
 		return nil, err
 	}
 	args["year"] = arg3
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_addMediaTags_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "mediaIds",
+		func(ctx context.Context, v any) ([]int, error) {
+			return ec.unmarshalNID2ᚕintᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["mediaIds"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "tags",
+		func(ctx context.Context, v any) ([]string, error) {
+			return ec.unmarshalNString2ᚕstringᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["tags"] = arg1
 	return args, nil
 }
 
@@ -4081,6 +4241,28 @@ func (ec *executionContext) field_Mutation_protectShareToken_args(ctx context.Co
 		return nil, err
 	}
 	args["password"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_removeMediaTag_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "mediaIds",
+		func(ctx context.Context, v any) ([]int, error) {
+			return ec.unmarshalNID2ᚕintᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["mediaIds"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "tag",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["tag"] = arg1
 	return args, nil
 }
 
@@ -4932,6 +5114,28 @@ func (ec *executionContext) field_Query_mediaSelectionInfo_args(ctx context.Cont
 	return args, nil
 }
 
+func (ec *executionContext) field_Query_mediaWithTag_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "tag",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["tag"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "paginate",
+		func(ctx context.Context, v any) (*models.Pagination, error) {
+			return ec.unmarshalOPagination2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐPagination(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["paginate"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_Query_media_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -5263,6 +5467,28 @@ func (ec *executionContext) field_Query_sharedWithMeMedia_args(ctx context.Conte
 		return nil, err
 	}
 	args["orderDirection"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_tagSuggestions_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "text",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["text"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "limit",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["limit"] = arg1
 	return args, nil
 }
 
@@ -7775,6 +8001,75 @@ func (ec *executionContext) fieldContext_Media_sharedWith(_ context.Context, fie
 	return fc, nil
 }
 
+func (ec *executionContext) _Media_tags(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Media_tags(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Media().Tags(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Media_tags(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Media", field, true, true, "String")
+}
+
+func (ec *executionContext) _Media_canEditTags(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Media_canEditTags(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Media().CanEditTags(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Media_canEditTags(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Media", field, true, true, "Boolean")
+}
+
+func (ec *executionContext) _Media_folderAlbumId(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Media_folderAlbumId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Media().FolderAlbumID(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOID2ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Media_folderAlbumId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Media", field, true, true, "ID")
+}
+
 func (ec *executionContext) _MediaDownload_title(ctx context.Context, field graphql.CollectedField, obj *models.MediaDownload) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -8283,6 +8578,61 @@ func (ec *executionContext) _MediaSelectionInfo_canRestore(ctx context.Context, 
 }
 func (ec *executionContext) fieldContext_MediaSelectionInfo_canRestore(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("MediaSelectionInfo", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _MediaSelectionInfo_canTag(ctx context.Context, field graphql.CollectedField, obj *models.MediaSelectionInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_MediaSelectionInfo_canTag(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CanTag, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_MediaSelectionInfo_canTag(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("MediaSelectionInfo", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _MediaSelectionInfo_tags(ctx context.Context, field graphql.CollectedField, obj *models.MediaSelectionInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_MediaSelectionInfo_tags(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Tags, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*models.TagCount) graphql.Marshaler {
+			return ec.marshalNTagCount2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐTagCountᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_MediaSelectionInfo_tags(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MediaSelectionInfo",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TagCount(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _MediaShare_id(ctx context.Context, field graphql.CollectedField, obj *models.MediaShare) (ret graphql.Marshaler) {
@@ -10728,6 +11078,120 @@ func (ec *executionContext) fieldContext_Mutation_unshareMediaWith(ctx context.C
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_unshareMediaWith_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_addMediaTags(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_addMediaTags(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().AddMediaTags(ctx, fc.Args["mediaIds"].([]int), fc.Args["tags"].([]string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal []*models.Media
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []*models.Media) graphql.Marshaler {
+			return ec.marshalNMedia2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMediaᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_addMediaTags(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Media(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_addMediaTags_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_removeMediaTag(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_removeMediaTag(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().RemoveMediaTag(ctx, fc.Args["mediaIds"].([]int), fc.Args["tag"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal []*models.Media
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []*models.Media) graphql.Marshaler {
+			return ec.marshalNMedia2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMediaᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_removeMediaTag(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Media(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_removeMediaTag_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -13335,6 +13799,120 @@ func (ec *executionContext) fieldContext_Query_siteInfo(_ context.Context, field
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_tagSuggestions(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_tagSuggestions(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().TagSuggestions(ctx, fc.Args["text"].(*string), fc.Args["limit"].(*int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal []*models.TagCount
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []*models.TagCount) graphql.Marshaler {
+			return ec.marshalNTagCount2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐTagCountᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_tagSuggestions(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TagCount(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_tagSuggestions_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_mediaWithTag(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_mediaWithTag(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().MediaWithTag(ctx, fc.Args["tag"].(string), fc.Args["paginate"].(*models.Pagination))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal []*models.Media
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []*models.Media) graphql.Marshaler {
+			return ec.marshalNMedia2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMediaᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_mediaWithTag(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Media(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_mediaWithTag_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_myTimeline(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -13879,6 +14457,38 @@ func (ec *executionContext) fieldContext_SearchResult_media(_ context.Context, f
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Media(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _SearchResult_tags(ctx context.Context, field graphql.CollectedField, obj *models.SearchResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_SearchResult_tags(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Tags, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*models.TagCount) graphql.Marshaler {
+			return ec.marshalNTagCount2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐTagCountᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_SearchResult_tags(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "SearchResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TagCount(ctx, field)
 		},
 	}
 	return fc, nil
@@ -14526,6 +15136,52 @@ func (ec *executionContext) fieldContext_Subscription_notification(_ context.Con
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _TagCount_name(ctx context.Context, field graphql.CollectedField, obj *models.TagCount) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagCount_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagCount_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagCount", field, false, false, "String")
+}
+
+func (ec *executionContext) _TagCount_count(ctx context.Context, field graphql.CollectedField, obj *models.TagCount) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagCount_count(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Count, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagCount_count(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagCount", field, false, false, "Int")
 }
 
 func (ec *executionContext) _TimelineGroup_album(ctx context.Context, field graphql.CollectedField, obj *models.TimelineGroup) (ret graphql.Marshaler) {
@@ -17406,6 +18062,24 @@ func (ec *executionContext) _Media(ctx context.Context, sel ast.SelectionSet, ob
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Media_sharedWith(ctx, field, obj)
 				})
+		case "tags":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Media_tags(ctx, field, obj)
+				})
+		case "canEditTags":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Media_canEditTags(ctx, field, obj)
+				})
+		case "folderAlbumId":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Media_folderAlbumId(ctx, field, obj)
+				})
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -17592,6 +18266,16 @@ func (ec *executionContext) _MediaSelectionInfo(ctx context.Context, sel ast.Sel
 			}
 		case "canRestore":
 			out.Values[i] = ec._MediaSelectionInfo_canRestore(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "canTag":
+			out.Values[i] = ec._MediaSelectionInfo_canTag(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "tags":
+			out.Values[i] = ec._MediaSelectionInfo_tags(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -18046,6 +18730,20 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "addMediaTags":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_addMediaTags(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "removeMediaTag":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_removeMediaTag(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "unassignImageFaces":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_unassignImageFaces(ctx, field)
@@ -18493,6 +19191,18 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_siteInfo(ctx, field)
 				})
+		case "tagSuggestions":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_tagSuggestions(ctx, field)
+				})
+		case "mediaWithTag":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_mediaWithTag(ctx, field)
+				})
 		case "myTimeline":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, true,
@@ -18631,6 +19341,11 @@ func (ec *executionContext) _SearchResult(ctx context.Context, sel ast.Selection
 			}
 		case "media":
 			out.Values[i] = ec._SearchResult_media(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "tags":
+			out.Values[i] = ec._SearchResult_tags(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -18919,6 +19634,44 @@ func (ec *executionContext) _Subscription(ctx context.Context, sel ast.Selection
 	default:
 		panic("unknown field " + strconv.Quote(fields[0].Name))
 	}
+}
+
+var tagCountImplementors = []string{"TagCount"}
+
+func (ec *executionContext) _TagCount(ctx context.Context, sel ast.SelectionSet, obj *models.TagCount) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, tagCountImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TagCount")
+		case "name":
+			out.Values[i] = ec._TagCount_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "count":
+			out.Values[i] = ec._TagCount_count(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
 }
 
 var timelineGroupImplementors = []string{"TimelineGroup"}
@@ -20233,6 +20986,30 @@ func (ec *executionContext) marshalNString2ᚕstringᚄ(ctx context.Context, sel
 	}
 
 	return ret
+}
+
+func (ec *executionContext) marshalNTagCount2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐTagCountᚄ(ctx context.Context, sel ast.SelectionSet, v []*models.TagCount) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNTagCount2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐTagCount(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNTagCount2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐTagCount(ctx context.Context, sel ast.SelectionSet, v *models.TagCount) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "TagCount!")
+		return graphql.Null
+	}
+	return ec._TagCount(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNTime2timeᚐTime(ctx context.Context, v any) (time.Time, error) {

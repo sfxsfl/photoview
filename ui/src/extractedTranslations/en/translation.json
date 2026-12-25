@@ -156,7 +156,8 @@
       "placeholder": "Search",
       "result_type": {
         "albums": "Albums",
-        "media": "Media"
+        "media": "Media",
+        "tags": "Tags"
       }
     }
   },
@@ -178,6 +179,15 @@
       "title": "Initial Setup"
     },
     "welcome": "Welcome to Photoview"
+  },
+  "media_menu": {
+    "folder_hidden": "The folder is not shared with you",
+    "info": "Show details",
+    "label": "Photo",
+    "mark": "Mark",
+    "open_folder": "Open folder",
+    "open_folder_loading": "Open folder …",
+    "unmark": "Unmark"
   },
   "meta": {
     "description": "Simple and User-friendly Photo Gallery for Personal Servers"
@@ -318,6 +328,7 @@
       "rotate": "Rotate",
       "share": "Share",
       "slideshow": "Slideshow",
+      "tags": "Tags",
       "trash": "Trash",
       "unfavorite": "Remove favorite"
     },
@@ -721,6 +732,29 @@
     "start": "Play slideshow",
     "start_selection_one": "Play slideshow of the marked photo",
     "start_selection_other": "Play slideshow of the {{count}} marked photos"
+  },
+  "tags": {
+    "input": {
+      "add": "Add",
+      "label": "New tag",
+      "placeholder": "e.g. Greece, Holiday 2018"
+    },
+    "page": {
+      "empty": "No photos have this tag.",
+      "kind": "Tag"
+    },
+    "remove": "Remove tag {{name}}",
+    "selection": {
+      "all": "all",
+      "description_one": "Add a tag to the marked photo, or remove one from it.",
+      "description_other": "Add a tag to the {{count}} marked photos, or remove one from all of them.",
+      "done": "Done",
+      "none": "The marked photos have no tags yet.",
+      "some_one": "{{count}} of {{total}}",
+      "some_other": "{{count}} of {{total}}",
+      "title": "Tags"
+    },
+    "title": "Tags"
   },
   "timeline_filter": {
     "date": {

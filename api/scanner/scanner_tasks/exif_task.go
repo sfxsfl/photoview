@@ -65,6 +65,10 @@ func SaveEXIF(tx *gorm.DB, media *models.Media) error {
 		return fmt.Errorf("failed to save media exif to database: %w", err)
 	}
 
+	if err := models.SetFileTags(tx, media.ID, exifData.Keywords); err != nil {
+		return fmt.Errorf("failed to save the keywords of %s: %w", media.Path, err)
+	}
+
 	// The date a photo was taken orders the timeline: it must be set before
 	// saving, otherwise the media keeps the date of the file
 	if exifData.DateShot != nil && !exifData.DateShot.Equal(media.DateShot) {
@@ -98,6 +102,10 @@ func RefreshEXIF(tx *gorm.DB, media *models.Media) error {
 		return fmt.Errorf("failed to save media exif to database: %w", err)
 	}
 
+	if err := models.SetFileTags(tx, media.ID, exifData.Keywords); err != nil {
+		return fmt.Errorf("failed to save the keywords of %s: %w", media.Path, err)
+	}
+
 	if exifData.DateShot != nil && !exifData.DateShot.Equal(media.DateShot) {
 		if err := tx.Model(media).Update("date_shot", *exifData.DateShot).Error; err != nil {
 			return fmt.Errorf("failed to update the date of %s: %w", media.Path, err)
@@ -112,7 +120,8 @@ func RefreshEXIF(tx *gorm.DB, media *models.Media) error {
 // reads more dates, so that the next start reads all media again.
 // 2: also stores the size and checksum of files scanned before checksums
 // existed, for the duplicate search.
-const exifRefreshVersion = 2
+// 3: also takes over the keywords of the files as tags.
+const exifRefreshVersion = 3
 
 // RefreshEXIFOnce reads the EXIF data of all media again, once per
 // exifRefreshVersion. EXIF data used to be read only when a media was found

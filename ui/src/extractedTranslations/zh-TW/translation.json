@@ -150,7 +150,8 @@
       "placeholder": "搜尋",
       "result_type": {
         "albums": "相簿",
-        "media": "媒體"
+        "media": "媒體",
+        "tags": ""
       }
     }
   },
@@ -172,6 +173,15 @@
       "title": "初始設定"
     },
     "welcome": "歡迎使用 Photoview"
+  },
+  "media_menu": {
+    "folder_hidden": "",
+    "info": "",
+    "label": "",
+    "mark": "",
+    "open_folder": "",
+    "open_folder_loading": "",
+    "unmark": ""
   },
   "meta": {
     "description": "適合個人伺服器使用的簡潔易用相簿系統"
@@ -312,6 +322,7 @@
       "rotate": "",
       "share": "",
       "slideshow": "",
+      "tags": "",
       "trash": "",
       "unfavorite": ""
     },
@@ -699,6 +710,27 @@
     "slower": "",
     "start": "",
     "start_selection_other": ""
+  },
+  "tags": {
+    "input": {
+      "add": "",
+      "label": "",
+      "placeholder": ""
+    },
+    "page": {
+      "empty": "",
+      "kind": ""
+    },
+    "remove": "",
+    "selection": {
+      "all": "",
+      "description_other": "",
+      "done": "",
+      "none": "",
+      "some_other": "",
+      "title": ""
+    },
+    "title": ""
   },
   "timeline_filter": {
     "date": {

@@ -156,7 +156,8 @@
       "placeholder": "Søg",
       "result_type": {
         "albums": "Albums",
-        "media": "Medie"
+        "media": "Medie",
+        "tags": ""
       }
     }
   },
@@ -178,6 +179,15 @@
       "title": "Førstegangsopsætning"
     },
     "welcome": "Velkommen til Photoview"
+  },
+  "media_menu": {
+    "folder_hidden": "",
+    "info": "",
+    "label": "",
+    "mark": "",
+    "open_folder": "",
+    "open_folder_loading": "",
+    "unmark": ""
   },
   "meta": {
     "description": "Simpelt og Brugervenligt Photo-galleri for Personlige Servere"
@@ -318,6 +328,7 @@
       "rotate": "",
       "share": "",
       "slideshow": "",
+      "tags": "",
       "trash": "",
       "unfavorite": ""
     },
@@ -721,6 +732,29 @@
     "start": "",
     "start_selection_one": "",
     "start_selection_other": ""
+  },
+  "tags": {
+    "input": {
+      "add": "",
+      "label": "",
+      "placeholder": ""
+    },
+    "page": {
+      "empty": "",
+      "kind": ""
+    },
+    "remove": "",
+    "selection": {
+      "all": "",
+      "description_one": "",
+      "description_other": "",
+      "done": "",
+      "none": "",
+      "some_one": "",
+      "some_other": "",
+      "title": ""
+    },
+    "title": ""
   },
   "timeline_filter": {
     "date": {

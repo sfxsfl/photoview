@@ -54,6 +54,7 @@ func Parse(filepath string) (*models.MediaEXIF, error) {
 		exiftool.PhotoMeta
 		exiftool.TimeAll
 		exiftool.GPS
+		exiftool.Keywords
 	}
 	if err := globalExifParser.QueryJSONTagsByNumber(filepath, &values); err != nil {
 		return nil, err
@@ -73,6 +74,7 @@ func Parse(filepath string) (*models.MediaEXIF, error) {
 		Aperture:        values.Aperture,
 		FocalLength:     values.FocalLength,
 		Description:     values.ImageDescription,
+		Keywords:        models.NormalizeTags(values.Keywords.All()),
 	}
 
 	dateShot := values.TimeAll.TimeInLocal()

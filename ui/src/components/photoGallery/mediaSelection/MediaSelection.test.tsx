@@ -51,10 +51,13 @@ const Gallery = () => {
   )
 }
 
-const infoMock = (
+export const infoMock = (
   mediaIds: string[],
   rights: Partial<
-    Record<'canMove' | 'canShare' | 'canTrash' | 'canRestore', boolean>
+    Record<
+      'canMove' | 'canShare' | 'canTrash' | 'canRestore' | 'canTag',
+      boolean
+    >
   >
 ): MockedResponse => ({
   request: { query: MEDIA_SELECTION_INFO_QUERY, variables: { mediaIds } },
@@ -67,6 +70,8 @@ const infoMock = (
         canShare: false,
         canTrash: false,
         canRestore: false,
+        canTag: false,
+        tags: [],
         ...rights,
       },
     },

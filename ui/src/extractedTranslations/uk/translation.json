@@ -168,7 +168,8 @@
       "placeholder": "Пошук",
       "result_type": {
         "albums": "Альбоми",
-        "media": "Медіафайли"
+        "media": "Медіафайли",
+        "tags": ""
       }
     }
   },
@@ -190,6 +191,15 @@
       "title": "Початкове налаштування"
     },
     "welcome": "Ласкаво просимо до Photoview"
+  },
+  "media_menu": {
+    "folder_hidden": "",
+    "info": "",
+    "label": "",
+    "mark": "",
+    "open_folder": "",
+    "open_folder_loading": "",
+    "unmark": ""
   },
   "meta": {
     "description": "Проста та зручна фотогалерея для персональних серверів"
@@ -330,6 +340,7 @@
       "rotate": "",
       "share": "",
       "slideshow": "",
+      "tags": "",
       "trash": "",
       "unfavorite": ""
     },
@@ -775,6 +786,33 @@
     "start_selection_few": "",
     "start_selection_many": "",
     "start_selection_other": ""
+  },
+  "tags": {
+    "input": {
+      "add": "",
+      "label": "",
+      "placeholder": ""
+    },
+    "page": {
+      "empty": "",
+      "kind": ""
+    },
+    "remove": "",
+    "selection": {
+      "all": "",
+      "description_one": "",
+      "description_few": "",
+      "description_many": "",
+      "description_other": "",
+      "done": "",
+      "none": "",
+      "some_one": "",
+      "some_few": "",
+      "some_many": "",
+      "some_other": "",
+      "title": ""
+    },
+    "title": ""
   },
   "timeline_filter": {
     "date": {

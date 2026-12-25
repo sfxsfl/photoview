@@ -200,6 +200,7 @@ const memoryCache = new InMemoryCache({
         myTimeline: paginateCache(['onlyFavorites', 'order', 'seed']),
         myFaceGroups: paginateCache([]),
         myDuplicateMedia: paginateCache(['match']),
+        mediaWithTag: paginateCache(['tag']),
       },
     },
   },

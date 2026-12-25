@@ -59,10 +59,16 @@ func Search(db *gorm.DB, query string, userID int, limitMedia *int, limitAlbums 
 		return nil, errors.Wrapf(err, "searching albums")
 	}
 
+	tags, err := SearchTags(db, &models.User{Model: models.Model{ID: userID}}, query, limitAlbumsInternal)
+	if err != nil {
+		return nil, errors.Wrapf(err, "searching tags")
+	}
+
 	result := models.SearchResult{
 		Query:  query,
 		Media:  media,
 		Albums: albums,
+		Tags:   tags,
 	}
 
 	return &result, nil

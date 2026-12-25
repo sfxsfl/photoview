@@ -156,7 +156,8 @@
       "placeholder": "Zoeken",
       "result_type": {
         "albums": "Albums",
-        "media": "Media"
+        "media": "Media",
+        "tags": ""
       }
     }
   },
@@ -178,6 +179,15 @@
       "title": "Initiële configuratie"
     },
     "welcome": "Welkom bij Photoview"
+  },
+  "media_menu": {
+    "folder_hidden": "",
+    "info": "",
+    "label": "",
+    "mark": "",
+    "open_folder": "",
+    "open_folder_loading": "",
+    "unmark": ""
   },
   "meta": {
     "description": "Eenvoudige en gebruiksvriendelijke fotogalerij voor zelf hosting"
@@ -318,6 +328,7 @@
       "rotate": "",
       "share": "",
       "slideshow": "",
+      "tags": "",
       "trash": "",
       "unfavorite": ""
     },
@@ -721,6 +732,29 @@
     "start": "",
     "start_selection_one": "",
     "start_selection_other": ""
+  },
+  "tags": {
+    "input": {
+      "add": "",
+      "label": "",
+      "placeholder": ""
+    },
+    "page": {
+      "empty": "",
+      "kind": ""
+    },
+    "remove": "",
+    "selection": {
+      "all": "",
+      "description_one": "",
+      "description_other": "",
+      "done": "",
+      "none": "",
+      "some_one": "",
+      "some_other": "",
+      "title": ""
+    },
+    "title": ""
   },
   "timeline_filter": {
     "date": {

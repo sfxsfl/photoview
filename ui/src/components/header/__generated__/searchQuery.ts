@@ -60,6 +60,12 @@ export interface searchQuery_search_media {
   album: searchQuery_search_media_album;
 }
 
+export interface searchQuery_search_tags {
+  __typename: "TagCount";
+  name: string;
+  count: number;
+}
+
 export interface searchQuery_search {
   __typename: "SearchResult";
   /**
@@ -74,6 +80,10 @@ export interface searchQuery_search {
    * A list of media that matched the query
    */
   media: searchQuery_search_media[];
+  /**
+   * Tags that matched the query, with how many photos the user can see have them
+   */
+  tags: searchQuery_search_tags[];
 }
 
 export interface searchQuery {

@@ -9,6 +9,7 @@ import ExportDialog from './ExportDialog'
 import ShareSelectionDialog from './ShareSelectionDialog'
 import MoveSelectionDialog from './MoveSelectionDialog'
 import SelectionSlideshow from './SelectionSlideshow'
+import TagSelectionDialog from '../../tags/TagSelectionDialog'
 import {
   FAVORITE_MEDIA_LIST_MUTATION,
   MEDIA_SELECTION_INFO_QUERY,
@@ -32,7 +33,14 @@ import {
   restoreMediaVariables,
 } from './__generated__/restoreMedia'
 
-type Dialog = 'export' | 'share' | 'move' | 'trash' | 'slideshow' | null
+type Dialog =
+  | 'export'
+  | 'share'
+  | 'move'
+  | 'trash'
+  | 'slideshow'
+  | 'tags'
+  | null
 
 type BarButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'negative'
@@ -254,6 +262,11 @@ const SelectionBarContent = ({
           {t('selection.action.rotate', 'Rotate')}
         </BarButton>
       )}
+      {info?.canTag && (
+        <BarButton onClick={() => setDialog('tags')}>
+          {t('selection.action.tags', 'Tags')}
+        </BarButton>
+      )}
       {info?.canShare && (
         <BarButton onClick={() => setDialog('share')}>
           {t('selection.action.share', 'Share')}
@@ -406,6 +419,14 @@ const SelectionBarContent = ({
               onClick: trashSelected,
             },
           ]}
+        />
+      )}
+      {dialog === 'tags' && (
+        <TagSelectionDialog
+          open
+          mediaIDs={ordered}
+          tags={info?.tags ?? []}
+          onClose={() => setDialog(null)}
         />
       )}
       {dialog === 'slideshow' && (

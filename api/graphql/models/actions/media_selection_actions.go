@@ -92,12 +92,19 @@ func MediaSelectionInfo(db *gorm.DB, user *models.User, mediaIDs []int) (*models
 		return nil, err
 	}
 
-	info := &models.MediaSelectionInfo{Count: len(media)}
+	info := &models.MediaSelectionInfo{Count: len(media), Tags: []*models.TagCount{}}
 	if len(media) == 0 {
 		return info, nil
 	}
 
+	tags, err := SelectionTags(db, user, mediaIDs)
+	if err != nil {
+		return nil, err
+	}
+	info.Tags = tags
+
 	info.CanMove, info.CanShare, info.CanTrash, info.CanRestore = true, true, user.Admin, user.Admin
+	info.CanTag = true
 	rights := newAlbumRights(db, user)
 	for _, m := range media {
 		owns, err := rights.owns(&m.Album)
@@ -107,6 +114,7 @@ func MediaSelectionInfo(db *gorm.DB, user *models.User, mediaIDs []int) (*models
 		canChange := user.Admin || owns
 
 		info.CanMove = info.CanMove && canChange && !m.Trashed
+		info.CanTag = info.CanTag && canChange
 		// see CanManageMediaShares
 		info.CanShare = info.CanShare && canChange && !m.Trashed
 		// see TrashMedia: admins, in folders they own

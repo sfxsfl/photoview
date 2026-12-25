@@ -1,0 +1,45 @@
+"A tag, a short text photos are found by, and how many photos have it"
+type TagCount {
+  name: String!
+  count: Int!
+}
+
+extend type Media {
+  "The tags of the media, like 'Griechenland' or 'Konfirmation', sorted"
+  tags: [String!]!
+  "Whether the user may add and remove tags: the owners of its folder and admins"
+  canEditTags: Boolean!
+  """
+  The album of the folder holding the media, if the user may open it; null
+  for media shared on their own, whose folder the user may not see
+  """
+  folderAlbumId: ID
+}
+
+extend type MediaSelectionInfo {
+  "Add and remove tags: the owners of the folders and admins"
+  canTag: Boolean!
+  "The tags of the media the user can see, with how many of them have each"
+  tags: [TagCount!]!
+}
+
+extend type SearchResult {
+  "Tags that matched the query, with how many photos the user can see have them"
+  tags: [TagCount!]!
+}
+
+extend type Query {
+  "Tags of the photos the user can see that start with or contain the text, the most used first"
+  tagSuggestions(text: String, limit: Int): [TagCount!]! @isAuthorized
+
+  "The photos and videos the user can see that have the tag, the newest first"
+  mediaWithTag(tag: String!, paginate: Pagination): [Media!]! @isAuthorized
+}
+
+extend type Mutation {
+  "Give the tags to all of the media. Nothing changes if the user may not tag one of them."
+  addMediaTags(mediaIds: [ID!]!, tags: [String!]!): [Media!]! @isAuthorized
+
+  "Take the tag from all of the media. Nothing changes if the user may not tag one of them."
+  removeMediaTag(mediaIds: [ID!]!, tag: String!): [Media!]! @isAuthorized
+}

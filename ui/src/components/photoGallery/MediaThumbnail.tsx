@@ -1,10 +1,12 @@
 import { DateTime } from 'luxon'
-import React, { useRef } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import styled from 'styled-components'
 import { ProtectedImage } from './ProtectedMedia'
 import { MediaType } from '../../__generated__/globalTypes'
 import { ReactComponent as VideoThumbnailIconSVG } from './icons/videoThumbnailIcon.svg'
 import { MediaGalleryFields } from './__generated__/MediaGalleryFields'
+import MediaContextMenu from './MediaContextMenu'
+import { authToken } from '../../helpers/authentication'
 
 const MediaContainer = styled.div`
   flex-grow: 1;
@@ -14,6 +16,13 @@ const MediaContainer = styled.div`
   background-color: #eee;
   position: relative;
   overflow: hidden;
+
+  /* the photo "open folder" led to */
+  &[data-highlighted] {
+    outline: 4px solid #f2a900;
+    outline-offset: -4px;
+    z-index: 1;
+  }
 `
 
 const StyledPhoto = styled(ProtectedImage)`
@@ -267,6 +276,10 @@ export const MediaThumbnail = ({
   // marking a photo by holding a finger on it
   const pressTimer = useRef<number | null>(null)
   const pressed = useRef(false)
+  // when a finger last touched the photo: a long press is no right-click
+  const touchedAt = useRef(0)
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
   const cancelPress = () => {
     if (pressTimer.current !== null) window.clearTimeout(pressTimer.current)
     pressTimer.current = null
@@ -298,6 +311,7 @@ export const MediaThumbnail = ({
         } else clickPresent()
       }}
       onTouchStart={() => {
+        touchedAt.current = Date.now()
         if (!check) return
         pressed.current = false
         cancelPress()
@@ -313,6 +327,11 @@ export const MediaThumbnail = ({
       onContextMenu={event => {
         // phones open a menu on a long press
         if (pressed.current) event.preventDefault()
+        if (Date.now() - touchedAt.current < 2000) return
+        // the photo's own menu, for those signed in; shift keeps the browser's
+        if (event.shiftKey || !authToken()) return
+        event.preventDefault()
+        setMenu({ x: event.clientX, y: event.clientY })
       }}
     >
       <div
@@ -348,6 +367,17 @@ export const MediaThumbnail = ({
           <YearBadge data-testid="media-year">{year}</YearBadge>
         )}
       </PhotoOverlay>
+      {menu && (
+        <MediaContextMenu
+          mediaID={media.id}
+          x={menu.x}
+          y={menu.y}
+          onClose={closeMenu}
+          showInfo={selectImage}
+          toggleCheck={check ? () => check.toggle() : undefined}
+          checked={check?.checked}
+        />
+      )}
     </MediaContainer>
   )
 }

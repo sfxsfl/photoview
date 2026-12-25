@@ -162,7 +162,8 @@
       "placeholder": "Rechercher",
       "result_type": {
         "albums": "Albums",
-        "media": "Médias"
+        "media": "Médias",
+        "tags": ""
       }
     }
   },
@@ -184,6 +185,15 @@
       "title": "Configuration initiale"
     },
     "welcome": "Bienvenue sur Photoview"
+  },
+  "media_menu": {
+    "folder_hidden": "",
+    "info": "",
+    "label": "",
+    "mark": "",
+    "open_folder": "",
+    "open_folder_loading": "",
+    "unmark": ""
   },
   "meta": {
     "description": "Galerie Photo simple et conviviale pour les Serveurs Personnels"
@@ -324,6 +334,7 @@
       "rotate": "",
       "share": "",
       "slideshow": "",
+      "tags": "",
       "trash": "",
       "unfavorite": ""
     },
@@ -748,6 +759,31 @@
     "start_selection_one": "",
     "start_selection_many": "",
     "start_selection_other": ""
+  },
+  "tags": {
+    "input": {
+      "add": "",
+      "label": "",
+      "placeholder": ""
+    },
+    "page": {
+      "empty": "",
+      "kind": ""
+    },
+    "remove": "",
+    "selection": {
+      "all": "",
+      "description_one": "",
+      "description_many": "",
+      "description_other": "",
+      "done": "",
+      "none": "",
+      "some_one": "",
+      "some_many": "",
+      "some_other": "",
+      "title": ""
+    },
+    "title": ""
   },
   "timeline_filter": {
     "date": {

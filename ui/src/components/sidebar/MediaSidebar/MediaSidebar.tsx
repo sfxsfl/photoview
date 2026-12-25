@@ -21,6 +21,7 @@ import SidebarHeader from '../SidebarHeader'
 import { sidebarDownloadQuery_media_downloads } from '../__generated__/sidebarDownloadQuery'
 import ExifDetails from './MediaSidebarExif'
 import MediaSidebarPeople from './MediaSidebarPeople'
+import MediaSidebarTags from '../../tags/MediaSidebarTags'
 import MediaSidebarMap from './MediaSidebarMap'
 import MediaSidebarTrashButton from './MediaSidebarTrash'
 import MediaSidebarRotate from './MediaSidebarRotate'
@@ -238,6 +239,7 @@ const SidebarContent = ({ media, hidePreview }: SidebarContentProps) => {
       <ExifDetails media={media} />
       {albumPath}
       <MediaSidebarPeople media={media} />
+      <MediaSidebarTags mediaID={media.id} />
       {sidebarMap}
       <SidebarMediaDownload media={media} />
       <SidebarMediaSharedWith id={media.id} />

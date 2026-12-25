@@ -94,6 +94,10 @@ type MediaSelectionInfo struct {
 	CanTrash bool `json:"canTrash"`
 	// Restore from the trash: admins, in folders they own
 	CanRestore bool `json:"canRestore"`
+	// Add and remove tags: the owners of the folders and admins
+	CanTag bool `json:"canTag"`
+	// The tags of the media the user can see, with how many of them have each
+	Tags []*TagCount `json:"tags"`
 }
 
 // What moving media into another folder did
@@ -161,6 +165,8 @@ type SearchResult struct {
 	Albums []*Album `json:"albums"`
 	// A list of media that matched the query
 	Media []*Media `json:"media"`
+	// Tags that matched the query, with how many photos the user can see have them
+	Tags []*TagCount `json:"tags"`
 }
 
 // Who a user can share with
@@ -188,6 +194,12 @@ type SharedMediaItem struct {
 }
 
 type Subscription struct {
+}
+
+// A tag, a short text photos are found by, and how many photos have it
+type TagCount struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
 }
 
 // A group of media from the same album and the same day, that is grouped together in a timeline view

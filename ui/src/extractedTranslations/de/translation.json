@@ -156,7 +156,8 @@
       "placeholder": "Suche",
       "result_type": {
         "albums": "Alben",
-        "media": ""
+        "media": "Medien",
+        "tags": "Stichwörter"
       }
     }
   },
@@ -178,6 +179,15 @@
       "title": "Einrichtung"
     },
     "welcome": "Willkommen zu Photoview"
+  },
+  "media_menu": {
+    "folder_hidden": "Der Ordner ist nicht für dich freigegeben",
+    "info": "Details anzeigen",
+    "label": "Foto",
+    "mark": "Markieren",
+    "open_folder": "Ordner öffnen",
+    "open_folder_loading": "Ordner öffnen …",
+    "unmark": "Markierung aufheben"
   },
   "meta": {
     "description": "Einfache und nutzerfreundliche Fotogallerie für Homeserver"
@@ -318,6 +328,7 @@
       "rotate": "Drehen",
       "share": "Teilen",
       "slideshow": "Diashow",
+      "tags": "Stichwörter",
       "trash": "Papierkorb",
       "unfavorite": "Kein Favorit"
     },
@@ -721,6 +732,29 @@
     "start": "Diashow abspielen",
     "start_selection_one": "Diashow des markierten Fotos abspielen",
     "start_selection_other": "Diashow der {{count}} markierten Fotos abspielen"
+  },
+  "tags": {
+    "input": {
+      "add": "Hinzufügen",
+      "label": "Neues Stichwort",
+      "placeholder": "z. B. Griechenland, Urlaub 2018"
+    },
+    "page": {
+      "empty": "Kein Foto hat dieses Stichwort.",
+      "kind": "Stichwort"
+    },
+    "remove": "Stichwort {{name}} entfernen",
+    "selection": {
+      "all": "alle",
+      "description_one": "Füge dem markierten Foto ein Stichwort hinzu oder entferne eines.",
+      "description_other": "Füge den {{count}} markierten Fotos ein Stichwort hinzu oder entferne eines von allen.",
+      "done": "Fertig",
+      "none": "Die markierten Fotos haben noch keine Stichwörter.",
+      "some_one": "{{count}} von {{total}}",
+      "some_other": "{{count}} von {{total}}",
+      "title": "Stichwörter"
+    },
+    "title": "Stichwörter"
   },
   "timeline_filter": {
     "date": {
