@@ -30,6 +30,8 @@ func (r *mutationResolver) UnassignImageFaces(ctx context.Context, imageFaceIDs 
 
 	// image face id -> its new face group
 	newGroups := map[int]int{}
+	// faces added by hand: taken off the photo
+	var removed []int
 
 	err := db.Transaction(func(tx *gorm.DB) error {
 		imageFaces, err := getUserOwnedImageFaces(tx, user, imageFaceIDs)
@@ -60,6 +62,15 @@ func (r *mutationResolver) UnassignImageFaces(ctx context.Context, imageFaceIDs 
 				oldGroups = append(oldGroups, &models.FaceGroup{Model: models.Model{ID: imageFace.FaceGroupID}})
 			}
 
+			// a person added by hand without a face is just not on the photo
+			if imageFace.Manual {
+				if err := tx.Delete(&models.ImageFace{}, imageFace.ID).Error; err != nil {
+					return err
+				}
+				removed = append(removed, imageFace.ID)
+				continue
+			}
+
 			if err := models.RejectFaces(tx, []int{imageFace.ID}, imageFace.FaceGroupID); err != nil {
 				return err
 			}
@@ -87,7 +98,7 @@ func (r *mutationResolver) UnassignImageFaces(ctx context.Context, imageFaceIDs 
 		face_detection.GlobalFaceDetector.MergeImageFaces([]int{imageFaceID}, int32(groupID))
 	}
 
-	return len(newGroups), nil
+	return len(newGroups) + len(removed), nil
 }
 
 // AssignImageFaces is the resolver for the assignImageFaces field.
@@ -138,21 +149,33 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 			}
 			destination = group
 		} else {
-			destination = &models.FaceGroup{Label: newLabel}
-			destination.SetScope(owner)
-			if err := tx.Create(destination).Error; err != nil {
+			// an existing person of that name, or a new one
+			group, err := labeledFaceGroup(tx, user, owner, *newLabel)
+			if err != nil {
 				return err
 			}
+			destination = group
 		}
 		result.FaceGroup = destination
 
-		// photos on which the destination person already has a face
-		var taken []int
-		if err := tx.Model(&models.ImageFace{}).
+		// photos on which the destination person already has a face; one
+		// added by hand gives way to a found face
+		var takenFaces []*models.ImageFace
+		if err := tx.Select("id", "media_id", "manual").
 			Where(faceGroupIDIsQuestion, destination.ID).
-			Pluck("media_id", &taken).Error; err != nil {
+			Find(&takenFaces).Error; err != nil {
 			return err
 		}
+		manualOn := map[int]int{}
+		taken := make([]int, 0, len(takenFaces))
+		for _, f := range takenFaces {
+			if f.Manual {
+				manualOn[f.MediaID] = f.ID
+				continue
+			}
+			taken = append(taken, f.MediaID)
+		}
+		var replacedManual []int
 		takenMedia := map[int]bool{}
 		for _, mediaID := range taken {
 			takenMedia[mediaID] = true
@@ -169,6 +192,12 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 				continue
 			}
 			takenMedia[imageFace.MediaID] = true
+			if id, ok := manualOn[imageFace.MediaID]; ok && !imageFace.Manual {
+				replacedManual = append(replacedManual, id)
+			} else if ok {
+				result.Skipped++
+				continue
+			}
 			movedIDs = append(movedIDs, imageFace.ID)
 			if err := models.RejectFaces(tx, []int{imageFace.ID}, imageFace.FaceGroupID); err != nil {
 				return err
@@ -177,6 +206,12 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 			if !seenGroups[imageFace.FaceGroupID] {
 				seenGroups[imageFace.FaceGroupID] = true
 				oldGroups = append(oldGroups, &models.FaceGroup{Model: models.Model{ID: imageFace.FaceGroupID}})
+			}
+		}
+
+		if len(replacedManual) > 0 {
+			if err := tx.Where("id IN (?)", replacedManual).Delete(&models.ImageFace{}).Error; err != nil {
+				return err
 			}
 		}
 

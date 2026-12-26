@@ -74,3 +74,18 @@ func TestAssignPersons(t *testing.T) {
 		t.Errorf("unexpected status %+v", status)
 	}
 }
+
+func TestWithoutDismissed(t *testing.T) {
+	glass := models.FaceRectangle{MinX: 0.5, MaxX: 0.6, MinY: 0.5, MaxY: 0.6}
+	found := []foundFace{
+		{rectangle: models.FaceRectangle{MinX: 0.51, MaxX: 0.61, MinY: 0.5, MaxY: 0.6}},
+		{rectangle: models.FaceRectangle{MinX: 0.1, MaxX: 0.2, MinY: 0.1, MaxY: 0.2}},
+	}
+	kept := withoutDismissed(found, []models.FaceRectangle{glass})
+	if len(kept) != 1 || kept[0].rectangle.MinX != 0.1 {
+		t.Errorf("expected only the face away from the dismissed place, got %+v", kept)
+	}
+	if len(withoutDismissed(found, nil)) != 2 {
+		t.Error("expected all faces without dismissed places")
+	}
+}

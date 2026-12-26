@@ -209,7 +209,14 @@
       "merge_people": "Обʼєднати обличчя",
       "unpin": ""
     },
+    "add_person": {
+      "already_there": "",
+      "button": "",
+      "description": "",
+      "title": ""
+    },
     "assign_faces": {
+      "already_there": "",
       "description": "",
       "done": "",
       "done_skipped": "",
@@ -220,8 +227,12 @@
     "face_action": {
       "group": "",
       "hint": "",
+      "menu": "",
+      "no_face": "",
       "not_person": "",
-      "other_person": ""
+      "other_person": "",
+      "remove_person": "",
+      "who_is_it": ""
     },
     "face_group": {
       "label_placeholder": "Мітка",
@@ -257,7 +268,8 @@
     "recognize_unlabeled_faces_button": "Розпізнати обличчя без міток",
     "selection": {
       "clear": "",
-      "detached": ""
+      "detached": "",
+      "dismissed": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Шукати обличчя..."

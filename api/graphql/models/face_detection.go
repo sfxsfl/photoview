@@ -31,7 +31,14 @@ type ImageFace struct {
 	Media       Media          `gorm:"constraint:OnDelete:CASCADE;"`
 	Descriptor  FaceDescriptor `gorm:"not null"`
 	Rectangle   FaceRectangle  `gorm:"not null"`
+	// Manual faces were added by hand, by the name only: they have no
+	// descriptor, their rectangle is the whole photo, and face recognition
+	// leaves them out.
+	Manual bool `gorm:"not null;default:false"`
 }
+
+// ManualFaceRectangle is the rectangle of a face added by hand: the whole photo.
+var ManualFaceRectangle = FaceRectangle{MinX: 0, MaxX: 1, MinY: 0, MaxY: 1}
 
 func (f *ImageFace) FillMedia(db *gorm.DB) error {
 	if f.Media.ID != 0 {

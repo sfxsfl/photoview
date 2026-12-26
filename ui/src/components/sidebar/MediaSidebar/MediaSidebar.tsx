@@ -95,8 +95,11 @@ export const SIDEBAR_MEDIA_QUERY = gql`
           title
         }
       }
+      canEditFaces
+      faceOwnerGroupName
       faces {
         id
+        manual
         rectangle {
           minX
           maxX
@@ -273,6 +276,8 @@ export interface MediaSidebarMedia {
   videoMetadata?: sidebarMediaQuery_media_videoMetadata | null
   exif?: sidebarMediaQuery_media_exif | null
   faces?: sidebarMediaQuery_media_faces[]
+  canEditFaces?: boolean
+  faceOwnerGroupName?: string | null
   downloads?: sidebarDownloadQuery_media_downloads[]
   album?: {
     __typename: 'Album'

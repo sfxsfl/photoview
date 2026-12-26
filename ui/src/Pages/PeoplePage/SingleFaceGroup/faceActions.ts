@@ -5,3 +5,24 @@ export const UNASSIGN_IMAGE_FACES_MUTATION = gql`
     unassignImageFaces(imageFaceIDs: $imageFaceIDs)
   }
 `
+
+/** Faces that are no faces, e.g. a glass: not found there again */
+export const DISMISS_IMAGE_FACES_MUTATION = gql`
+  mutation dismissImageFaces($imageFaceIDs: [ID!]!) {
+    dismissImageFaces(imageFaceIDs: $imageFaceIDs)
+  }
+`
+
+/** A person on a photo face detection did not find, by the name only */
+export const ADD_PERSON_TO_MEDIA_MUTATION = gql`
+  mutation addPersonToMedia($mediaID: ID!, $faceGroupID: ID, $label: String) {
+    addPersonToMedia(
+      mediaID: $mediaID
+      faceGroupID: $faceGroupID
+      label: $label
+    ) {
+      id
+      label
+    }
+  }
+`

@@ -22,11 +22,18 @@ import {
   setFaceGroupPinnedVariables,
 } from './__generated__/setFaceGroupPinned'
 import { PINNED_FACES_QUERY } from '../../../components/layout/PinnedPeople'
-import { UNASSIGN_IMAGE_FACES_MUTATION } from './faceActions'
+import {
+  DISMISS_IMAGE_FACES_MUTATION,
+  UNASSIGN_IMAGE_FACES_MUTATION,
+} from './faceActions'
 import {
   unassignImageFaces,
   unassignImageFacesVariables,
 } from './__generated__/unassignImageFaces'
+import {
+  dismissImageFaces,
+  dismissImageFacesVariables,
+} from './__generated__/dismissImageFaces'
 import AssignFacesModal from './AssignFacesModal'
 import OwnerGroupBadge from '../OwnerGroupBadge'
 import { useRegisterPageMediaActions } from '../../../components/photoGallery/mediaSelection/pageMediaActions'
@@ -93,6 +100,35 @@ const FaceGroupTitle = ({
     refetchQueries: ['myFaces', 'pinnedFaces'],
   })
 
+  const [dismiss, { loading: dismissLoading }] = useMutation<
+    dismissImageFaces,
+    dismissImageFacesVariables
+  >(DISMISS_IMAGE_FACES_MUTATION, {
+    refetchQueries: ['myFaces', 'pinnedFaces'],
+  })
+
+  // Not a face at all, e.g. a glass: found there never again
+  const dismissFaces = (imageFaceIDs: string[], fromSelection: boolean) => {
+    const count = imageFaceIDs.length
+    if (count === 0 || dismissLoading) return
+    setStatus(null)
+    dismiss({ variables: { imageFaceIDs } })
+      .then(() => {
+        if (fromSelection) clearSelection?.()
+        onFacesMoved?.(null)
+        setStatus(
+          t(
+            'people_page.selection.dismissed',
+            '{{count_photos}} faces removed',
+            { count_photos: count }
+          )
+        )
+      })
+      .catch(() => {
+        // the error link shows the error
+      })
+  }
+
   const personName =
     faceGroup?.label ??
     t('people_page.face_group.unlabeled_person', 'Unlabeled person')
@@ -125,24 +161,39 @@ const FaceGroupTitle = ({
     t('people_page.face_action.group', 'Face'),
     faceGroup
       ? [
-          {
-            key: 'not-person',
-            label: t('people_page.face_action.not_person', 'Not {{name}}', {
-              name: personName,
-            }),
-            variant: 'negative',
-            run: (mediaIDs, fromSelection) =>
-              detach(faceIDsOf(mediaIDs), fromSelection),
-          },
+          ...(faceGroup.label
+            ? [
+                {
+                  key: 'not-person',
+                  label: t(
+                    'people_page.face_action.not_person',
+                    'Not {{name}}',
+                    { name: personName }
+                  ),
+                  variant: 'negative' as const,
+                  run: (mediaIDs: string[], fromSelection: boolean) =>
+                    detach(faceIDsOf(mediaIDs), fromSelection),
+                },
+              ]
+            : []),
           {
             key: 'other-person',
-            label: t('people_page.face_action.other_person', 'Someone else…'),
+            label: faceGroup.label
+              ? t('people_page.face_action.other_person', 'Someone else…')
+              : t('people_page.face_action.who_is_it', 'Who is it?…'),
             run: (mediaIDs, fromSelection) => {
               const faceIDs = faceIDsOf(mediaIDs)
               if (faceIDs.length === 0) return
               setStatus(null)
               setAssigning({ faceIDs, fromSelection })
             },
+          },
+          {
+            key: 'no-face',
+            label: t('people_page.face_action.no_face', 'Not a face'),
+            variant: 'negative',
+            run: (mediaIDs, fromSelection) =>
+              dismissFaces(faceIDsOf(mediaIDs), fromSelection),
           },
         ]
       : []
@@ -185,6 +236,30 @@ const FaceGroupTitle = ({
             t('people_page.face_group.unlabeled_person', 'Unlabeled person')}
           {faceGroup?.ownerGroupName && (
             <OwnerGroupBadge name={faceGroup.ownerGroupName} />
+          )}
+          {faceGroup && (
+            <button
+              type="button"
+              className="ml-2 align-middle p-1 rounded text-gray-500 hover:text-[#2683ca] hover:bg-gray-100 dark:hover:bg-dark-bg2"
+              title={t('people_page.person_action.rename', 'Change name')}
+              aria-label={t('people_page.person_action.rename', 'Change name')}
+              onClick={() => setEditLabel(true)}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </button>
           )}
         </h1>
       </>
@@ -246,11 +321,6 @@ const FaceGroupTitle = ({
         <div className="mb-2">{title}</div>
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <ul className="flex gap-2 flex-wrap">
-            <li>
-              <Button className="px-3" onClick={() => setEditLabel(true)}>
-                {t('people_page.person_action.rename', 'Change name')}
-              </Button>
-            </li>
             <li>
               <Button
                 className="px-3"

@@ -197,7 +197,14 @@
       "merge_people": "Gesichter zusammenführen",
       "unpin": "Aus Menü entfernen"
     },
+    "add_person": {
+      "already_there": "{{name}} ist schon auf diesem Foto",
+      "button": "+ Person hinzufügen",
+      "description": "Wer ist noch auf dem Foto? Wähle eine Person oder gib einen neuen Namen ein.",
+      "title": "Person hinzufügen"
+    },
     "assign_faces": {
+      "already_there": "Diese Gesichter sind schon {{name}}",
       "description": "Wer ist auf den {{selected}} ausgewählten Gesichtern zu sehen? Wähle eine Person oder gib einen neuen Namen ein.",
       "done": "{{moved}} {{name}} zugeordnet",
       "done_skipped": "{{moved}} {{name}} zugeordnet; {{skipped}} übersprungen, weil {{name}} auf diesem Foto schon markiert ist",
@@ -208,8 +215,12 @@
     "face_action": {
       "group": "Gesicht",
       "hint": "Falsches Gesicht? Fotos markieren oder ein Foto mit der rechten Maustaste anklicken.",
+      "menu": "Aktionen für dieses Gesicht",
+      "no_face": "Kein Gesicht",
       "not_person": "Ist nicht {{name}}",
-      "other_person": "Ist jemand anderes…"
+      "other_person": "Ist jemand anderes…",
+      "remove_person": "Vom Foto entfernen",
+      "who_is_it": "Wer ist das?…"
     },
     "face_group": {
       "label_placeholder": "Zuordnung",
@@ -245,7 +256,8 @@
     "recognize_unlabeled_faces_button": "Nicht zugeordnete Gesichter erkennen",
     "selection": {
       "clear": "Abwählen",
-      "detached": "{{count_photos}} Bilder zeigen nicht mehr {{name}}"
+      "detached": "{{count_photos}} Bilder zeigen nicht mehr {{name}}",
+      "dismissed": "{{count_photos}} Gesichter entfernt"
     },
     "tableselect_face_group": {
       "search_faces_placeholder": ""

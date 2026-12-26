@@ -197,7 +197,14 @@
       "merge_people": "Merge face",
       "unpin": "Remove from menu"
     },
+    "add_person": {
+      "already_there": "{{name}} is already on this photo",
+      "button": "+ Add person",
+      "description": "Who else is on this photo? Choose a person or type a new name.",
+      "title": "Add a person"
+    },
     "assign_faces": {
+      "already_there": "These faces are already {{name}}",
       "description": "Choose who the {{selected}} selected faces show, or type a new name.",
       "done": "{{moved}} assigned to {{name}}",
       "done_skipped": "{{moved}} assigned to {{name}}; {{skipped}} skipped, because {{name}} is already marked on that photo",
@@ -208,8 +215,12 @@
     "face_action": {
       "group": "Face",
       "hint": "Wrong face? Mark the photos, or right-click one.",
+      "menu": "Face actions",
+      "no_face": "Not a face",
       "not_person": "Not {{name}}",
-      "other_person": "Someone else…"
+      "other_person": "Someone else…",
+      "remove_person": "Remove from photo",
+      "who_is_it": "Who is it?…"
     },
     "face_group": {
       "label_placeholder": "Label",
@@ -245,7 +256,8 @@
     "recognize_unlabeled_faces_button": "Recognize unlabeled faces",
     "selection": {
       "clear": "Clear selection",
-      "detached": "{{count_photos}} photos no longer show {{name}}"
+      "detached": "{{count_photos}} photos no longer show {{name}}",
+      "dismissed": "{{count_photos}} faces removed"
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Search faces..."

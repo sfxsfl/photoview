@@ -35,6 +35,8 @@ type ImageFace {
   rectangle: FaceRectangle!
   "The `FaceGroup` that contains this `ImageFace`"
   faceGroup: FaceGroup!
+  "Whether the person was added to the photo by hand, by the name only, instead of found by face detection"
+  manual: Boolean!
 }
 
 extend type Query {
