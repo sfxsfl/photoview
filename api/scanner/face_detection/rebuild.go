@@ -15,6 +15,21 @@ import (
 // persons anew; see StartRebuild. The database changes only at the end, in
 // one transaction: until then the old faces stay as they are.
 func (fd *faceDetector) RebuildFaces(db *gorm.DB) error {
+	// the external face service analyzes all photos again, one by one
+	if fd.rec == nil {
+		var photos int64
+		if err := db.Model(&models.Media{}).Where("type = ? AND trashed = ?", models.MediaTypePhoto, false).Count(&photos).Error; err != nil {
+			return err
+		}
+		if err := resetExternalAnalyses(db); err != nil {
+			return err
+		}
+		// all photos are handed to the face service; it reports its progress
+		// in its log
+		updateRebuildStatus(func(s *RebuildStatus) { s.Total, s.Done = int(photos), int(photos) })
+		return nil
+	}
+
 	var mediaIDs []int
 	if err := db.Model(&models.Media{}).Where("type = ?", models.MediaTypePhoto).Order("id").Pluck("id", &mediaIDs).Error; err != nil {
 		return errors.Wrap(err, "list photos")
@@ -192,6 +207,7 @@ func saveRebuiltFaces(tx *gorm.DB, searched []int, faces []rebuiltFace, rejected
 			MediaID:     faces[i].mediaID,
 			Descriptor:  models.FaceDescriptor(faces[i].found.descriptor),
 			Rectangle:   faces[i].found.rectangle,
+			FaceModel:   faces[i].found.model,
 		}
 	}
 	if len(imageFaces) > 0 {

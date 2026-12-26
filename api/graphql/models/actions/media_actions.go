@@ -21,14 +21,18 @@ func MyMedia(db *gorm.DB, user *models.User, order *models.Ordering, paginate *m
 	return media, nil
 }
 
-// MyTrashedMedia lists the trashed media in the albums owned by the user.
+// MyTrashedMedia lists the trashed media in the albums owned by the user, for
+// admins all trashed media.
 func MyTrashedMedia(db *gorm.DB, user *models.User, order *models.Ordering,
 	paginate *models.Pagination) ([]*models.Media, error) {
 
-	query := db.
-		Where("media.album_id IN (SELECT user_albums.album_id FROM user_albums WHERE user_albums.user_id = ?)",
-			user.ID).
-		Where("media.trashed = ?", true)
+	// admins see the trash of every folder; the others the trash of the
+	// folders they own
+	query := db.Where("media.trashed = ?", true)
+	if !user.Admin {
+		query = query.Where("media.album_id IN (SELECT user_albums.album_id FROM user_albums WHERE user_albums.user_id = ?)",
+			user.ID)
+	}
 	query = models.FormatSQL(query, order, paginate)
 
 	var media []*models.Media
@@ -39,7 +43,8 @@ func MyTrashedMedia(db *gorm.DB, user *models.User, order *models.Ordering,
 	return media, nil
 }
 
-// SetMediaTrashed moves a media owned by the user to the trash, or restores it from there.
+// SetMediaTrashed moves a media to the trash, or restores it from there: the
+// owner of its folder and admins may.
 // Only the database is updated, the media file on disk is never touched.
 func SetMediaTrashed(db *gorm.DB, user *models.User, mediaID int, trashed bool) (*models.Media, error) {
 	var media models.Media
@@ -55,12 +60,12 @@ func SetMediaTrashed(db *gorm.DB, user *models.User, mediaID int, trashed bool) 
 		return nil, fmt.Errorf("get album of media from database: %w", err)
 	}
 
-	ownsAlbum, err := user.OwnsAlbum(db, &album)
+	may, err := newAlbumRights(db, user).canChange(&album)
 	if err != nil {
 		return nil, err
 	}
 
-	if !ownsAlbum {
+	if !may {
 		return nil, errors.New("forbidden")
 	}
 
@@ -154,4 +159,20 @@ func RotateMedia(db *gorm.DB, user *models.User, mediaID int, degrees int) (*mod
 	media.Blurhash = nil
 
 	return &media, cacheFiles, nil
+}
+
+// CanTrashMedia tells whether the user may move the media to the trash or
+// restore it: the owner of its folder and admins.
+func CanTrashMedia(db *gorm.DB, user *models.User, media *models.Media) (bool, error) {
+	if user == nil {
+		return false, nil
+	}
+	if user.Admin {
+		return true, nil
+	}
+	var album models.Album
+	if err := db.First(&album, media.AlbumID).Error; err != nil {
+		return false, fmt.Errorf("get album of media from database: %w", err)
+	}
+	return newAlbumRights(db, user).canChange(&album)
 }

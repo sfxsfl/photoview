@@ -189,7 +189,7 @@ func TestTrashMediaList(t *testing.T) {
 	db := test_utils.DatabaseTest(t)
 
 	password := "1234"
-	admin, err := models.RegisterUser(db, "admin", &password, true)
+	admin, err := models.RegisterUser(db, "owner", &password, false)
 	require.NoError(t, err)
 
 	own := models.Album{Title: "own", Path: "/photos"}

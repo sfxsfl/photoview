@@ -6,9 +6,9 @@ type MediaSelectionInfo {
   canMove: Boolean!
   "Share with groups or users: the owners of the folders and admins"
   canShare: Boolean!
-  "Move to the trash: admins, in folders they own"
+  "Move to the trash: the owners of the folders and admins"
   canTrash: Boolean!
-  "Restore from the trash: admins, in folders they own"
+  "Restore from the trash: the owners of the folders and admins"
   canRestore: Boolean!
 }
 
@@ -33,8 +33,8 @@ extend type Mutation {
   "Mark or unmark all of the given media as favorites. Nothing changes if the user can't see one of them."
   favoriteMediaList(mediaIds: [ID!]!, favorite: Boolean!): [Media!]! @isAuthorized
 
-  "Restore the given media from the trash. Nothing is restored if the user doesn't own one of them."
-  restoreMedia(mediaIds: [ID!]!): [Media!]! @isAdmin
+  "Restore the given media from the trash. Nothing is restored if the user may not trash one of them: see Media.canTrash."
+  restoreMedia(mediaIds: [ID!]!): [Media!]! @isAuthorized
 
   """
   Share all of the given media with a group or a user. Give either groupId or userId.

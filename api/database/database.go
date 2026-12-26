@@ -176,6 +176,8 @@ var database_models []interface{} = []interface{}{
 	&models.PinnedFaceGroup{},
 	&models.FaceRejection{},
 	&models.DismissedFace{},
+	&models.FaceAnalysis{},
+	&models.FaceServiceConfig{},
 	&models.PersonView{},
 	&models.PersonViewPerson{},
 	&models.FolderSetting{},

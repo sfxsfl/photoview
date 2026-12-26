@@ -14,77 +14,86 @@
  * What Photoview does with a folder and, unless set otherwise, its subfolders
  */
 export enum FolderMode {
-  EXCLUDE = "EXCLUDE",
-  NORMAL = "NORMAL",
-  NO_FACES = "NO_FACES",
+  EXCLUDE = 'EXCLUDE',
+  NORMAL = 'NORMAL',
+  NO_FACES = 'NO_FACES',
 }
 
 export enum LanguageTranslation {
-  Basque = "Basque",
-  Danish = "Danish",
-  Dutch = "Dutch",
-  English = "English",
-  French = "French",
-  German = "German",
-  Italian = "Italian",
-  Japanese = "Japanese",
-  Polish = "Polish",
-  Portuguese = "Portuguese",
-  Russian = "Russian",
-  SimplifiedChinese = "SimplifiedChinese",
-  Spanish = "Spanish",
-  Swedish = "Swedish",
-  TraditionalChineseHK = "TraditionalChineseHK",
-  TraditionalChineseTW = "TraditionalChineseTW",
-  Turkish = "Turkish",
-  Ukrainian = "Ukrainian",
+  Basque = 'Basque',
+  Danish = 'Danish',
+  Dutch = 'Dutch',
+  English = 'English',
+  French = 'French',
+  German = 'German',
+  Italian = 'Italian',
+  Japanese = 'Japanese',
+  Polish = 'Polish',
+  Portuguese = 'Portuguese',
+  Russian = 'Russian',
+  SimplifiedChinese = 'SimplifiedChinese',
+  Spanish = 'Spanish',
+  Swedish = 'Swedish',
+  TraditionalChineseHK = 'TraditionalChineseHK',
+  TraditionalChineseTW = 'TraditionalChineseTW',
+  Turkish = 'Turkish',
+  Ukrainian = 'Ukrainian',
 }
 
 export enum MediaType {
-  Photo = "Photo",
-  Video = "Video",
+  Photo = 'Photo',
+  Video = 'Video',
 }
 
 /**
  * Specified the type a particular notification is of
  */
 export enum NotificationType {
-  Close = "Close",
-  Message = "Message",
-  Progress = "Progress",
+  Close = 'Close',
+  Message = 'Message',
+  Progress = 'Progress',
 }
 
 /**
  * How duplicates are found
  */
 export enum DuplicateMatch {
-  CONTENT = "CONTENT",
-  FILE_NAME = "FILE_NAME",
+  CONTENT = 'CONTENT',
+  FILE_NAME = 'FILE_NAME',
 }
 
 /**
  * Used to specify which order to sort items in
  */
 export enum OrderDirection {
-  ASC = "ASC",
-  DESC = "DESC",
+  ASC = 'ASC',
+  DESC = 'DESC',
 }
 
 /**
  * How to order photos
  */
 export enum PhotoOrder {
-  NEWEST_FIRST = "NEWEST_FIRST",
-  OLDEST_FIRST = "OLDEST_FIRST",
-  RANDOM = "RANDOM",
+  NEWEST_FIRST = 'NEWEST_FIRST',
+  OLDEST_FIRST = 'OLDEST_FIRST',
+  RANDOM = 'RANDOM',
 }
 
 /**
  * How to sort shared media
  */
 export enum SharedMediaOrder {
-  DATE_SHARED = "DATE_SHARED",
-  DATE_SHOT = "DATE_SHOT",
+  DATE_SHARED = 'DATE_SHARED',
+  DATE_SHOT = 'DATE_SHOT',
+}
+
+export interface FaceServiceSettingsInput {
+  model?: string | null
+  detThreshold?: number | null
+  minFace?: number | null
+  namedSimilarity?: number | null
+  unnamedSimilarity?: number | null
+  paused?: boolean | null
 }
 
 //==============================================================

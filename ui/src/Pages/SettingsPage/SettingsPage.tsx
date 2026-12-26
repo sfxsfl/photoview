@@ -10,6 +10,7 @@ import UsersTable from './Users/UsersTable'
 import GroupsTable from './Groups/GroupsTable'
 import GuestLogin from './GuestLogin'
 import FaceRecognitionRebuild from './FaceRecognitionRebuild'
+import FaceServiceSettings from './FaceServiceSettings'
 import VersionInfo from './VersionInfo'
 import classNames from 'classnames'
 
@@ -51,6 +52,7 @@ const SettingsPage = () => {
         <>
           <ScannerSection />
           <FaceRecognitionRebuild />
+          <FaceServiceSettings />
           <UsersTable />
           <GroupsTable />
           <GuestLogin />

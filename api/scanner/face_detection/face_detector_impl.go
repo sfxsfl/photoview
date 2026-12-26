@@ -31,6 +31,20 @@ func InitializeFaceDetector(db *gorm.DB) error {
 		return nil
 	}
 
+	if err := LoadServiceConfig(db); err != nil {
+		return errors.Wrap(err, "load face service settings")
+	}
+
+	if ExternalFaceEngine() {
+		log.Println("Face detection by the external face service: the photos wait in its queue")
+		samples, err := getSamplesFromDatabase(db)
+		if err != nil {
+			return errors.Wrap(err, "get face detection samples from database")
+		}
+		GlobalFaceDetector = &faceDetector{samples: samples}
+		return nil
+	}
+
 	log.Println("Initializing face detector")
 
 	rec, err := face.NewRecognizerWithConfig(utils.FaceRecognitionModelsPath(), 150, 0.25, faceJittering)
@@ -68,7 +82,8 @@ func getSamplesFromDatabase(db *gorm.DB) ([]faceSample, error) {
 	samples := make([]faceSample, len(imageFaces))
 	for i, imgFace := range imageFaces {
 		samples[i] = faceSample{
-			descriptor:  [128]float32(imgFace.Descriptor),
+			descriptor:  imgFace.Descriptor,
+			model:       imgFace.FaceModel,
 			faceGroupID: int32(imgFace.FaceGroupID),
 			imageFaceID: imgFace.ID,
 			mediaID:     imgFace.MediaID,
@@ -107,16 +122,11 @@ func (fd *faceDetector) ReloadFacesFromDatabase(db *gorm.DB) error {
 	return nil
 }
 
-// A face found on a photo
-type foundFace struct {
-	descriptor [128]float32
-	rectangle  models.FaceRectangle
-	// too small for a reliable descriptor
-	small bool
-}
-
 // findFaces searches the faces on the photo. The media needs its MediaURL loaded.
 func (fd *faceDetector) findFaces(media *models.Media) ([]foundFace, error) {
+	if fd.rec == nil {
+		return nil, errExternalEngine
+	}
 	imagePath, cleanup, err := faceSearchImage(media)
 	if err != nil {
 		return nil, err
@@ -143,7 +153,7 @@ func (fd *faceDetector) findFaces(media *models.Media) ([]foundFace, error) {
 	found := make([]foundFace, len(faces))
 	for i, f := range faces {
 		found[i] = foundFace{
-			descriptor: [128]float32(f.Descriptor),
+			descriptor: append([]float32(nil), f.Descriptor[:]...),
 			// Converts a pixel absolute rectangle to a relative FaceRectangle.
 			rectangle: models.FaceRectangle{
 				MinX: float64(f.Rectangle.Min.X) / float64(dimension.Width),
@@ -165,6 +175,11 @@ func (fd *faceDetector) findFaces(media *models.Media) ([]foundFace, error) {
 
 // DetectFaces finds the faces in the given image and saves them to the database
 func (fd *faceDetector) DetectFaces(db *gorm.DB, media *models.Media) error {
+	// the external face service picks the photo up from its queue
+	if fd.rec == nil {
+		return nil
+	}
+
 	// Faces are found once per photo. A scan creates new thumbnails e.g. when
 	// the cache moved; detecting the faces again would add every face a
 	// second time, and undo what the user corrected.
@@ -219,6 +234,7 @@ func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *model
 
 	match := classifyFace(fd.samples, faceQuery{
 		descriptor: found.descriptor,
+		model:      found.model,
 		mediaID:    media.ID,
 		scope:      scope,
 		small:      found.small,
@@ -229,6 +245,7 @@ func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *model
 		MediaID:    media.ID,
 		Descriptor: models.FaceDescriptor(found.descriptor),
 		Rectangle:  found.rectangle,
+		FaceModel:  found.model,
 	}
 
 	var faceGroup models.FaceGroup
@@ -256,6 +273,7 @@ func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *model
 
 	fd.samples = append(fd.samples, faceSample{
 		descriptor:  found.descriptor,
+		model:       found.model,
 		faceGroupID: int32(faceGroup.ID),
 		imageFaceID: imageFace.ID,
 		mediaID:     media.ID,
@@ -359,6 +377,7 @@ func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) 
 	for _, s := range unrecognized {
 		match := classifyFace(known, faceQuery{
 			descriptor: s.descriptor,
+			model:      s.model,
 			mediaID:    s.mediaID,
 			scope:      s.scope,
 			named:      named,

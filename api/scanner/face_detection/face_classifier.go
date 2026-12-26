@@ -7,9 +7,22 @@ import (
 	"github.com/photoview/photoview/api/graphql/models"
 )
 
+// A face found on a photo
+type foundFace struct {
+	descriptor []float32
+	// the model that made the descriptor, "" for the built-in one
+	model     string
+	rectangle models.FaceRectangle
+	// too small for a reliable descriptor
+	small bool
+}
+
 // A face the classifier compares new faces with.
 type faceSample struct {
-	descriptor  [128]float32
+	descriptor []float32
+	// the model that made the descriptor: only descriptors of one model can
+	// be compared
+	model       string
 	faceGroupID int32
 	imageFaceID int
 	mediaID     int
@@ -17,17 +30,43 @@ type faceSample struct {
 	scope models.FaceScope
 }
 
-// The distances are squared euclidean distances between face descriptors.
-// dlib, which makes the descriptors, treats faces closer than 0.6 (0.36
-// squared) as the same person; children and siblings are often closer than
-// that, so the limits here are stricter.
-const (
+// faceMetric holds the limits for the descriptors of one model. The
+// distances are squared euclidean distances between face descriptors.
+type faceMetric struct {
 	// a face joins a person with a name up to this distance
-	namedPersonMaxDistance = 0.20
+	namedMax float32
 	// faces without a name are grouped together only when they are this close
-	unnamedPersonMaxDistance = 0.15
+	unnamedMax float32
 	// faces this small give unreliable descriptors: they need to be very close
-	smallFaceMaxDistance = 0.12
+	smallMax float32
+	// a face of a named person that is further than this from the person's
+	// other faces, as mean of the nearest ones, was most likely given to it by
+	// mistake
+	outlier float32
+}
+
+// dlib, the built-in model, treats faces closer than 0.6 (0.36 squared) as
+// the same person; children and siblings are often closer than that, so the
+// limits here are stricter.
+var dlibMetric = faceMetric{namedMax: 0.20, unnamedMax: 0.15, smallMax: 0.12, outlier: 0.25}
+
+// ArcFace, the model of the external face service, makes descriptors of
+// length 1: the squared distance is 2·(1 − cosine similarity). Faces of one
+// person have a similarity from about 0.4 on, of different persons mostly
+// below 0.25. The limits come from the settings, see externalMetric; this is
+// the outlier limit.
+var arcFaceMetric = faceMetric{outlier: 1.30}
+
+// metricFor returns the limits for the descriptors of the model: "" is the
+// built-in dlib model, any other is an external model.
+func metricFor(model string) faceMetric {
+	if model == "" {
+		return dlibMetric
+	}
+	return externalMetric()
+}
+
+const (
 	// the best person must be clearly closer than the next one: its distance
 	// at most this part of the distance to the second best person
 	clearMatchRatio = 0.85
@@ -38,7 +77,10 @@ const (
 	smallFaceWidth = 60
 )
 
-func descriptorDistance(a, b *[128]float32) float32 {
+func descriptorDistance(a, b []float32) float32 {
+	if len(a) != len(b) {
+		return float32(math.Inf(1))
+	}
 	var sum float32
 	for i := range a {
 		d := a[i] - b[i]
@@ -48,7 +90,8 @@ func descriptorDistance(a, b *[128]float32) float32 {
 }
 
 type faceQuery struct {
-	descriptor [128]float32
+	descriptor []float32
+	model      string
 	// the photo the face is on: a person appears at most once on a photo
 	mediaID int
 	scope   models.FaceScope
@@ -73,10 +116,10 @@ func classifyFace(samples []faceSample, q faceQuery) int32 {
 	nearest := map[int32][]float32{}
 	for i := range samples {
 		s := &samples[i]
-		if s.scope != q.scope || taken[s.faceGroupID] || q.rejected[s.faceGroupID] {
+		if s.scope != q.scope || s.model != q.model || taken[s.faceGroupID] || q.rejected[s.faceGroupID] {
 			continue
 		}
-		nearest[s.faceGroupID] = insertNearest(nearest[s.faceGroupID], descriptorDistance(&s.descriptor, &q.descriptor))
+		nearest[s.faceGroupID] = insertNearest(nearest[s.faceGroupID], descriptorDistance(s.descriptor, q.descriptor))
 	}
 
 	type candidate struct {
@@ -107,12 +150,13 @@ func classifyFace(samples []faceSample, q faceQuery) int32 {
 		second = candidates[1].distance
 	}
 
-	limit := float32(unnamedPersonMaxDistance)
+	metric := metricFor(q.model)
+	limit := metric.unnamedMax
 	if q.named[best.faceGroupID] {
-		limit = namedPersonMaxDistance
+		limit = metric.namedMax
 	}
 	if q.small {
-		limit = min(limit, smallFaceMaxDistance)
+		limit = min(limit, metric.smallMax)
 	}
 
 	if best.distance > limit || best.distance > clearMatchRatio*second {

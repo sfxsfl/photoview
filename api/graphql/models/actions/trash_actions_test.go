@@ -26,7 +26,7 @@ func TestTrashMedia(t *testing.T) {
 	admin, err := models.RegisterUser(db, "admin", &password, true)
 	require.NoError(t, err)
 
-	otherAdmin, err := models.RegisterUser(db, "other_admin", &password, true)
+	other, err := models.RegisterUser(db, "other", &password, false)
 	require.NoError(t, err)
 
 	album := models.Album{Title: "album", Path: "/photos"}
@@ -47,7 +47,7 @@ func TestTrashMedia(t *testing.T) {
 	})
 
 	t.Run("cannot trash media of an album the user does not own", func(t *testing.T) {
-		_, err := actions.SetMediaTrashed(db, otherAdmin, trash.ID, true)
+		_, err := actions.SetMediaTrashed(db, other, trash.ID, true)
 		assert.EqualError(t, err, "forbidden")
 	})
 
@@ -130,4 +130,70 @@ func TestTrashMedia(t *testing.T) {
 		require.NoError(t, err)
 		assert.Empty(t, trashed)
 	})
+}
+
+// The owner of a folder and admins may trash and restore its media; the
+// trash of the owner lists it, admins see all trashed media.
+func TestTrashByOwnerAndAdmin(t *testing.T) {
+	db := test_utils.DatabaseTest(t)
+
+	password := "1234"
+	admin, err := models.RegisterUser(db, "admin", &password, true)
+	require.NoError(t, err)
+	owner, err := models.RegisterUser(db, "julian", &password, false)
+	require.NoError(t, err)
+	viewer, err := models.RegisterUser(db, "mama", &password, false)
+	require.NoError(t, err)
+
+	album := models.Album{Title: "faces", Path: "/photos/julian/faces"}
+	require.NoError(t, db.Save(&album).Error)
+	require.NoError(t, db.Model(&owner).Association("Albums").Append(&album))
+
+	media := []models.Media{
+		{Title: "a", Path: "/photos/julian/faces/a.jpg", AlbumID: album.ID, DateShot: time.Now()},
+		{Title: "b", Path: "/photos/julian/faces/b.jpg", AlbumID: album.ID, DateShot: time.Now()},
+	}
+	require.NoError(t, db.Save(&media).Error)
+	a, b := &media[0], &media[1]
+
+	may := func(user *models.User, m *models.Media) bool {
+		ok, err := actions.CanTrashMedia(db, user, m)
+		require.NoError(t, err)
+		return ok
+	}
+	assert.True(t, may(owner, a), "the owner")
+	assert.True(t, may(admin, a), "an admin, though not the owner")
+	assert.False(t, may(viewer, a), "another user")
+	assert.False(t, may(nil, a), "nobody logged in")
+
+	_, err = actions.TrashMedia(db, viewer, []int{a.ID})
+	assert.Error(t, err)
+
+	_, err = actions.TrashMedia(db, owner, []int{a.ID})
+	require.NoError(t, err)
+	_, err = actions.SetMediaTrashed(db, admin, b.ID, true)
+	require.NoError(t, err)
+
+	trashed, err := actions.MyTrashedMedia(db, owner, nil, nil)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"a", "b"}, mediaTitles(trashed), "both land in the owner's trash")
+
+	trashed, err = actions.MyTrashedMedia(db, admin, nil, nil)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{"a", "b"}, mediaTitles(trashed), "admins see all trashed media")
+
+	trashed, err = actions.MyTrashedMedia(db, viewer, nil, nil)
+	require.NoError(t, err)
+	assert.Empty(t, trashed)
+
+	_, err = actions.RestoreMedia(db, viewer, []int{a.ID})
+	assert.Error(t, err)
+	_, err = actions.RestoreMedia(db, admin, []int{a.ID})
+	require.NoError(t, err)
+	_, err = actions.RestoreMedia(db, owner, []int{b.ID})
+	require.NoError(t, err)
+
+	trashed, err = actions.MyTrashedMedia(db, owner, nil, nil)
+	require.NoError(t, err)
+	assert.Empty(t, trashed)
 }

@@ -35,6 +35,10 @@ type ImageFace struct {
 	// descriptor, their rectangle is the whole photo, and face recognition
 	// leaves them out.
 	Manual bool `gorm:"not null;default:false"`
+	// FaceModel names the model that made the descriptor: "" for the built-in
+	// dlib model, else the model of the external face service, e.g.
+	// buffalo_l. Only descriptors of one model can be compared.
+	FaceModel string `gorm:"size:32;not null;default:''"`
 }
 
 // ManualFaceRectangle is the rectangle of a face added by hand: the whole photo.
@@ -53,7 +57,9 @@ func (f *ImageFace) FillMedia(db *gorm.DB) error {
 	return nil
 }
 
-type FaceDescriptor [128]float32 // same as go-face's Descriptor
+// FaceDescriptor describes a face: 128 numbers for the built-in dlib model,
+// 512 for the ArcFace models of the external face service.
+type FaceDescriptor []float32
 
 // GormDataType datatype used in database
 func (FaceDescriptor) GormDBDataType(db *gorm.DB, field *schema.Field) string {
@@ -68,19 +74,29 @@ func (FaceDescriptor) GormDBDataType(db *gorm.DB, field *schema.Field) string {
 
 // Scan tells GORM how to convert database data to Go format
 func (fd *FaceDescriptor) Scan(value interface{}) error {
-	byteValue := value.([]byte)
-	reader := bytes.NewReader(byteValue)
-	binary.Read(reader, binary.LittleEndian, fd)
+	byteValue, ok := value.([]byte)
+	if !ok {
+		return fmt.Errorf("invalid face descriptor type %T", value)
+	}
+	values := make([]float32, len(byteValue)/4)
+	if err := binary.Read(bytes.NewReader(byteValue), binary.LittleEndian, values); err != nil {
+		return err
+	}
+	*fd = values
 	return nil
 }
 
 // Value tells GORM how to save into the database
 func (fd FaceDescriptor) Value() (driver.Value, error) {
 	buf := new(bytes.Buffer)
-	if err := binary.Write(buf, binary.LittleEndian, fd); err != nil {
+	if err := binary.Write(buf, binary.LittleEndian, []float32(fd)); err != nil {
 		return nil, err
 	}
 
+	// a face added by hand has no descriptor: an empty value, not NULL
+	if buf.Len() == 0 {
+		return []byte{}, nil
+	}
 	return buf.Bytes(), nil
 }
 

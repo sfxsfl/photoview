@@ -419,6 +419,36 @@
       "start": "Gesichtserkennung neu aufbauen",
       "title": "Gesichtserkennung"
     },
+    "face_service": {
+      "confirm_model": "Alle Fotos mit {{model}} neu analysieren? Gesichter der beiden Modelle lassen sich nicht vergleichen. Namen bleiben bei den Gesichtern an derselben Stelle.",
+      "det_threshold": "Sicherheit der Gesichtssuche",
+      "det_threshold_description": "Wie sicher die Suche sein muss, dass sie ein Gesicht gefunden hat, 0,2 bis 0,95. Höher: weniger falsche Gesichter, aber abgewandte Gesichter fehlen. Gilt für Fotos, die ab jetzt analysiert werden.",
+      "failures_one": "Foto, das nicht analysiert werden konnte (1)",
+      "failures_other": "Fotos, die nicht analysiert werden konnten ({{count}})",
+      "last_seen": "letzte Anfrage {{time}}",
+      "min_face": "Kleinstes Gesicht (Pixel)",
+      "min_face_description": "Kleinere Gesichter, z. B. im Hintergrund von Gruppenfotos, werden übergangen. Gilt für Fotos, die ab jetzt analysiert werden.",
+      "model": "Modell",
+      "model_description": "buffalo_l ist genau, buffalo_s etwa 10-mal schneller. Ein Wechsel analysiert alle Fotos neu.",
+      "named_similarity": "Ähnlichkeit für Personen mit Namen",
+      "named_similarity_description": "Ab dieser Ähnlichkeit (0,2 bis 0,9) kommt ein Gesicht zu einer Person mit Namen. Niedriger: mehr Gesichter werden erkannt, aber mehr Fehler. Gesichter derselben Person liegen meist über 0,5, verschiedener Personen unter 0,25.",
+      "no_key": "PHOTOVIEW_FACE_API_KEY ist nicht gesetzt",
+      "off": "Gesichter findet die eingebaute Erkennung. Für den schnelleren Gesichtserkennungs-Container setze bei Photoview PHOTOVIEW_FACE_ENGINE=external und PHOTOVIEW_FACE_API_KEY und starte den Container.",
+      "pause": "Pause",
+      "progress": "{{analyzed}} von {{photos}} Fotos analysiert ({{percent}} %), {{faces}} Gesichter, {{pending}} warten",
+      "rate": "{{rate}} Fotos pro Minute, noch etwa {{hours}} h",
+      "resume": "Weiter",
+      "retry_one": "1 nicht lesbares Foto erneut versuchen",
+      "retry_other": "{{count}} nicht lesbare Fotos erneut versuchen",
+      "save": "Einstellungen speichern",
+      "saved": "Gespeichert",
+      "state_offline": "Gesichtserkennung läuft nicht",
+      "state_online": "Gesichtserkennung läuft",
+      "state_paused": "Pausiert",
+      "title": "Externe Gesichtserkennung",
+      "unnamed_similarity": "Ähnlichkeit für Personen ohne Namen",
+      "unnamed_similarity_description": "Ab dieser Ähnlichkeit werden Gesichter ohne Namen zu einer Person zusammengefasst. Mindestens so hoch wie für Personen mit Namen."
+    },
     "groups": {
       "add_folder": "Ordner hinzufügen",
       "add_member": "Mitglied hinzufügen",
@@ -758,7 +788,6 @@
     "settings": "Einstellungen"
   },
   "trash_page": {
-    "admin_only": "Nur Administratoren können den Papierkorb sehen",
     "description": "Medien im Papierkorb werden in der Galerie ausgeblendet, die Dateien bleiben aber auf der Festplatte erhalten. Öffne ein Foto und nutze die Wiederherstellen-Schaltfläche, um es zurückzuholen.",
     "empty": "Der Papierkorb ist leer",
     "title": "Papierkorb"

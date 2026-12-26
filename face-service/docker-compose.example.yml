@@ -1,0 +1,26 @@
+# Example for TrueNAS (Apps > Discover Apps > Custom App > Install via YAML).
+# Photoview itself needs these two environment variables in addition:
+#   PHOTOVIEW_FACE_ENGINE: external
+#   PHOTOVIEW_FACE_API_KEY: <the same key as below>
+services:
+  photoview-faces:
+    image: photoview-faces:latest
+    restart: unless-stopped
+    environment:
+      # Photoview's API as seen from this container: the TrueNAS address and
+      # the port of the Photoview app, followed by /api
+      PHOTOVIEW_API_URL: http://192.168.1.10:30080/api
+      # a long random key, e.g. from: openssl rand -hex 32
+      PHOTOVIEW_FACE_API_KEY: change-me
+      # Photoview's photo path = the path in this container
+      PATH_MAP: /photos=/mnt/sfl_3TB/LxSMB/Bilder
+      # model and limits are set in Photoview: Settings > External face recognition
+      # photos analyzed at the same time (default: half the CPU threads, at most 8)
+      # WORKERS: "4"
+    volumes:
+      - /mnt/sfl_3TB/LxSMB/Bilder:/mnt/sfl_3TB/LxSMB/Bilder:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 3G

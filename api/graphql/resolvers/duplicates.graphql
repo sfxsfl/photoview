@@ -44,5 +44,5 @@ extend type Mutation {
   found by file name. Nothing is deleted from disk. Fails without trashing
   anything if the user doesn't own one of them.
   """
-  trashMedia(mediaIds: [ID!]!): [Media!]! @isAdmin
+  trashMedia(mediaIds: [ID!]!): [Media!]! @isAuthorized
 }

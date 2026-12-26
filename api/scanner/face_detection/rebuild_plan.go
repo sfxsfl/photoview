@@ -32,10 +32,6 @@ type rebuiltFace struct {
 // same place.
 const samePlaceOverlap = 0.4
 
-// A face of a named person that is further than this from the person's other
-// faces, as mean of the nearest ones, was most likely given to it by mistake.
-const outlierDistance = 0.25
-
 // ids of persons made by the rebuild, apart from the ids in the database
 const firstNewPersonID int32 = 1 << 30
 
@@ -140,14 +136,14 @@ func assignPersons(faces []rebuiltFace, named map[int32]bool, rejected map[int]m
 			var nearest []float32
 			for _, j := range indexes {
 				if i != j {
-					nearest = insertNearest(nearest, descriptorDistance(&faces[i].found.descriptor, &faces[j].found.descriptor))
+					nearest = insertNearest(nearest, descriptorDistance(faces[i].found.descriptor, faces[j].found.descriptor))
 				}
 			}
 			var sum float32
 			for _, d := range nearest[:k] {
 				sum += d
 			}
-			if sum/float32(k) > outlierDistance {
+			if sum/float32(k) > metricFor(faces[i].found.model).outlier {
 				outliers = append(outliers, i)
 			}
 		}
@@ -161,7 +157,7 @@ func assignPersons(faces []rebuiltFace, named map[int32]bool, rejected map[int]m
 	var pending []int
 	for i := range faces {
 		if faces[i].faceGroupID != 0 {
-			samples = append(samples, faceSample{descriptor: faces[i].found.descriptor, faceGroupID: faces[i].faceGroupID, mediaID: faces[i].mediaID, scope: faces[i].scope})
+			samples = append(samples, faceSample{descriptor: faces[i].found.descriptor, model: faces[i].found.model, faceGroupID: faces[i].faceGroupID, mediaID: faces[i].mediaID, scope: faces[i].scope})
 			status.Kept++
 		} else {
 			pending = append(pending, i)
@@ -176,6 +172,7 @@ func assignPersons(faces []rebuiltFace, named map[int32]bool, rejected map[int]m
 		f := &faces[i]
 		match := classifyFace(samples, faceQuery{
 			descriptor: f.found.descriptor,
+			model:      f.found.model,
 			mediaID:    f.mediaID,
 			scope:      f.scope,
 			small:      f.found.small,
@@ -190,6 +187,6 @@ func assignPersons(faces []rebuiltFace, named map[int32]bool, rejected map[int]m
 			status.Assigned++
 		}
 		f.faceGroupID = match
-		samples = append(samples, faceSample{descriptor: f.found.descriptor, faceGroupID: match, mediaID: f.mediaID, scope: f.scope})
+		samples = append(samples, faceSample{descriptor: f.found.descriptor, model: f.found.model, faceGroupID: match, mediaID: f.mediaID, scope: f.scope})
 	}
 }

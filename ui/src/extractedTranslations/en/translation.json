@@ -419,6 +419,36 @@
       "start": "Rebuild face recognition",
       "title": "Face recognition"
     },
+    "face_service": {
+      "confirm_model": "Analyze all photos again with {{model}}? Faces of the two models cannot be compared. Names stay with the faces at the same place.",
+      "det_threshold": "Detection certainty",
+      "det_threshold_description": "How sure the detector must be that it found a face, 0.2 to 0.95. Higher: fewer false faces, but faces turned away are missed. Applies to photos analyzed from now on.",
+      "failures_one": "Photos that could not be analyzed ({{count}})",
+      "failures_other": "Photos that could not be analyzed ({{count}})",
+      "last_seen": "last request {{time}}",
+      "min_face": "Smallest face (pixels)",
+      "min_face_description": "Smaller faces, e.g. in the background of group photos, are ignored. Applies to photos analyzed from now on.",
+      "model": "Model",
+      "model_description": "buffalo_l is accurate, buffalo_s about 10 times faster. A change analyzes all photos again.",
+      "named_similarity": "Similarity for named persons",
+      "named_similarity_description": "From this similarity (0.2 to 0.9) a face is given to a person with a name. Lower: more faces are recognized, but more mistakes. Faces of one person are mostly above 0.5, of different persons below 0.25.",
+      "no_key": "PHOTOVIEW_FACE_API_KEY is not set",
+      "off": "Faces are found by the built-in recognition. To use the faster face service container, set PHOTOVIEW_FACE_ENGINE=external and PHOTOVIEW_FACE_API_KEY for Photoview and start the face service.",
+      "pause": "Pause",
+      "progress": "{{analyzed}} of {{photos}} photos analyzed ({{percent}} %), {{faces}} faces, {{pending}} waiting",
+      "rate": "{{rate}} photos per minute, about {{hours}} h left",
+      "resume": "Resume",
+      "retry_one": "Try {{count}} unreadable photos again",
+      "retry_other": "Try {{count}} unreadable photos again",
+      "save": "Save settings",
+      "saved": "Saved",
+      "state_offline": "Face service is not running",
+      "state_online": "Face service is running",
+      "state_paused": "Paused",
+      "title": "External face recognition",
+      "unnamed_similarity": "Similarity for unnamed persons",
+      "unnamed_similarity_description": "From this similarity faces without a name are put together as one person. At least as high as for named persons."
+    },
     "groups": {
       "add_folder": "Add folder",
       "add_member": "Add member",
@@ -758,7 +788,6 @@
     "settings": "Settings"
   },
   "trash_page": {
-    "admin_only": "Only administrators can view the trash",
     "description": "Media in the trash is hidden from the gallery, but the files are kept on disk. Open a photo and use the restore button to bring it back.",
     "empty": "The trash is empty",
     "title": "Trash"

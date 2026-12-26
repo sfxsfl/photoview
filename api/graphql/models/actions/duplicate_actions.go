@@ -200,8 +200,9 @@ func TrashDuplicates(db *gorm.DB, user *models.User, keepMediaID int) ([]*models
 }
 
 // TrashMedia moves the given media into the trash, e.g. the smaller versions
-// of a photo found by file name. The user must own all of them; otherwise
-// nothing is trashed.
+// of a photo found by file name. The user must own the folders of all of
+// them, or be an admin; otherwise nothing is trashed. Trashed media is hidden
+// for everyone and lands in the trash of the folder's owner.
 func TrashMedia(db *gorm.DB, user *models.User, mediaIDs []int) ([]*models.Media, error) {
 	if len(mediaIDs) == 0 {
 		return []*models.Media{}, nil
@@ -215,12 +216,13 @@ func TrashMedia(db *gorm.DB, user *models.User, mediaIDs []int) ([]*models.Media
 		return nil, errors.New("media not found")
 	}
 
+	rights := newAlbumRights(db, user)
 	for _, m := range media {
-		owns, err := user.OwnsAlbum(db, &m.Album)
+		may, err := rights.canChange(&m.Album)
 		if err != nil {
 			return nil, err
 		}
-		if !owns {
+		if !may {
 			return nil, errors.Errorf("%q is in a folder you don't own, nothing was moved to the trash", m.Path)
 		}
 	}
