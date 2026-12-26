@@ -1,0 +1,20 @@
+extend type Mutation {
+  """
+  Add a person to a photo by the name only, e.g. one face detection did not find:
+  the known person faceGroupID, or the person called label (a new one when there is none)
+  """
+  addPersonToMedia(mediaID: ID!, faceGroupID: ID, label: String): FaceGroup! @isAuthorized
+
+  """
+  Delete faces that are no faces, e.g. a glass taken for one: face detection does not
+  find them again. A person added by hand is taken off the photo. Returns how many were deleted
+  """
+  dismissImageFaces(imageFaceIDs: [ID!]!): Int! @isAuthorized
+}
+
+extend type Media {
+  "Whether the user may change the persons on the photo"
+  canEditFaces: Boolean!
+  "The group whose persons the faces of the photo belong to; null for the photos of one user"
+  faceOwnerGroupName: String
+}

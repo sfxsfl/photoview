@@ -164,7 +164,8 @@ func faceArea(face *models.ImageFace) float64 {
 }
 
 // planFaceGroupMerge decides how to merge the given faces into destID. On a
-// photo with faces from several of the groups, the largest face wins (on a
+// photo with faces from several of the groups, a found face wins over one
+// added by hand, then the largest face wins (on a
 // tie: the one already in the destination, then the lowest id). The other
 // faces of that photo are not merged: a losing source face stays in its
 // group, and a losing destination face moves into the winner's group.
@@ -181,6 +182,10 @@ func planFaceGroupMerge(faces []*models.ImageFace, destID int) faceGroupMergePla
 	}
 
 	better := func(a, b *models.ImageFace) bool {
+		// a found face shows the person better than one added by hand
+		if a.Manual != b.Manual {
+			return !a.Manual
+		}
 		if faceArea(a) != faceArea(b) {
 			return faceArea(a) > faceArea(b)
 		}
@@ -242,4 +247,29 @@ func (r *faceGroupResolver) visibleImageFaces(ctx context.Context, faceGroup *mo
 // "Media", quoted for the database.
 func mediaDateShotColumn(db *gorm.DB) string {
 	return db.Statement.Quote(clause.Column{Table: "Media", Name: "date_shot"})
+}
+
+// labeledFaceGroup returns the person of the owner called label, ignoring
+// case, or a new one: a name is given to one person per owner.
+func labeledFaceGroup(tx *gorm.DB, user *models.User, owner models.FaceScope, label string) (*models.FaceGroup, error) {
+	var candidates []*models.FaceGroup
+	if err := tx.
+		Where("LOWER(label) = LOWER(?)", label).
+		Where("id IN (?)", models.VisibleFaceGroupIDs(tx, user.ID)).
+		Order("id").
+		Find(&candidates).Error; err != nil {
+		return nil, err
+	}
+	for _, g := range candidates {
+		if g.Scope() == owner {
+			return g, nil
+		}
+	}
+
+	group := &models.FaceGroup{Label: &label}
+	group.SetScope(owner)
+	if err := tx.Create(group).Error; err != nil {
+		return nil, err
+	}
+	return group, nil
 }

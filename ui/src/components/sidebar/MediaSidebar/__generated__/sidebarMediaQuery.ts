@@ -217,6 +217,10 @@ export interface sidebarMediaQuery_media_faces {
    * A reference to the image the face appears on
    */
   media: sidebarMediaQuery_media_faces_media;
+  /**
+   * Whether the person was added to the photo by hand, by the name only, instead of found by face detection
+   */
+  manual: boolean;
 }
 
 export interface sidebarMediaQuery_media {
@@ -250,6 +254,14 @@ export interface sidebarMediaQuery_media {
    * A list of faces present on the image
    */
   faces: sidebarMediaQuery_media_faces[];
+  /**
+   * Whether the user may change the persons on the photo
+   */
+  canEditFaces: boolean;
+  /**
+   * The group whose persons the faces of the photo belong to; null for the photos of one user
+   */
+  faceOwnerGroupName: string | null;
 }
 
 export interface sidebarMediaQuery {

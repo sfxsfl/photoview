@@ -191,7 +191,14 @@
       "merge_people": "",
       "unpin": ""
     },
+    "add_person": {
+      "already_there": "",
+      "button": "",
+      "description": "",
+      "title": ""
+    },
     "assign_faces": {
+      "already_there": "",
       "description": "",
       "done": "",
       "done_skipped": "",
@@ -202,8 +209,12 @@
     "face_action": {
       "group": "",
       "hint": "",
+      "menu": "",
+      "no_face": "",
       "not_person": "",
-      "other_person": ""
+      "other_person": "",
+      "remove_person": "",
+      "who_is_it": ""
     },
     "face_group": {
       "label_placeholder": "名稱",
@@ -239,7 +250,8 @@
     "recognize_unlabeled_faces_button": "已識別的未命名臉孔",
     "selection": {
       "clear": "",
-      "detached": ""
+      "detached": "",
+      "dismissed": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "搜尋臉孔..."

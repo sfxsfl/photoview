@@ -1,0 +1,126 @@
+import React from 'react'
+import { MockedProvider } from '@apollo/client/testing'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { MediaType } from '../../../__generated__/globalTypes'
+import MediaSidebarPeople from './MediaSidebarPeople'
+import { MediaSidebarMedia } from './MediaSidebar'
+import { sidebarMediaQuery_media_faces } from './__generated__/sidebarMediaQuery'
+
+beforeAll(() => {
+  global.IntersectionObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof IntersectionObserver
+})
+
+const face = (
+  id: string,
+  label: string | null,
+  manual = false
+): sidebarMediaQuery_media_faces => ({
+  __typename: 'ImageFace',
+  id,
+  manual,
+  rectangle: {
+    __typename: 'FaceRectangle',
+    minX: 0,
+    maxX: 1,
+    minY: 0,
+    maxY: 1,
+  },
+  faceGroup: {
+    __typename: 'FaceGroup',
+    id: `g${id}`,
+    label,
+    ownerGroupName: null,
+    imageFaceCount: 2,
+  },
+  media: {
+    __typename: 'Media',
+    id: '1',
+    title: 'photo.jpg',
+    thumbnail: null,
+  },
+})
+
+const media = (
+  faces: sidebarMediaQuery_media_faces[],
+  canEditFaces = true
+): MediaSidebarMedia => ({
+  __typename: 'Media',
+  id: '1',
+  title: 'photo.jpg',
+  type: MediaType.Photo,
+  faces,
+  canEditFaces,
+  faceOwnerGroupName: null,
+})
+
+const renderPeople = (m: MediaSidebarMedia) =>
+  render(
+    <MockedProvider mocks={[]} addTypename={false}>
+      <MemoryRouter>
+        <MediaSidebarPeople media={m} />
+      </MemoryRouter>
+    </MockedProvider>
+  )
+
+const menuItems = async (person: HTMLElement) => {
+  await userEvent.click(
+    within(person).getByRole('button', { name: 'Face actions' })
+  )
+  return screen.getAllByRole('menuitem').map(item => item.textContent)
+}
+
+test('the name links to the person and cannot be renamed here', async () => {
+  renderPeople(media([face('1', 'Stefan')]))
+
+  const person = screen.getByTestId('sidebar-person')
+  const links = within(person).getAllByRole('link')
+  expect(links.every(link => link.getAttribute('href') === '/people/g1')).toBe(
+    true
+  )
+  expect(await menuItems(person)).toEqual([
+    'Not Stefan',
+    'Someone else…',
+    'Not a face',
+  ])
+  expect(screen.queryByText(/Change name|Same person as/)).toBeNull()
+})
+
+test('an unnamed face asks who it is', async () => {
+  renderPeople(media([face('1', null)]))
+
+  expect(await menuItems(screen.getByTestId('sidebar-person'))).toEqual([
+    'Who is it?…',
+    'Not a face',
+  ])
+})
+
+test('a person added by hand can be removed from the photo', async () => {
+  renderPeople(media([face('1', 'Jens', true)]))
+
+  expect(await menuItems(screen.getByTestId('sidebar-person'))).toEqual([
+    'Someone else…',
+    'Remove from photo',
+  ])
+})
+
+test('a person can be added, also to a photo without faces', async () => {
+  renderPeople(media([]))
+
+  await userEvent.click(screen.getByRole('button', { name: '+ Add person' }))
+  expect(await screen.findByText('Add a person')).toBeInTheDocument()
+})
+
+test('viewers who may not change persons see no actions', () => {
+  const { container } = renderPeople(media([], false))
+  expect(container).toBeEmptyDOMElement()
+
+  renderPeople(media([face('1', 'Stefan')], false))
+  expect(screen.queryByRole('button', { name: 'Face actions' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '+ Add person' })).toBeNull()
+})

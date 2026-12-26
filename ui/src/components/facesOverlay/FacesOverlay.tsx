@@ -62,9 +62,10 @@ export const SidebarFacesOverlay = ({ media }: SidebarFaceOverlayProps) => {
   if (media.type != MediaType.Photo) return null
   if (media.thumbnail == null) return null
 
-  const faceBoxes = media.faces?.map(face => (
-    <FaceBox key={face.id} face={face} />
-  ))
+  // a person added by hand has no place on the photo
+  const faceBoxes = media.faces
+    ?.filter(face => !face.manual)
+    .map(face => <FaceBox key={face.id} face={face} />)
 
   let wrapperWidth = 1
   if (media.thumbnail.width * 0.75 < media.thumbnail.height) {

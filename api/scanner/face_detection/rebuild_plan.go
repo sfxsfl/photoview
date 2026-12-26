@@ -50,6 +50,28 @@ func overlap(a, b models.FaceRectangle) float64 {
 	return intersection / (area(a) + area(b) - intersection)
 }
 
+// withoutDismissed leaves out the found faces at a place the user said shows
+// no face.
+func withoutDismissed(found []foundFace, dismissed []models.FaceRectangle) []foundFace {
+	if len(dismissed) == 0 {
+		return found
+	}
+	kept := make([]foundFace, 0, len(found))
+	for _, f := range found {
+		isDismissed := false
+		for _, d := range dismissed {
+			if overlap(f.rectangle, d) >= samePlaceOverlap {
+				isDismissed = true
+				break
+			}
+		}
+		if !isDismissed {
+			kept = append(kept, f)
+		}
+	}
+	return kept
+}
+
 // matchOldFaces pairs the faces found on a photo with its faces before the
 // rebuild: a found face at the place of a face of a named person stays with
 // that person.

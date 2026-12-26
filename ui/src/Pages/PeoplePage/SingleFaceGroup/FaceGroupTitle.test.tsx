@@ -137,7 +137,7 @@ test('offers to take this person off the marked photos', async () => {
   const group = screen.getByRole('group', { name: 'Face' })
   expect(
     Array.from(group.querySelectorAll('button')).map(b => b.textContent)
-  ).toEqual(['Not Alicia', 'Someone else…'])
+  ).toEqual(['Not Alicia', 'Someone else…', 'Not a face'])
   // the person's own actions no longer act on photos
   expect(screen.queryByRole('button', { name: /Detach|Move faces/ })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Not Alicia' }))

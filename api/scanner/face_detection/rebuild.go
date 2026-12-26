@@ -35,6 +35,11 @@ func (fd *faceDetector) RebuildFaces(db *gorm.DB) error {
 	if err != nil {
 		return err
 	}
+	// places the user said show no face
+	dismissed, err := models.DismissedFaceRectangles(db)
+	if err != nil {
+		return errors.Wrap(err, "load dismissed faces")
+	}
 
 	// folders left out of face recognition in the folder explorer
 	folders, err := models.LoadFolderSettings(db)
@@ -64,6 +69,7 @@ func (fd *faceDetector) RebuildFaces(db *gorm.DB) error {
 			continue
 		}
 
+		found = withoutDismissed(found, dismissed[mediaID])
 		faces = append(faces, matchOldFaces(mediaID, scopes.ForAlbum(media.AlbumID), oldByMedia[mediaID], found)...)
 		searched = append(searched, mediaID)
 		updateRebuildStatus(func(s *RebuildStatus) { s.Done = i + 1 })
@@ -112,7 +118,8 @@ func loadOldFaces(db *gorm.DB) (map[int][]oldFace, map[int]map[int32]bool, error
 	}
 
 	var imageFaces []models.ImageFace
-	if err := db.Select("id", "media_id", "face_group_id", "rectangle").Find(&imageFaces).Error; err != nil {
+	// faces added by hand stay as they are
+	if err := db.Select("id", "media_id", "face_group_id", "rectangle").Where("manual = ?", false).Find(&imageFaces).Error; err != nil {
 		return nil, nil, errors.Wrap(err, "load faces")
 	}
 	byMedia := map[int][]oldFace{}
@@ -146,11 +153,12 @@ func saveRebuiltFaces(tx *gorm.DB, searched []int, faces []rebuiltFace, rejected
 	// the old faces of the photos searched, and what the user said about them
 	for start := 0; start < len(searched); start += batch {
 		ids := searched[start:min(start+batch, len(searched))]
-		oldFaceIDs := tx.Model(&models.ImageFace{}).Select("id").Where("media_id IN (?)", ids)
+		// faces added by hand are kept
+		oldFaceIDs := tx.Model(&models.ImageFace{}).Select("id").Where("media_id IN (?) AND manual = ?", ids, false)
 		if err := tx.Where("image_face_id IN (?)", oldFaceIDs).Delete(&models.FaceRejection{}).Error; err != nil {
 			return errors.Wrap(err, "delete old face rejections")
 		}
-		if err := tx.Where("media_id IN (?)", ids).Delete(&models.ImageFace{}).Error; err != nil {
+		if err := tx.Where("media_id IN (?) AND manual = ?", ids, false).Delete(&models.ImageFace{}).Error; err != nil {
 			return errors.Wrap(err, "delete old faces")
 		}
 	}
@@ -222,6 +230,13 @@ func saveRebuiltFaces(tx *gorm.DB, searched []int, faces []rebuiltFace, rejected
 			if err := tx.CreateInBatches(&keep, 200).Error; err != nil {
 				return errors.Wrap(err, "save face rejections")
 			}
+		}
+	}
+
+	// a person added by hand that is now found by face is there once
+	for start := 0; start < len(searched); start += batch {
+		if err := models.DeleteReplacedManualFaces(tx, searched[start:min(start+batch, len(searched))]); err != nil {
+			return errors.Wrap(err, "delete replaced manual faces")
 		}
 	}
 

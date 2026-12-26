@@ -58,7 +58,9 @@ func getSamplesFromDatabase(db *gorm.DB) ([]faceSample, error) {
 	}
 
 	var imageFaces []*models.ImageFace
+	// faces added by hand have no descriptor to compare
 	if err := db.Preload("Media", func(db *gorm.DB) *gorm.DB { return db.Select("id", "album_id") }).
+		Where("manual = ?", false).
 		Find(&imageFaces).Error; err != nil {
 		return nil, err
 	}
@@ -166,11 +168,16 @@ func (fd *faceDetector) DetectFaces(db *gorm.DB, media *models.Media) error {
 	// Faces are found once per photo. A scan creates new thumbnails e.g. when
 	// the cache moved; detecting the faces again would add every face a
 	// second time, and undo what the user corrected.
-	var existing int64
-	if err := db.Model(&models.ImageFace{}).Where("media_id = ?", media.ID).Count(&existing).Error; err != nil {
+	// Faces added by hand don't count: the photo may not have been searched
+	// yet. A place the user said shows no face means it was.
+	var existing, dismissed int64
+	if err := db.Model(&models.ImageFace{}).Where("media_id = ? AND manual = ?", media.ID, false).Count(&existing).Error; err != nil {
 		return err
 	}
-	if existing > 0 {
+	if err := db.Model(&models.DismissedFace{}).Where("media_id = ?", media.ID).Count(&dismissed).Error; err != nil {
+		return err
+	}
+	if existing+dismissed > 0 {
 		return nil
 	}
 
@@ -202,7 +209,8 @@ func (fd *faceDetector) DetectFaces(db *gorm.DB, media *models.Media) error {
 		}
 	}
 
-	return nil
+	// a person added by hand is now found by face: the found face replaces it
+	return models.DeleteReplacedManualFaces(db, []int{media.ID})
 }
 
 func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *models.Media, scope models.FaceScope, named map[int32]bool) error {
@@ -281,6 +289,24 @@ func (fd *faceDetector) MergeImageFaces(imageFaceIDs []int, destFaceGroupID int3
 			fd.samples[i].faceGroupID = destFaceGroupID
 		}
 	}
+}
+
+// RemoveImageFaces forgets the descriptors of deleted faces.
+func (fd *faceDetector) RemoveImageFaces(imageFaceIDs []int) {
+	fd.mutex.Lock()
+	defer fd.mutex.Unlock()
+
+	removed := make(map[int]bool, len(imageFaceIDs))
+	for _, id := range imageFaceIDs {
+		removed[id] = true
+	}
+	kept := fd.samples[:0]
+	for _, s := range fd.samples {
+		if !removed[s.imageFaceID] {
+			kept = append(kept, s)
+		}
+	}
+	fd.samples = kept
 }
 
 func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) ([]*models.ImageFace, error) {
