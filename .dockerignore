@@ -28,3 +28,4 @@ api/coverage*
 api/test-*-report.xml
 api/photo_cache
 api/*.cov
+local-cache/*
