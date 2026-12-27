@@ -17,6 +17,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/introspection"
 	"github.com/photoview/photoview/api/graphql/models"
 	"github.com/photoview/photoview/api/graphql/models/actions"
+	"github.com/photoview/photoview/api/scanner/face_detection"
 	gqlparser "github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -32,6 +33,7 @@ type Config = graphql.Config[ResolverRoot, DirectiveRoot, ComplexityRoot]
 
 type ResolverRoot interface {
 	Album() AlbumResolver
+	FaceAnalysisInfo() FaceAnalysisInfoResolver
 	FaceGroup() FaceGroupResolver
 	ImageFace() ImageFaceResolver
 	Media() MediaResolver
@@ -100,6 +102,15 @@ type ComplexityRoot struct {
 		Checksum func(childComplexity int) int
 		Key      func(childComplexity int) int
 		Media    func(childComplexity int) int
+	}
+
+	FaceAnalysisInfo struct {
+		AnalyzedAt    func(childComplexity int) int
+		Error         func(childComplexity int) int
+		Faces         func(childComplexity int) int
+		Paused        func(childComplexity int) int
+		ServiceOnline func(childComplexity int) int
+		State         func(childComplexity int) int
 	}
 
 	FaceGroup struct {
@@ -201,6 +212,7 @@ type ComplexityRoot struct {
 		Date               func(childComplexity int) int
 		Downloads          func(childComplexity int) int
 		Exif               func(childComplexity int) int
+		FaceAnalysis       func(childComplexity int) int
 		FaceOwnerGroupName func(childComplexity int) int
 		Faces              func(childComplexity int) int
 		Favorite           func(childComplexity int) int
@@ -280,6 +292,7 @@ type ComplexityRoot struct {
 		AddMediaTags                func(childComplexity int, mediaIds []int, tags []string) int
 		AddPersonToMedia            func(childComplexity int, mediaID int, faceGroupID *int, label *string) int
 		AddToPersonCollection       func(childComplexity int, id int, personIds []int, mediaIds []int) int
+		AnalyzeMediaFaces           func(childComplexity int, mediaID int) int
 		AssignImageFaces            func(childComplexity int, imageFaceIDs []int, faceGroupID *int, label *string) int
 		AuthorizeGuest              func(childComplexity int) int
 		AuthorizeUser               func(childComplexity int, username string, password string) int
@@ -546,6 +559,9 @@ type AlbumResolver interface {
 	SharedWith(ctx context.Context, obj *models.Album) ([]*models.AlbumShare, error)
 	CanUpload(ctx context.Context, obj *models.Album) (bool, error)
 }
+type FaceAnalysisInfoResolver interface {
+	State(ctx context.Context, obj *face_detection.MediaAnalysis) (models.FaceAnalysisState, error)
+}
 type FaceGroupResolver interface {
 	ImageFaces(ctx context.Context, obj *models.FaceGroup, paginate *models.Pagination, order *models.PhotoOrder, seed *int, year *int) ([]*models.ImageFace, error)
 	Years(ctx context.Context, obj *models.FaceGroup) ([]int, error)
@@ -577,6 +593,7 @@ type MediaResolver interface {
 
 	CanEditFaces(ctx context.Context, obj *models.Media) (bool, error)
 	FaceOwnerGroupName(ctx context.Context, obj *models.Media) (*string, error)
+	FaceAnalysis(ctx context.Context, obj *models.Media) (*face_detection.MediaAnalysis, error)
 	PersonCollections(ctx context.Context, obj *models.Media) ([]*models.PersonCollection, error)
 	CanShare(ctx context.Context, obj *models.Media) (bool, error)
 	SharedWith(ctx context.Context, obj *models.Media) ([]*models.MediaShare, error)
@@ -603,6 +620,7 @@ type MutationResolver interface {
 	SetGuestUser(ctx context.Context, userID *int) (*models.User, error)
 	AddPersonToMedia(ctx context.Context, mediaID int, faceGroupID *int, label *string) (*models.FaceGroup, error)
 	DismissImageFaces(ctx context.Context, imageFaceIDs []int) (int, error)
+	AnalyzeMediaFaces(ctx context.Context, mediaID int) (*face_detection.MediaAnalysis, error)
 	FavoriteMedia(ctx context.Context, mediaID int, favorite bool) (*models.Media, error)
 	SetMediaTrashed(ctx context.Context, mediaID int, trashed bool) (*models.Media, error)
 	RotateMedia(ctx context.Context, mediaID int, degrees int) (*models.Media, error)
@@ -959,6 +977,43 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.DuplicateMediaSet.Media(childComplexity), true
+
+	case "FaceAnalysisInfo.analyzedAt":
+		if e.ComplexityRoot.FaceAnalysisInfo.AnalyzedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceAnalysisInfo.AnalyzedAt(childComplexity), true
+	case "FaceAnalysisInfo.error":
+		if e.ComplexityRoot.FaceAnalysisInfo.Error == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceAnalysisInfo.Error(childComplexity), true
+	case "FaceAnalysisInfo.faces":
+		if e.ComplexityRoot.FaceAnalysisInfo.Faces == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceAnalysisInfo.Faces(childComplexity), true
+	case "FaceAnalysisInfo.paused":
+		if e.ComplexityRoot.FaceAnalysisInfo.Paused == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceAnalysisInfo.Paused(childComplexity), true
+	case "FaceAnalysisInfo.serviceOnline":
+		if e.ComplexityRoot.FaceAnalysisInfo.ServiceOnline == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceAnalysisInfo.ServiceOnline(childComplexity), true
+	case "FaceAnalysisInfo.state":
+		if e.ComplexityRoot.FaceAnalysisInfo.State == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceAnalysisInfo.State(childComplexity), true
 
 	case "FaceGroup.coverFace":
 		if e.ComplexityRoot.FaceGroup.CoverFace == nil {
@@ -1400,6 +1455,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Media.Exif(childComplexity), true
+	case "Media.faceAnalysis":
+		if e.ComplexityRoot.Media.FaceAnalysis == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Media.FaceAnalysis(childComplexity), true
 	case "Media.faceOwnerGroupName":
 		if e.ComplexityRoot.Media.FaceOwnerGroupName == nil {
 			break
@@ -1770,6 +1831,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.AddToPersonCollection(childComplexity, args["id"].(int), args["personIds"].([]int), args["mediaIds"].([]int)), true
+	case "Mutation.analyzeMediaFaces":
+		if e.ComplexityRoot.Mutation.AnalyzeMediaFaces == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_analyzeMediaFaces_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.AnalyzeMediaFaces(childComplexity, args["mediaID"].(int)), true
 	case "Mutation.assignImageFaces":
 		if e.ComplexityRoot.Mutation.AssignImageFaces == nil {
 			break
@@ -3576,6 +3648,24 @@ func (ec *executionContext) childFields_DuplicateMediaSet(ctx context.Context, f
 	return nil, fmt.Errorf("no field named %q was found under type DuplicateMediaSet", field.Name)
 }
 
+func (ec *executionContext) childFields_FaceAnalysisInfo(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "state":
+		return ec.fieldContext_FaceAnalysisInfo_state(ctx, field)
+	case "faces":
+		return ec.fieldContext_FaceAnalysisInfo_faces(ctx, field)
+	case "error":
+		return ec.fieldContext_FaceAnalysisInfo_error(ctx, field)
+	case "analyzedAt":
+		return ec.fieldContext_FaceAnalysisInfo_analyzedAt(ctx, field)
+	case "paused":
+		return ec.fieldContext_FaceAnalysisInfo_paused(ctx, field)
+	case "serviceOnline":
+		return ec.fieldContext_FaceAnalysisInfo_serviceOnline(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type FaceAnalysisInfo", field.Name)
+}
+
 func (ec *executionContext) childFields_FaceGroup(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -3800,6 +3890,8 @@ func (ec *executionContext) childFields_Media(ctx context.Context, field graphql
 		return ec.fieldContext_Media_canEditFaces(ctx, field)
 	case "faceOwnerGroupName":
 		return ec.fieldContext_Media_faceOwnerGroupName(ctx, field)
+	case "faceAnalysis":
+		return ec.fieldContext_Media_faceAnalysis(ctx, field)
 	case "personCollections":
 		return ec.fieldContext_Media_personCollections(ctx, field)
 	case "canShare":
@@ -4471,6 +4563,20 @@ func (ec *executionContext) field_Mutation_addToPersonCollection_args(ctx contex
 		return nil, err
 	}
 	args["mediaIds"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_analyzeMediaFaces_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "mediaID",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNID2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["mediaID"] = arg0
 	return args, nil
 }
 
@@ -7282,6 +7388,144 @@ func (ec *executionContext) fieldContext_DuplicateMediaSet_media(_ context.Conte
 	return fc, nil
 }
 
+func (ec *executionContext) _FaceAnalysisInfo_state(ctx context.Context, field graphql.CollectedField, obj *face_detection.MediaAnalysis) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceAnalysisInfo_state(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.FaceAnalysisInfo().State(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v models.FaceAnalysisState) graphql.Marshaler {
+			return ec.marshalNFaceAnalysisState2githubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceAnalysisState(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceAnalysisInfo_state(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceAnalysisInfo", field, true, true, "FaceAnalysisState")
+}
+
+func (ec *executionContext) _FaceAnalysisInfo_faces(ctx context.Context, field graphql.CollectedField, obj *face_detection.MediaAnalysis) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceAnalysisInfo_faces(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Faces, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceAnalysisInfo_faces(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceAnalysisInfo", field, false, false, "Int")
+}
+
+func (ec *executionContext) _FaceAnalysisInfo_error(ctx context.Context, field graphql.CollectedField, obj *face_detection.MediaAnalysis) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceAnalysisInfo_error(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Error, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_FaceAnalysisInfo_error(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceAnalysisInfo", field, false, false, "String")
+}
+
+func (ec *executionContext) _FaceAnalysisInfo_analyzedAt(ctx context.Context, field graphql.CollectedField, obj *face_detection.MediaAnalysis) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceAnalysisInfo_analyzedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.AnalyzedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
+			return ec.marshalOTime2ᚖtimeᚐTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_FaceAnalysisInfo_analyzedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceAnalysisInfo", field, false, false, "Time")
+}
+
+func (ec *executionContext) _FaceAnalysisInfo_paused(ctx context.Context, field graphql.CollectedField, obj *face_detection.MediaAnalysis) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceAnalysisInfo_paused(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Paused, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceAnalysisInfo_paused(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceAnalysisInfo", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _FaceAnalysisInfo_serviceOnline(ctx context.Context, field graphql.CollectedField, obj *face_detection.MediaAnalysis) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceAnalysisInfo_serviceOnline(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ServiceOnline, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceAnalysisInfo_serviceOnline(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceAnalysisInfo", field, false, false, "Boolean")
+}
+
 func (ec *executionContext) _FaceGroup_id(ctx context.Context, field graphql.CollectedField, obj *models.FaceGroup) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -9379,6 +9623,38 @@ func (ec *executionContext) fieldContext_Media_faceOwnerGroupName(_ context.Cont
 	return graphql.NewScalarFieldContext("Media", field, true, true, "String")
 }
 
+func (ec *executionContext) _Media_faceAnalysis(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Media_faceAnalysis(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Media().FaceAnalysis(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *face_detection.MediaAnalysis) graphql.Marshaler {
+			return ec.marshalOFaceAnalysisInfo2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋscannerᚋface_detectionᚐMediaAnalysis(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Media_faceAnalysis(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Media",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceAnalysisInfo(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Media_personCollections(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -11394,6 +11670,63 @@ func (ec *executionContext) fieldContext_Mutation_dismissImageFaces(ctx context.
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_dismissImageFaces_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_analyzeMediaFaces(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_analyzeMediaFaces(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().AnalyzeMediaFaces(ctx, fc.Args["mediaID"].(int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal *face_detection.MediaAnalysis
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *face_detection.MediaAnalysis) graphql.Marshaler {
+			return ec.marshalNFaceAnalysisInfo2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋscannerᚋface_detectionᚐMediaAnalysis(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_analyzeMediaFaces(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceAnalysisInfo(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_analyzeMediaFaces_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -20048,6 +20381,65 @@ func (ec *executionContext) _DuplicateMediaSet(ctx context.Context, sel ast.Sele
 	return out
 }
 
+var faceAnalysisInfoImplementors = []string{"FaceAnalysisInfo"}
+
+func (ec *executionContext) _FaceAnalysisInfo(ctx context.Context, sel ast.SelectionSet, obj *face_detection.MediaAnalysis) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, faceAnalysisInfoImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("FaceAnalysisInfo")
+		case "state":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._FaceAnalysisInfo_state(ctx, field, obj)
+				})
+		case "faces":
+			out.Values[i] = ec._FaceAnalysisInfo_faces(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "error":
+			out.Values[i] = ec._FaceAnalysisInfo_error(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "analyzedAt":
+			out.Values[i] = ec._FaceAnalysisInfo_analyzedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "paused":
+			out.Values[i] = ec._FaceAnalysisInfo_paused(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "serviceOnline":
+			out.Values[i] = ec._FaceAnalysisInfo_serviceOnline(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var faceGroupImplementors = []string{"FaceGroup"}
 
 func (ec *executionContext) _FaceGroup(ctx context.Context, sel ast.SelectionSet, obj *models.FaceGroup) graphql.Marshaler {
@@ -20752,6 +21144,12 @@ func (ec *executionContext) _Media(ctx context.Context, sel ast.SelectionSet, ob
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Media_faceOwnerGroupName(ctx, field, obj)
 				})
+		case "faceAnalysis":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Media_faceAnalysis(ctx, field, obj)
+				})
 		case "personCollections":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -21294,6 +21692,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "dismissImageFaces":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_dismissImageFaces(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "analyzeMediaFaces":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_analyzeMediaFaces(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -23355,6 +23760,24 @@ func (ec *executionContext) marshalNDuplicateMediaSet2ᚖgithubᚗcomᚋphotovie
 	return ec._DuplicateMediaSet(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNFaceAnalysisInfo2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋscannerᚋface_detectionᚐMediaAnalysis(ctx context.Context, sel ast.SelectionSet, v *face_detection.MediaAnalysis) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "FaceAnalysisInfo!")
+		return graphql.Null
+	}
+	return ec._FaceAnalysisInfo(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNFaceAnalysisState2githubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceAnalysisState(ctx context.Context, v any) (models.FaceAnalysisState, error) {
+	var res models.FaceAnalysisState
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNFaceAnalysisState2githubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceAnalysisState(ctx context.Context, sel ast.SelectionSet, v models.FaceAnalysisState) graphql.Marshaler {
+	return v
+}
+
 func (ec *executionContext) marshalNFaceGroup2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceGroupᚄ(ctx context.Context, sel ast.SelectionSet, v []*models.FaceGroup) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
@@ -24262,6 +24685,13 @@ func (ec *executionContext) marshalODuplicateMatch2ᚖgithubᚗcomᚋphotoview�
 		return graphql.Null
 	}
 	return v
+}
+
+func (ec *executionContext) marshalOFaceAnalysisInfo2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋscannerᚋface_detectionᚐMediaAnalysis(ctx context.Context, sel ast.SelectionSet, v *face_detection.MediaAnalysis) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._FaceAnalysisInfo(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOFloat2ᚖfloat64(ctx context.Context, v any) (*float64, error) {

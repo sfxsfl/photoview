@@ -92,6 +92,11 @@ models:
         resolver: true
       years:
         resolver: true
+  FaceAnalysisInfo:
+    model: github.com/photoview/photoview/api/scanner/face_detection.MediaAnalysis
+    fields:
+      state:
+        resolver: true
   PersonCollection:
     model: github.com/photoview/photoview/api/graphql/models.PersonCollection
     fields:

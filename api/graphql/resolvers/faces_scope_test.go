@@ -164,6 +164,11 @@ func TestFacesOfGroupForNonMember(t *testing.T) {
 	assert.ErrorIs(t, err, ErrFacesOfOtherGroup)
 	_, err = m.AddPersonToMedia(ctxOf(admin), media.ID, nil, &label)
 	assert.ErrorIs(t, err, ErrFacesOfOtherGroup)
+	_, err = m.AnalyzeMediaFaces(ctxOf(admin), media.ID)
+	assert.ErrorIs(t, err, ErrFacesOfOtherGroup)
+	analysis, err := mr.FaceAnalysis(ctxOf(admin), media)
+	require.NoError(t, err)
+	assert.Nil(t, analysis, "no analysis state for who may not change the persons")
 	_, err = m.AssignImageFaces(ctxOf(admin), []int{999999}, nil, &label)
 	assert.ErrorIs(t, err, ErrFacesGone)
 

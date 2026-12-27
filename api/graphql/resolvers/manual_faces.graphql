@@ -10,6 +10,37 @@ extend type Mutation {
   find them again. A person added by hand is taken off the photo. Returns how many were deleted
   """
   dismissImageFaces(imageFaceIDs: [ID!]!): Int! @isAuthorized
+
+  """
+  Have the faces of a photo found again, next before all other photos. Names, "is not"
+  answers and places without a face stay. Returns the state of its analysis
+  """
+  analyzeMediaFaces(mediaID: ID!): FaceAnalysisInfo! @isAuthorized
+}
+
+enum FaceAnalysisState {
+  "the face service is to analyze the photo"
+  PENDING
+  "the face service analyzed the photo"
+  DONE
+  "the face service could not read the photo"
+  FAILED
+  "the built-in model finds the faces while scanning"
+  BUILT_IN
+}
+
+"How far the face analysis of a photo got"
+type FaceAnalysisInfo {
+  state: FaceAnalysisState!
+  "the faces found"
+  faces: Int!
+  "why the photo could not be analyzed"
+  error: String
+  analyzedAt: Time
+  "the face service is paused in the settings"
+  paused: Boolean!
+  "the face service asked for photos in the last few minutes"
+  serviceOnline: Boolean!
 }
 
 extend type Media {
@@ -17,4 +48,6 @@ extend type Media {
   canEditFaces: Boolean!
   "The group whose persons the faces of the photo belong to; null for the photos of one user"
   faceOwnerGroupName: String
+  "How far the face analysis of the photo got; null for who may not change its persons"
+  faceAnalysis: FaceAnalysisInfo
 }

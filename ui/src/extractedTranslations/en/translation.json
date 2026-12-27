@@ -790,6 +790,17 @@
       }
     },
     "people": {
+      "analysis": {
+        "again": "Detect faces again",
+        "detect": "Detect faces",
+        "done_one": "Face recognition found 1 face ({{date}}).",
+        "done_other": "Face recognition found {{count}} faces ({{date}}).",
+        "failed": "Face recognition could not read the photo: {{error}}",
+        "offline": "Waiting for face recognition: the face service has not been in touch for a while.",
+        "paused": "Waiting for face recognition: it is paused in the settings.",
+        "pending": "Face recognition is analyzing the photo…",
+        "retry": "Try again"
+      },
       "collections": "Groups of people",
       "other_group": "The persons on this photo are managed by the group \"{{group}}\": only its members can change them.",
       "title": "People"

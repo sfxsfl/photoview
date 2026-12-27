@@ -137,10 +137,16 @@ func ExternalQueue(db *gorm.DB, limit int) ([]ExternalQueueItem, int64, error) {
 	if config.Paused {
 		return items, pending, nil
 	}
+	// the photos a user asked for come first, also from left out folders
+	asked := priorityIDs()
+	isAsked := make(map[int]bool, len(asked))
+	for _, id := range asked {
+		isAsked[id] = true
+	}
 	for offset := 0; len(items) < limit; offset += limit {
 		var page []ExternalQueueItem
-		err := pendingQuery(db, model).
-			Select("media.id, media.path, media.rotation").
+		err := priorityFirst(pendingQuery(db, model).
+			Select("media.id, media.path, media.rotation"), asked).
 			Order(namedFacesFirst).Order("media.id").
 			Offset(offset).Limit(limit).
 			Scan(&page).Error
@@ -148,7 +154,7 @@ func ExternalQueue(db *gorm.DB, limit int) ([]ExternalQueueItem, int64, error) {
 			return nil, 0, err
 		}
 		for _, item := range page {
-			if folders.FacesExcluded(path.Dir(item.Path)) {
+			if folders.FacesExcluded(path.Dir(item.Path)) && !isAsked[item.ID] {
 				pending--
 				continue
 			}
@@ -190,7 +196,11 @@ func ApplyExternalResult(db *gorm.DB, r ExternalResult) error {
 		if len(msg) > 500 {
 			msg = msg[:500]
 		}
-		return applier.applyExternal(db, &media, r.Model, nil, msg)
+		if err := applier.applyExternal(db, &media, r.Model, nil, msg); err != nil {
+			return err
+		}
+		dropPriority(media.ID)
+		return nil
 	}
 
 	found := make([]foundFace, 0, len(r.Faces))
@@ -205,7 +215,11 @@ func ApplyExternalResult(db *gorm.DB, r ExternalResult) error {
 		found = append(found, f)
 	}
 
-	return applier.applyExternal(db, &media, r.Model, found, "")
+	if err := applier.applyExternal(db, &media, r.Model, found, ""); err != nil {
+		return err
+	}
+	dropPriority(media.ID)
+	return nil
 }
 
 func externalFoundFace(f *ExternalFace, model string) (foundFace, error) {

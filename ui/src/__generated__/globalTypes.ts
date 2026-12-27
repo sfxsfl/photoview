@@ -13,6 +13,13 @@
 /**
  * What Photoview does with a folder and, unless set otherwise, its subfolders
  */
+export enum FaceAnalysisState {
+  BUILT_IN = 'BUILT_IN',
+  DONE = 'DONE',
+  FAILED = 'FAILED',
+  PENDING = 'PENDING',
+}
+
 export enum FolderMode {
   EXCLUDE = 'EXCLUDE',
   NORMAL = 'NORMAL',

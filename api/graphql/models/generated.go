@@ -327,6 +327,69 @@ func (e DuplicateMatch) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+type FaceAnalysisState string
+
+const (
+	// the face service is to analyze the photo
+	FaceAnalysisStatePending FaceAnalysisState = "PENDING"
+	// the face service analyzed the photo
+	FaceAnalysisStateDone FaceAnalysisState = "DONE"
+	// the face service could not read the photo
+	FaceAnalysisStateFailed FaceAnalysisState = "FAILED"
+	// the built-in model finds the faces while scanning
+	FaceAnalysisStateBuiltIn FaceAnalysisState = "BUILT_IN"
+)
+
+var AllFaceAnalysisState = []FaceAnalysisState{
+	FaceAnalysisStatePending,
+	FaceAnalysisStateDone,
+	FaceAnalysisStateFailed,
+	FaceAnalysisStateBuiltIn,
+}
+
+func (e FaceAnalysisState) IsValid() bool {
+	switch e {
+	case FaceAnalysisStatePending, FaceAnalysisStateDone, FaceAnalysisStateFailed, FaceAnalysisStateBuiltIn:
+		return true
+	}
+	return false
+}
+
+func (e FaceAnalysisState) String() string {
+	return string(e)
+}
+
+func (e *FaceAnalysisState) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = FaceAnalysisState(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid FaceAnalysisState", str)
+	}
+	return nil
+}
+
+func (e FaceAnalysisState) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *FaceAnalysisState) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e FaceAnalysisState) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
 // Supported language translations of the user interface
 type LanguageTranslation string
 

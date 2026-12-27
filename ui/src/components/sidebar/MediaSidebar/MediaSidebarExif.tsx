@@ -41,27 +41,31 @@ const ExifDetails = ({ media }: ExifDetailsProps) => {
     }, {} as { [key: string]: string | number })
 
     if (exif.dateShot && String(exif.dateShot).trim().length > 0) {
-      exif.dateShot = String(exif.dateShot).trim();
-      const dateString = String(exif.dateShot);
+      exif.dateShot = String(exif.dateShot).trim()
+      const dateString = String(exif.dateShot)
 
       // Parse as ISO (RFC3339 is a subset of ISO8601)
-      const dt = DateTime.fromISO(dateString, { setZone: true });
+      const dt = DateTime.fromISO(dateString, { setZone: true })
 
       if (dt.isValid) {
         // Format date and time parts in user's translation locale, but as "naive" (no shifting)
-        const dtLocalized = dt.setLocale(i18n.language);
-        const localeDate = dtLocalized.toLocaleString(DateTime.DATE_MED);
-        const localeTime = dtLocalized.toLocaleString(DateTime.TIME_WITH_SECONDS);
+        const dtLocalized = dt.setLocale(i18n.language)
+        const localeDate = dtLocalized.toLocaleString(DateTime.DATE_MED)
+        const localeTime = dtLocalized.toLocaleString(
+          DateTime.TIME_WITH_SECONDS
+        )
 
         // Check if the original string contains timezone information
-        const hasTimezone = /(?:[zZ]|[+-]\d{2}:\d{2}|[+-]\d{4})$/.test(dateString);
+        const hasTimezone = /(?:[zZ]|[+-]\d{2}:\d{2}|[+-]\d{4})$/.test(
+          dateString
+        )
         if (hasTimezone) {
           // Get the offset in ±HH:MM
-          const offset = dt.toFormat('ZZ');
-          exif.dateShot = `${localeDate} ${localeTime} ${offset}`;
+          const offset = dt.toFormat('ZZ')
+          exif.dateShot = `${localeDate} ${localeTime} ${offset}`
         } else {
           // No timezone in original - show only date and time
-          exif.dateShot = `${localeDate} ${localeTime}`;
+          exif.dateShot = `${localeDate} ${localeTime}`
         }
       }
     }
@@ -72,8 +76,9 @@ const ExifDetails = ({ media }: ExifDetailsProps) => {
 
     const coords = media.exif.coordinates
     if (!isNil(coords)) {
-      exif.coordinates =
-        `${Math.round(coords.latitude * 1000000) / 1000000}, ${Math.round(coords.longitude * 1000000) / 1000000}`
+      exif.coordinates = `${Math.round(coords.latitude * 1000000) / 1000000}, ${
+        Math.round(coords.longitude * 1000000) / 1000000
+      }`
     }
 
     const exposurePrograms = exposureProgramsLookup(t)

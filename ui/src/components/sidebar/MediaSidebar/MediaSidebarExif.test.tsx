@@ -123,7 +123,6 @@ describe('ExifDetails', () => {
 })
 
 describe('ExifDetails dateShot formatting', () => {
-
   const createMediaWithDateShot = (dateShot: string): MediaSidebarMedia => ({
     id: '1730',
     title: 'media_name.jpg',
@@ -154,14 +153,18 @@ describe('ExifDetails dateShot formatting', () => {
 
       expect(screen.getByText('Date shot')).toBeInTheDocument()
       // Should show medium date format, time, and timezone offset WITHOUT abbreviation
-      expect(screen.getByText(/Jul 15, 2023.*2:30:45 PM.*\+02:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/Jul 15, 2023.*2:30:45 PM.*\+02:00$/)
+      ).toBeInTheDocument()
     })
 
     test('formats RFC3339 with negative timezone offset', () => {
       const media = createMediaWithDateShot('2023-12-15T10:15:30-08:00')
       render(<ExifDetails media={media} />)
 
-      expect(screen.getByText(/Dec 15, 2023.*10:15:30 AM.*-08:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/Dec 15, 2023.*10:15:30 AM.*-08:00$/)
+      ).toBeInTheDocument()
     })
 
     test('formats RFC3339 with fractional timezone offset', () => {
@@ -169,7 +172,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // India Standard Time with +05:30 offset, no abbreviation
-      expect(screen.getByText(/Jun 1, 2023.*4:45:12 PM.*\+05:30$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/Jun 1, 2023.*4:45:12 PM.*\+05:30$/)
+      ).toBeInTheDocument()
     })
 
     test('formats RFC3339 UTC with Z suffix', () => {
@@ -177,7 +182,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Should show UTC offset but no abbreviation
-      expect(screen.getByText(/May 10, 2023.*12:00:00 PM.*\+00:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/May 10, 2023.*12:00:00 PM.*\+00:00$/)
+      ).toBeInTheDocument()
     })
 
     test('formats RFC3339 with +0000 format', () => {
@@ -185,7 +192,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Should detect +0000 as timezone and show +00:00 offset
-      expect(screen.getByText(/Jan 1, 2023.*12:00:00 PM.*\+00:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/Jan 1, 2023.*12:00:00 PM.*\+00:00$/)
+      ).toBeInTheDocument()
     })
   })
 
@@ -241,7 +250,9 @@ describe('ExifDetails dateShot formatting', () => {
       const { rerender } = render(<ExifDetails media={mediaWithTz} />)
 
       // English locale DATE_MED format with timezone
-      expect(screen.getByText(/Nov 5, 2023.*3:20:10 PM.*\+01:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/Nov 5, 2023.*3:20:10 PM.*\+01:00$/)
+      ).toBeInTheDocument()
 
       // Test without timezone - should use English formatting but no timezone
       const mediaNoTz = createMediaWithDateShot('2023-11-05T15:20:10')
@@ -258,7 +269,9 @@ describe('ExifDetails dateShot formatting', () => {
       const { rerender } = render(<ExifDetails media={mediaWithTz} />)
 
       // German locale DATE_MED format with timezone
-      expect(screen.getByText(/5\. Nov\. 2023.*15:20:10.*\+01:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/5\. Nov\. 2023.*15:20:10.*\+01:00$/)
+      ).toBeInTheDocument()
 
       // Test without timezone - should use German formatting but no timezone
       const mediaNoTz = createMediaWithDateShot('2023-11-05T15:20:10')
@@ -275,7 +288,9 @@ describe('ExifDetails dateShot formatting', () => {
       const { rerender } = render(<ExifDetails media={mediaWithTz} />)
 
       // French DATE_MED format with timezone
-      expect(screen.getByText(/25 déc\. 2023.*20:45:30.*\+01:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/25 déc\. 2023.*20:45:30.*\+01:00$/)
+      ).toBeInTheDocument()
 
       // Test without timezone
       const mediaNoTz = createMediaWithDateShot('2023-12-25T20:45:30')
@@ -291,7 +306,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Spanish locale formatting with timezone
-      expect(screen.getByText(/20 jul 2023.*14:15:30.*-05:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/20 jul 2023.*14:15:30.*-05:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Danish (da) translation language', () => {
@@ -301,7 +318,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Danish locale formatting with timezone
-      expect(screen.getByText(/15\. jun\. 2023 12\.30\.45 \+02:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/15\. jun\. 2023 12\.30\.45 \+02:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Italian (it) translation language', () => {
@@ -311,7 +330,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Italian locale formatting with timezone
-      expect(screen.getByText(/10 set 2023.*11:20:15.*\+02:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/10 set 2023.*11:20:15.*\+02:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Portuguese (pt) translation language', () => {
@@ -321,7 +342,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Portuguese locale formatting with timezone
-      expect(screen.getByText(/10 de set\. de 2023.*11:20:15.*-03:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/10 de set\. de 2023.*11:20:15.*-03:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Polish (pl) translation language', () => {
@@ -331,7 +354,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Polish locale formatting with timezone
-      expect(screen.getByText(/12 sie 2023.*16:00:00.*\+02:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/12 sie 2023.*16:00:00.*\+02:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Ukrainian (uk) translation language', () => {
@@ -341,7 +366,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Ukrainian locale formatting with timezone
-      expect(screen.getByText(/12 серп\. 2023.*16:00:00.*\+03:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/12 серп\. 2023.*16:00:00.*\+03:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Swedish (sv) translation language', () => {
@@ -351,7 +378,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Swedish locale formatting with timezone
-      expect(screen.getByText(/15 maj 2023.*14:30:00.*\+02:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/15 maj 2023.*14:30:00.*\+02:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Japanese (ja) translation language', () => {
@@ -361,7 +390,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Japanese locale formatting with timezone
-      expect(screen.getByText(/2023年4月12日.*8:15:45.*-07:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/2023年4月12日.*8:15:45.*-07:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Basque (eu) translation language', () => {
@@ -371,7 +402,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Basque locale formatting with timezone
-      expect(screen.getByText(/2023.*mar.*20.*10:30:00.*\+01:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/2023.*mar.*20.*10:30:00.*\+01:00$/)
+      ).toBeInTheDocument()
     })
 
     test('handles invalid translation language gracefully', () => {
@@ -382,7 +415,9 @@ describe('ExifDetails dateShot formatting', () => {
 
       // Should fall back gracefully and still format the date
       expect(screen.getByText('Date shot')).toBeInTheDocument()
-      expect(screen.getByText(/May 15, 2023.*2:30:00 PM.*\+01:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/May 15, 2023.*2:30:00 PM.*\+01:00$/)
+      ).toBeInTheDocument()
     })
 
     test('handles empty string translation language', () => {
@@ -393,7 +428,9 @@ describe('ExifDetails dateShot formatting', () => {
 
       // Should handle empty string gracefully
       expect(screen.getByText('Date shot')).toBeInTheDocument()
-      expect(screen.getByText(/Jan 15, 2023.*12:00:00 PM.*-05:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/Jan 15, 2023.*12:00:00 PM.*-05:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Russian (ru) translation language', () => {
@@ -403,7 +440,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Russian locale formatting with timezone
-      expect(screen.getByText(/23 февр\. 2023.*12:15:30.*\+03:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/23 февр\. 2023.*12:15:30.*\+03:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Traditional Chinese Hong Kong (zh-HK) translation language', () => {
@@ -413,7 +452,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Traditional Chinese HK locale formatting with timezone
-      expect(screen.getByText(/2023年10月1日 下午3:30:00 \+08:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/2023年10月1日 下午3:30:00 \+08:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Traditional Chinese Taiwan (zh-TW) translation language', () => {
@@ -423,7 +464,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Traditional Chinese TW locale formatting with timezone
-      expect(screen.getByText(/2023年10月10日 下午4:45:00 \+08:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/2023年10月10日 下午4:45:00 \+08:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Simplified Chinese (zh-CN) translation language', () => {
@@ -433,7 +476,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Simplified Chinese locale formatting with timezone
-      expect(screen.getByText(/2023年10月1日.*15:30:00.*\+08:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/2023年10月1日.*15:30:00.*\+08:00$/)
+      ).toBeInTheDocument()
     })
 
     test('uses Turkish (tr) translation language', () => {
@@ -443,7 +488,9 @@ describe('ExifDetails dateShot formatting', () => {
       render(<ExifDetails media={media} />)
 
       // Turkish locale formatting with timezone
-      expect(screen.getByText(/19 May 2023.*13:45:25.*\+03:00$/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/19 May 2023.*13:45:25.*\+03:00$/)
+      ).toBeInTheDocument()
     })
   })
 
@@ -467,7 +514,9 @@ describe('ExifDetails dateShot formatting', () => {
         if (shouldHaveTz) {
           expect(screen.getByText(/[+-]\d{2}:\d{2}$/)).toBeInTheDocument()
         } else {
-          expect(screen.getByText(/^\w+ \d+, \d+ \d+:\d+:\d+ [AP]M$/)).toBeInTheDocument()
+          expect(
+            screen.getByText(/^\w+ \d+, \d+ \d+:\d+:\d+ [AP]M$/)
+          ).toBeInTheDocument()
           expect(screen.queryByText(/[+-]\d{2}:\d{2}/)).not.toBeInTheDocument()
         }
 
@@ -479,10 +528,22 @@ describe('ExifDetails dateShot formatting', () => {
 
     test('handles edge case timezone offsets', () => {
       const testCases = [
-        { input: '2023-01-01T12:00:00+14:00', expected: /Jan 1, 2023.*12:00:00 PM.*\+14:00$/ }, // Max positive
-        { input: '2023-01-01T12:00:00-12:00', expected: /Jan 1, 2023.*12:00:00 PM.*-12:00$/ },  // Max negative
-        { input: '2023-01-01T12:00:00+05:45', expected: /Jan 1, 2023.*12:00:00 PM.*\+05:45$/ }, // Nepal time
-        { input: '2023-01-01T12:00:00+09:30', expected: /Jan 1, 2023.*12:00:00 PM.*\+09:30$/ }, // Adelaide
+        {
+          input: '2023-01-01T12:00:00+14:00',
+          expected: /Jan 1, 2023.*12:00:00 PM.*\+14:00$/,
+        }, // Max positive
+        {
+          input: '2023-01-01T12:00:00-12:00',
+          expected: /Jan 1, 2023.*12:00:00 PM.*-12:00$/,
+        }, // Max negative
+        {
+          input: '2023-01-01T12:00:00+05:45',
+          expected: /Jan 1, 2023.*12:00:00 PM.*\+05:45$/,
+        }, // Nepal time
+        {
+          input: '2023-01-01T12:00:00+09:30',
+          expected: /Jan 1, 2023.*12:00:00 PM.*\+09:30$/,
+        }, // Adelaide
       ]
 
       testCases.forEach(({ input, expected }, index) => {
@@ -533,9 +594,15 @@ describe('ExifDetails dateShot formatting', () => {
   describe('Format consistency validation', () => {
     test('always follows consistent format structure', () => {
       const testCases = [
-        { input: '2023-04-10T15:20:25-07:00', pattern: /^Apr 10, 2023 3:20:25 PM -07:00$/ },
+        {
+          input: '2023-04-10T15:20:25-07:00',
+          pattern: /^Apr 10, 2023 3:20:25 PM -07:00$/,
+        },
         { input: '2023-04-10T15:20:25', pattern: /^Apr 10, 2023 3:20:25 PM$/ },
-        { input: '2023-04-10T15:20:25Z', pattern: /^Apr 10, 2023 3:20:25 PM \+00:00$/ },
+        {
+          input: '2023-04-10T15:20:25Z',
+          pattern: /^Apr 10, 2023 3:20:25 PM \+00:00$/,
+        },
       ]
 
       testCases.forEach(({ input, pattern }, index) => {

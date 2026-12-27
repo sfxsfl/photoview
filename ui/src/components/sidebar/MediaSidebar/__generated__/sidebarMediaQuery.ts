@@ -3,7 +3,7 @@
 // @generated
 // This file was automatically generated and should not be edited.
 
-import { MediaType } from "./../../../../__generated__/globalTypes";
+import { MediaType, FaceAnalysisState } from "./../../../../__generated__/globalTypes";
 
 // ====================================================
 // GraphQL query operation: sidebarMediaQuery
@@ -229,6 +229,28 @@ export interface sidebarMediaQuery_media_personCollections {
   name: string;
 }
 
+export interface sidebarMediaQuery_media_faceAnalysis {
+  __typename: "FaceAnalysisInfo";
+  state: FaceAnalysisState;
+  /**
+   * the faces found
+   */
+  faces: number;
+  /**
+   * why the photo could not be analyzed
+   */
+  error: string | null;
+  analyzedAt: any | null;
+  /**
+   * the face service is paused in the settings
+   */
+  paused: boolean;
+  /**
+   * the face service asked for photos in the last few minutes
+   */
+  serviceOnline: boolean;
+}
+
 export interface sidebarMediaQuery_media {
   __typename: "Media";
   id: string;
@@ -272,6 +294,10 @@ export interface sidebarMediaQuery_media {
    * The group whose persons the faces of the photo belong to; null for the photos of one user
    */
   faceOwnerGroupName: string | null;
+  /**
+   * How far the face analysis of the photo got; null for who may not change its persons
+   */
+  faceAnalysis: sidebarMediaQuery_media_faceAnalysis | null;
   /**
    * The groups of people the user sees that this photo was added to by hand
    */

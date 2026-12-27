@@ -758,6 +758,16 @@
       }
     },
     "people": {
+      "analysis": {
+        "again": "",
+        "detect": "",
+        "done_other": "",
+        "failed": "",
+        "offline": "",
+        "paused": "",
+        "pending": "",
+        "retry": ""
+      },
       "collections": "",
       "other_group": "",
       "title": "人物"

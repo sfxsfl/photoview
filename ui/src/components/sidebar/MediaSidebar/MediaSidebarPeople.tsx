@@ -26,6 +26,7 @@ import {
   dismissImageFaces,
   dismissImageFacesVariables,
 } from '../../../Pages/PeoplePage/SingleFaceGroup/__generated__/dismissImageFaces'
+import MediaFaceAnalysis from './MediaFaceAnalysis'
 import OwnerGroupBadge from '../../../Pages/PeoplePage/OwnerGroupBadge'
 import Modal from '../../../primitives/Modal'
 import AddToPersonCollectionModal from '../../../Pages/PersonCollectionPage/AddToPersonCollectionModal'
@@ -468,6 +469,12 @@ const MediaSidebarPeople = ({ media }: MediaSidebarFacesProps) => {
             }}
           />
         </div>
+      )}
+      {canEdit && (
+        <MediaFaceAnalysis
+          media={media}
+          faceCount={faces.filter(face => !face.manual).length}
+        />
       )}
       <MediaSidebarPersonCollections media={media} canEdit={canEdit} />
     </SidebarSection>

@@ -790,6 +790,17 @@
       }
     },
     "people": {
+      "analysis": {
+        "again": "Gesichter neu erkennen",
+        "detect": "Gesichter erkennen",
+        "done_one": "Die Gesichtserkennung hat 1 Gesicht gefunden ({{date}}).",
+        "done_other": "Die Gesichtserkennung hat {{count}} Gesichter gefunden ({{date}}).",
+        "failed": "Die Gesichtserkennung konnte das Foto nicht lesen: {{error}}",
+        "offline": "Wartet auf die Gesichtserkennung: der Gesichtserkennungs-Dienst hat sich länger nicht gemeldet.",
+        "paused": "Wartet auf die Gesichtserkennung: sie ist in den Einstellungen pausiert.",
+        "pending": "Die Gesichtserkennung analysiert das Foto…",
+        "retry": "Erneut versuchen"
+      },
       "collections": "Personengruppen",
       "other_group": "Die Personen auf diesem Foto verwaltet die Gruppe „{{group}}“: nur ihre Mitglieder können sie ändern.",
       "title": "Personen"

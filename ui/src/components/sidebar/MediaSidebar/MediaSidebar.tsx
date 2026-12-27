@@ -32,6 +32,7 @@ import {
   sidebarMediaQuery_media_exif,
   sidebarMediaQuery_media_faces,
   sidebarMediaQuery_media_personCollections,
+  sidebarMediaQuery_media_faceAnalysis,
   sidebarMediaQuery_media_thumbnail,
   sidebarMediaQuery_media_videoMetadata,
 } from './__generated__/sidebarMediaQuery'
@@ -99,6 +100,14 @@ export const SIDEBAR_MEDIA_QUERY = gql`
       }
       canEditFaces
       faceOwnerGroupName
+      faceAnalysis {
+        state
+        faces
+        error
+        analyzedAt
+        paused
+        serviceOnline
+      }
       personCollections {
         id
         name
@@ -294,6 +303,7 @@ export interface MediaSidebarMedia {
   faces?: sidebarMediaQuery_media_faces[]
   canEditFaces?: boolean
   faceOwnerGroupName?: string | null
+  faceAnalysis?: sidebarMediaQuery_media_faceAnalysis | null
   personCollections?: sidebarMediaQuery_media_personCollections[]
   downloads?: sidebarDownloadQuery_media_downloads[]
   album?: {
