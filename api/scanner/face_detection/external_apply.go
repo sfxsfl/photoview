@@ -123,21 +123,50 @@ func (fd *faceDetector) applyExternal(db *gorm.DB, media *models.Media, model st
 			}
 		}
 
+		// the faces without a person get theirs together, besides the persons
+		// faces kept
+		var queries []faceQuery
+		var queried []int
+		keptPersons := map[int32]bool{}
+		for i := range faces {
+			if faces[i].faceGroupID != 0 {
+				keptPersons[faces[i].faceGroupID] = true
+			}
+		}
+		for i := range faces {
+			if faces[i].faceGroupID != 0 {
+				continue
+			}
+			notThese := map[int32]bool{}
+			for id := range rejected[faces[i].oldFaceID] {
+				notThese[id] = true
+			}
+			for id := range keptPersons {
+				notThese[id] = true
+			}
+			queries = append(queries, faceQuery{
+				descriptor: faces[i].found.descriptor,
+				model:      faces[i].found.model,
+				mediaID:    media.ID,
+				scope:      scope,
+				small:      faces[i].found.small,
+				named:      named,
+				rejected:   notThese,
+			})
+			queried = append(queried, i)
+		}
+		matches := map[int]int32{}
+		for k, match := range classifyFaces(samples, queries) {
+			matches[queried[k]] = match
+		}
+
 		for i := range faces {
 			f := &faces[i]
 			groupID := int(f.faceGroupID)
 			// a face keeps being confirmed while it keeps its person
 			confirmed := groupID != 0 && oldConfirmed[f.oldFaceID]
 			if groupID == 0 {
-				match := classifyFace(samples, faceQuery{
-					descriptor: f.found.descriptor,
-					model:      f.found.model,
-					mediaID:    media.ID,
-					scope:      scope,
-					small:      f.found.small,
-					named:      named,
-					rejected:   rejected[f.oldFaceID],
-				})
+				match := matches[i]
 				if match >= 0 {
 					groupID = int(match)
 				} else {

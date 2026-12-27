@@ -22,9 +22,20 @@ test('the search filters the people to merge', async () => {
         {
           request: {
             query: MY_FACES_QUERY,
-            variables: { limit: 2000, offset: 0 },
+            variables: { limit: 200, offset: 0 },
           },
           result: { data: { myFaceGroups: groups } },
+        },
+        {
+          request: {
+            query: MY_FACES_QUERY,
+            variables: { limit: 200, offset: 0, search: 'Lena' },
+          },
+          result: {
+            data: {
+              myFaceGroups: groups.filter(g => g.label.startsWith('Lena')),
+            },
+          },
         },
       ]}
     >
@@ -48,4 +59,8 @@ test('the search filters the people to merge', async () => {
   expect(screen.getByText('Lena U.')).toBeInTheDocument()
   expect(screen.queryByText('Thorsten')).not.toBeInTheDocument()
   expect(screen.queryByText('Margit')).not.toBeInTheDocument()
+
+  // the server is searched too, for people beyond the first ones listed
+  expect(await screen.findByText('Lena B.')).toBeInTheDocument()
+  expect(screen.queryByText('Thorsten')).not.toBeInTheDocument()
 })

@@ -83,6 +83,8 @@ type SelectFaceGroupTableProps = {
   >
   title: string
   frozen: boolean
+  // the search, for a list that is searched on the server
+  onSearchChange?(search: string): void
 }
 
 const SelectFaceGroupTable = ({
@@ -91,6 +93,7 @@ const SelectFaceGroupTable = ({
   toggleSelectedFaceGroup,
   title,
   frozen,
+  onSearchChange,
 }: SelectFaceGroupTableProps) => {
   const { t } = useTranslation()
 
@@ -124,7 +127,10 @@ const SelectFaceGroupTable = ({
               <TextField
                 fullWidth
                 value={searchValue}
-                onChange={e => setSearchValue(e.target.value)}
+                onChange={e => {
+                  setSearchValue(e.target.value)
+                  onSearchChange?.(e.target.value)
+                }}
                 placeholder={t(
                   'people_page.tableselect_face_group.search_faces_placeholder',
                   'Search faces...'

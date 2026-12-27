@@ -44,8 +44,11 @@ type ImageFace {
 }
 
 extend type Query {
-  "The persons the user sees, named first, most photos first; onlyNamed leaves out those without a name"
-  myFaceGroups(paginate: Pagination, onlyNamed: Boolean): [FaceGroup!]! @isAuthorized
+  """
+  The persons the user sees, named first, most photos first; onlyNamed leaves out those
+  without a name, search keeps those whose name contains it, case ignored
+  """
+  myFaceGroups(paginate: Pagination, onlyNamed: Boolean, search: String): [FaceGroup!]! @isAuthorized
 
   "Get a particular `FaceGroup` specified by its ID"
   faceGroup(id: ID!): FaceGroup! @isAuthorized

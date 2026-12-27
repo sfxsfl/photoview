@@ -86,4 +86,5 @@ export interface myFacesVariables {
   limit?: number | null;
   offset?: number | null;
   onlyNamed?: boolean | null;
+  search?: string | null;
 }

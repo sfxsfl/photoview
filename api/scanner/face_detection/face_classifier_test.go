@@ -137,3 +137,32 @@ func TestClassifyFaceByConfirmedFaces(t *testing.T) {
 		t.Errorf("Dagmar is still recognized by her confirmed faces, got %d", got)
 	}
 }
+
+// Mike's face (larger, first) looks a bit like Alicia (1), Alicia's face looks
+// much more like her: one by one, Mike took Alicia and Alicia got Mike (2).
+func TestClassifyFacesTogether(t *testing.T) {
+	named := map[int32]bool{1: true, 2: true}
+	samples := []faceSample{
+		sample(0.0, 1, 10), sample(0.01, 1, 11), sample(0.02, 1, 12),
+		{descriptor: descriptorAt2(0.5), faceGroupID: 2, mediaID: 13},
+		{descriptor: descriptorAt2(0.51), faceGroupID: 2, mediaID: 14},
+	}
+	// Mike: about 0.042 from Alicia's faces, 0.09 from his own
+	mike := make([]float32, 128)
+	mike[0], mike[1] = 0.05, 0.2
+	alicia := descriptorAt(0.01)
+	queries := []faceQuery{
+		{descriptor: mike, mediaID: 99, named: named},
+		{descriptor: alicia, mediaID: 99, named: named},
+	}
+	if got := classifyFace(samples, queries[0]); got != 1 {
+		t.Fatalf("by itself Mike's face is closest to Alicia, got %d", got)
+	}
+	got := classifyFaces(samples, queries)
+	if got[1] != 1 {
+		t.Errorf("expected Alicia's face to be Alicia, got %d", got[1])
+	}
+	if got[0] != 2 {
+		t.Errorf("expected Mike's face to be Mike, got %v", got)
+	}
+}

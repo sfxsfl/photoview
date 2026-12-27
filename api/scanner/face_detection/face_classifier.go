@@ -107,9 +107,15 @@ type faceQuery struct {
 	rejected map[int32]bool
 }
 
-// classifyFace returns the person the face belongs to, or -1 when no person
-// matches clearly enough.
-func classifyFace(samples []faceSample, q faceQuery) int32 {
+// personCandidate is how close a face is to a person: the mean distance to
+// the person's nearest faces.
+type personCandidate struct {
+	faceGroupID int32
+	distance    float32
+}
+
+// personCandidates returns the persons the face may be, the closest first.
+func personCandidates(samples []faceSample, q faceQuery) []personCandidate {
 	// persons already on the photo
 	taken := map[int32]bool{}
 	for i := range samples {
@@ -145,20 +151,13 @@ func classifyFace(samples []faceSample, q faceQuery) int32 {
 		nearest[s.faceGroupID] = insertNearest(nearest[s.faceGroupID], descriptorDistance(s.descriptor, q.descriptor))
 	}
 
-	type candidate struct {
-		faceGroupID int32
-		distance    float32
-	}
-	candidates := make([]candidate, 0, len(nearest))
+	candidates := make([]personCandidate, 0, len(nearest))
 	for id, distances := range nearest {
 		var sum float32
 		for _, d := range distances {
 			sum += d
 		}
-		candidates = append(candidates, candidate{id, sum / float32(len(distances))})
-	}
-	if len(candidates) == 0 {
-		return -1
+		candidates = append(candidates, personCandidate{id, sum / float32(len(distances))})
 	}
 	sort.Slice(candidates, func(i, j int) bool {
 		if candidates[i].distance != candidates[j].distance {
@@ -166,29 +165,88 @@ func classifyFace(samples []faceSample, q faceQuery) int32 {
 		}
 		return candidates[i].faceGroupID < candidates[j].faceGroupID
 	})
+	return candidates
+}
 
-	best := candidates[0]
-	second := float32(math.Inf(1))
-	if len(candidates) > 1 {
-		second = candidates[1].distance
-	}
-
+// distanceLimit is how close a face must be to the person to be theirs.
+func distanceLimit(q faceQuery, faceGroupID int32) float32 {
 	metric := metricFor(q.model)
 	limit := metric.unnamedMax
-	if q.named[best.faceGroupID] {
+	if q.named[faceGroupID] {
 		limit = metric.namedMax
 	}
 	if q.small {
 		limit = min(limit, metric.smallMax)
 	}
+	return limit
+}
 
-	if best.distance > limit || best.distance > clearMatchRatio*second {
+// classifyFace returns the person the face belongs to, or -1 when no person
+// is close enough, or two persons are about as close.
+func classifyFace(samples []faceSample, q faceQuery) int32 {
+	candidates := personCandidates(samples, q)
+	if len(candidates) == 0 {
+		return -1
+	}
+	best := candidates[0]
+	second := float32(math.Inf(1))
+	if len(candidates) > 1 {
+		second = candidates[1].distance
+	}
+	if best.distance > distanceLimit(q, best.faceGroupID) || best.distance > clearMatchRatio*second {
 		return -1
 	}
 	return best.faceGroupID
 }
 
-// insertNearest keeps the nearestFacesPerPerson smallest distances, sorted.
+// classifyFaces gives the faces of one photo their persons together: the
+// closest face and person first, then the next. A person is on a photo once;
+// one by one, a face that looks a bit like a person would take the person
+// from the face that is really theirs, which then gets someone else, e.g.
+// two siblings swapped. Returns the person of each face, -1 for none.
+func classifyFaces(samples []faceSample, queries []faceQuery) []int32 {
+	result := make([]int32, len(queries))
+	candidates := make([][]personCandidate, len(queries))
+	type pair struct {
+		face int
+		personCandidate
+	}
+	var pairs []pair
+	for i, q := range queries {
+		result[i] = -1
+		candidates[i] = personCandidates(samples, q)
+		for _, c := range candidates[i] {
+			if c.distance <= distanceLimit(q, c.faceGroupID) {
+				pairs = append(pairs, pair{i, c})
+			}
+		}
+	}
+	sort.SliceStable(pairs, func(a, b int) bool { return pairs[a].distance < pairs[b].distance })
+
+	decided := make([]bool, len(queries))
+	used := map[int32]bool{}
+	for _, p := range pairs {
+		if decided[p.face] || used[p.faceGroupID] {
+			continue
+		}
+		// the person must be clearly closer than the next one still free
+		second := float32(math.Inf(1))
+		for _, c := range candidates[p.face] {
+			if c.faceGroupID != p.faceGroupID && !used[c.faceGroupID] {
+				second = c.distance
+				break
+			}
+		}
+		decided[p.face] = true
+		if p.distance > clearMatchRatio*second {
+			continue
+		}
+		result[p.face] = p.faceGroupID
+		used[p.faceGroupID] = true
+	}
+	return result
+}
+
 func insertNearest(distances []float32, d float32) []float32 {
 	i := sort.Search(len(distances), func(i int) bool { return distances[i] > d })
 	if i >= nearestFacesPerPerson {

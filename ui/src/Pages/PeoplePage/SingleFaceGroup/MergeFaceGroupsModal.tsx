@@ -24,6 +24,9 @@ import {
 } from './__generated__/combineFaces'
 import { singleFaceGroup_faceGroup } from './__generated__/singleFaceGroup'
 
+// how many people the dialog lists at once
+export const MERGE_LIST_LIMIT = 200
+
 export const COMBINE_FACES_MUTATION = gql`
   mutation combineFaces($destID: ID!, $srcIDs: [ID!]!) {
     combineFaceGroups(
@@ -65,14 +68,28 @@ const MergeFaceGroupsModal = ({
   const { t } = useTranslation()
 
   const navigate = useNavigate()
-  // all people with a face each: only loaded once the dialog opens, as the
-  // dialog is part of every person's page
-  // the people with the most photos: there may be many thousand without a
-  // name, each with a photo or two
-  const { data } = useQuery<myFaces, myFacesVariables>(MY_FACES_QUERY, {
+  // The people with the most photos, or those whose name contains the
+  // search: there may be many thousand without a name, and every one shown
+  // loads a picture. Only loaded once the dialog opens, as the dialog is part
+  // of every person's page.
+  const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [search])
+  const { data: currentData, previousData } = useQuery<
+    myFaces,
+    myFacesVariables
+  >(MY_FACES_QUERY, {
     skip: state === MergeFaceGroupsModalState.Closed,
-    variables: { limit: 2000, offset: 0 },
+    variables: {
+      limit: MERGE_LIST_LIMIT,
+      offset: 0,
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    },
   })
+  const data = currentData ?? previousData
   const [combineFacesMutation] = useMutation<
     combineFaces,
     combineFacesVariables
@@ -285,6 +302,7 @@ const MergeFaceGroupsModal = ({
           preselectedDestinationFaceGroup !== undefined
         }
         faceGroups={filteredFaceGroups}
+        onSearchChange={setSearch}
         selectedFaceGroups={selectedFaceGroups}
         toggleSelectedFaceGroup={face => {
           if (face === null) return

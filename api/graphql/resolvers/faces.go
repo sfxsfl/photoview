@@ -8,6 +8,7 @@ package resolvers
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/photoview/photoview/api/database"
@@ -525,7 +526,7 @@ func (r *mutationResolver) DetachImageFaces(ctx context.Context, imageFaceIDs []
 }
 
 // MyFaceGroups is the resolver for the myFaceGroups field.
-func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagination, onlyNamed *bool) ([]*models.FaceGroup, error) {
+func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagination, onlyNamed *bool, search *string) ([]*models.FaceGroup, error) {
 	db := r.DB(ctx)
 	user := auth.UserFromContext(ctx)
 	if user == nil {
@@ -553,6 +554,11 @@ func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagin
 
 	if onlyNamed != nil && *onlyNamed {
 		faceGroupQuery = faceGroupQuery.Where("face_groups.label IS NOT NULL AND face_groups.label <> ''")
+	}
+	if search != nil && strings.TrimSpace(*search) != "" {
+		// "!" escapes, as a backslash means different things to the databases
+		pattern := "%" + strings.NewReplacer("!", "!!", "%", "!%", "_", "!_").Replace(strings.ToLower(strings.TrimSpace(*search))) + "%"
+		faceGroupQuery = faceGroupQuery.Where("LOWER(face_groups.label) LIKE ? ESCAPE '!'", pattern)
 	}
 
 	var faceGroups []*models.FaceGroup
