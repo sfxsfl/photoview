@@ -791,6 +791,7 @@
     },
     "people": {
       "collections": "Groups of people",
+      "other_group": "The persons on this photo are managed by the group \"{{group}}\": only its members can change them.",
       "title": "People"
     },
     "shared_with": {

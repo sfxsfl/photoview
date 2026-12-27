@@ -126,6 +126,17 @@ test('viewers who may not change persons see no actions', () => {
   expect(screen.queryByRole('button', { name: '+ Add person' })).toBeNull()
 })
 
+test('who is no member of the group managing the persons is told so', () => {
+  renderPeople({
+    ...media([face('1', 'Alicia')], false),
+    faceOwnerGroupName: 'Family',
+  })
+  expect(screen.getByTestId('faces-other-group')).toHaveTextContent(
+    'managed by the group "Family"'
+  )
+  expect(screen.queryByRole('button', { name: 'Face actions' })).toBeNull()
+})
+
 describe('faces without a name on a group photo', () => {
   test('are removed together, people with a name stay', async () => {
     const dismissed = vi.fn(() => ({ data: { dismissImageFaces: 2 } }))

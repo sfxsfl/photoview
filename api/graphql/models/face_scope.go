@@ -50,6 +50,19 @@ func VisibleFaceGroupIDs(db *gorm.DB, userID int) *gorm.DB {
 		Where("face_groups.owner_user_id = ? OR face_groups.owner_user_group_id IN (?)", userID, userGroupIDs(db, userID))
 }
 
+// UserInScope reports whether the user's persons include those of the scope:
+// it is the user's own, or that of one of their groups.
+func UserInScope(db *gorm.DB, userID int, scope FaceScope) (bool, error) {
+	if scope.UserGroupID != 0 {
+		var count int64
+		err := db.Table("user_group_members").
+			Where("user_group_id = ? AND user_id = ?", scope.UserGroupID, userID).
+			Count(&count).Error
+		return count > 0, err
+	}
+	return scope.UserID == userID, nil
+}
+
 // FaceScopes gives the scope of the photos of each album.
 type FaceScopes struct {
 	byAlbum map[int]FaceScope

@@ -437,6 +437,18 @@ const MediaSidebarPeople = ({ media }: MediaSidebarFacesProps) => {
           ))}
         </ul>
       )}
+      {!canEdit && faces.length > 0 && media.faceOwnerGroupName && (
+        <p
+          className="px-4 mt-3 text-sm text-gray-600 dark:text-gray-400"
+          data-testid="faces-other-group"
+        >
+          {t(
+            'sidebar.people.other_group',
+            'The persons on this photo are managed by the group "{{group}}": only its members can change them.',
+            { group: media.faceOwnerGroupName }
+          )}
+        </p>
+      )}
       {canEdit && (
         <div className="px-4 mt-3 flex flex-wrap gap-2">
           <Button className="px-3" onClick={() => setAdding(true)}>

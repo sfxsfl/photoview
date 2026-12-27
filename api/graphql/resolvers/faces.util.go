@@ -35,6 +35,23 @@ func userAlbumIDsQuery(db *gorm.DB, user *models.User) *gorm.DB {
 // not change them.
 var ErrFacesGone = errors.New("none of the chosen faces could be changed: the photo may have been analyzed again meanwhile; please reload the page")
 
+// ErrFacesOfOtherGroup is returned for faces of the persons of a group the
+// user is no member of, e.g. an admin who owns the group's folder.
+var ErrFacesOfOtherGroup = errors.New("the persons on these photos belong to a group you are not a member of: only its members may change them")
+
+// noFacesError tells why none of the faces could be changed: they belong to
+// persons the user may not change, or they are gone.
+func noFacesError(tx *gorm.DB, imageFaceIDs []int) error {
+	var count int64
+	if err := tx.Model(&models.ImageFace{}).Where("id IN (?)", imageFaceIDs).Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return ErrFacesOfOtherGroup
+	}
+	return ErrFacesGone
+}
+
 // ErrCoverFaceNotOfPerson is returned when the face chosen to show a person
 // is not one of theirs.
 var ErrCoverFaceNotOfPerson = errors.New("this face is not one of this person's; please reload the page")

@@ -38,6 +38,9 @@ func (r *mutationResolver) UnassignImageFaces(ctx context.Context, imageFaceIDs 
 		if err != nil {
 			return err
 		}
+		if len(imageFaces) == 0 && len(imageFaceIDs) > 0 {
+			return noFacesError(tx, imageFaceIDs)
+		}
 
 		oldGroups := []*models.FaceGroup{}
 		seenGroups := map[int]bool{}
@@ -131,7 +134,7 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 			return err
 		}
 		if len(imageFaces) == 0 {
-			return ErrFacesGone
+			return noFacesError(tx, imageFaceIDs)
 		}
 		owner, err := facesOwner(tx, imageFaces)
 		if err != nil {

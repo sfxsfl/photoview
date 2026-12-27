@@ -33,7 +33,20 @@ func (r *mediaResolver) CanEditFaces(ctx context.Context, obj *models.Media) (bo
 		Count(&count).Error; err != nil {
 		return false, err
 	}
-	return count > 0, nil
+	if count == 0 {
+		return false, nil
+	}
+
+	// the persons of a group's photos are its members': an admin who owns
+	// the folder but is no member sees them, and may not change them
+	scope, err := models.MediaFaceScope(db, obj)
+	if err != nil {
+		return false, err
+	}
+	if scope.IsZero() {
+		return true, nil
+	}
+	return models.UserInScope(db, user.ID, scope)
 }
 
 // FaceOwnerGroupName is the resolver for the faceOwnerGroupName field.
@@ -98,6 +111,13 @@ func (r *mutationResolver) AddPersonToMedia(ctx context.Context, mediaID int, fa
 		if err != nil {
 			return err
 		}
+		if !owner.IsZero() {
+			if in, err := models.UserInScope(tx, user.ID, owner); err != nil {
+				return err
+			} else if !in {
+				return ErrFacesOfOtherGroup
+			}
+		}
 
 		if faceGroupID != nil {
 			group, err := userOwnedFaceGroup(tx, user, *faceGroupID)
@@ -157,6 +177,9 @@ func (r *mutationResolver) DismissImageFaces(ctx context.Context, imageFaceIDs [
 		imageFaces, err := getUserOwnedImageFaces(tx, user, imageFaceIDs)
 		if err != nil {
 			return err
+		}
+		if len(imageFaces) == 0 && len(imageFaceIDs) > 0 {
+			return noFacesError(tx, imageFaceIDs)
 		}
 
 		groups := []*models.FaceGroup{}

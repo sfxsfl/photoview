@@ -116,3 +116,58 @@ func TestFaceGroupsPerOwner(t *testing.T) {
 		assert.Nil(t, name)
 	})
 }
+
+// An admin who owns a group's folder but is no member sees the faces on its
+// photos, but is not offered to change them, and is told why when trying.
+func TestFacesOfGroupForNonMember(t *testing.T) {
+	test_utils.FilesystemTest(t)
+	db := test_utils.DatabaseTest(t)
+	face_detection.InitializeFaceDetector(db)
+
+	pass := "secret"
+	admin, err := models.RegisterUser(db, "admin", &pass, true)
+	require.NoError(t, err)
+	stefan, err := models.RegisterUser(db, "stefan", &pass, false)
+	require.NoError(t, err)
+
+	familyAlbum := &models.Album{Title: "Family", Path: "/Bilder/Family"}
+	require.NoError(t, db.Create(familyAlbum).Error)
+	require.NoError(t, db.Model(admin).Association("Albums").Append(familyAlbum))
+	family := &models.UserGroup{Name: "Family"}
+	require.NoError(t, db.Create(family).Error)
+	require.NoError(t, db.Model(family).Association("Members").Append(stefan))
+	require.NoError(t, db.Model(family).Association("Albums").Append(familyAlbum))
+
+	name := "Alicia"
+	alicia := &models.FaceGroup{Label: &name}
+	alicia.SetScope(models.FaceScope{UserGroupID: family.ID})
+	require.NoError(t, db.Create(alicia).Error)
+	media := &models.Media{Title: "a.jpg", Path: "/Bilder/Family/a.jpg", AlbumID: familyAlbum.ID, Type: models.MediaTypePhoto}
+	require.NoError(t, db.Create(media).Error)
+	face := &models.ImageFace{FaceGroupID: alicia.ID, MediaID: media.ID}
+	require.NoError(t, db.Create(face).Error)
+
+	r := &Resolver{database: db}
+	ctxOf := func(u *models.User) context.Context { return auth.AddUserToContext(context.Background(), u) }
+	mr := &mediaResolver{r}
+
+	canEdit, err := mr.CanEditFaces(ctxOf(admin), media)
+	require.NoError(t, err)
+	assert.False(t, canEdit, "the admin is no member of the group")
+	canEdit, err = mr.CanEditFaces(ctxOf(stefan), media)
+	require.NoError(t, err)
+	assert.True(t, canEdit, "a member may")
+
+	m := &mutationResolver{r}
+	label := "Paula"
+	_, err = m.AssignImageFaces(ctxOf(admin), []int{face.ID}, nil, &label)
+	assert.ErrorIs(t, err, ErrFacesOfOtherGroup)
+	_, err = m.AddPersonToMedia(ctxOf(admin), media.ID, nil, &label)
+	assert.ErrorIs(t, err, ErrFacesOfOtherGroup)
+	_, err = m.AssignImageFaces(ctxOf(admin), []int{999999}, nil, &label)
+	assert.ErrorIs(t, err, ErrFacesGone)
+
+	result, err := m.AssignImageFaces(ctxOf(stefan), []int{face.ID}, nil, &label)
+	require.NoError(t, err)
+	assert.Equal(t, 1, result.Moved)
+}

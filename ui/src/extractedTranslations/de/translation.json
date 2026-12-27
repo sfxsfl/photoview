@@ -791,6 +791,7 @@
     },
     "people": {
       "collections": "Personengruppen",
+      "other_group": "Die Personen auf diesem Foto verwaltet die Gruppe „{{group}}“: nur ihre Mitglieder können sie ändern.",
       "title": "Personen"
     },
     "shared_with": {
