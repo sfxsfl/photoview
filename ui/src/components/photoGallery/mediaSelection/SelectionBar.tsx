@@ -10,6 +10,7 @@ import ShareSelectionDialog from './ShareSelectionDialog'
 import MoveSelectionDialog from './MoveSelectionDialog'
 import SelectionSlideshow from './SelectionSlideshow'
 import TagSelectionDialog from '../../tags/TagSelectionDialog'
+import AddToPersonCollectionModal from '../../../Pages/PersonCollectionPage/AddToPersonCollectionModal'
 import { usePageMediaActions } from './pageMediaActions'
 import {
   FAVORITE_MEDIA_LIST_MUTATION,
@@ -41,6 +42,7 @@ type Dialog =
   | 'trash'
   | 'slideshow'
   | 'tags'
+  | 'collection'
   | null
 
 type BarButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -292,6 +294,15 @@ const SelectionBarContent = ({
           {t('selection.action.tags', 'Tags')}
         </BarButton>
       )}
+      <BarButton
+        title={t(
+          'selection.action.person_collection_hint',
+          'Add the photos to a group of people, e.g. group photos of people without a name'
+        )}
+        onClick={() => setDialog('collection')}
+      >
+        {t('selection.action.person_collection', 'Group of people')}
+      </BarButton>
       {info?.canShare && (
         <BarButton onClick={() => setDialog('share')}>
           {t('selection.action.share', 'Share')}
@@ -452,6 +463,22 @@ const SelectionBarContent = ({
           mediaIDs={ordered}
           tags={info?.tags ?? []}
           onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'collection' && (
+        <AddToPersonCollectionModal
+          open
+          mediaIDs={ordered}
+          onClose={() => setDialog(null)}
+          onAdded={name =>
+            setMessage({
+              text: t(
+                'selection.message.person_collection',
+                '{{count}} photos added to "{{name}}".',
+                { count: ordered.length, name }
+              ),
+            })
+          }
         />
       )}
       {dialog === 'slideshow' && (

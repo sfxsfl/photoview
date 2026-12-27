@@ -128,7 +128,7 @@ func TestUserGroups(t *testing.T) {
 		require.NoError(t, err)
 		assert.False(t, owns)
 
-		_, err = actions.SetAlbumCover(db, son, media[0].ID)
+		_, err = actions.SetAlbumCover(db, son, media[0].ID, nil)
 		assert.EqualError(t, err, "forbidden")
 	})
 

@@ -13,6 +13,8 @@ const StyledContainer = styled.div<{ $besidePanel: boolean }>`
   position: fixed;
   width: 100vw;
   height: 100vh;
+  /* the visible height: on a phone 100vh reaches under the browser's bars */
+  height: 100dvh;
   background-color: black;
   color: white;
   top: 0;
@@ -43,6 +45,20 @@ const PreventScroll = createGlobalStyle`
      leaves its stacking everywhere else exactly as it was. */
   [data-sidebar] {
     z-index: 110 !important;
+  }
+
+  /* Dialogs opened from the info panel, e.g. "Who is it?", above both */
+  [data-modal] {
+    z-index: 120 !important;
+  }
+
+  /* On a phone the panel covers the whole viewer instead of leaving a strip
+     at the top where the viewer's own buttons were cut off; its header with
+     the close button stays at the top. */
+  @media (max-width: 1023px) {
+    [data-sidebar] {
+      top: 0 !important;
+    }
   }
 `
 

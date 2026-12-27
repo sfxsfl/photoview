@@ -8,7 +8,7 @@ const group = (id: string, label: string | null) => ({
   label,
   ownerGroupName: null,
   imageFaceCount: 1,
-  imageFaces: [],
+  coverFace: null,
 })
 
 test('the search keeps only matching people', () => {

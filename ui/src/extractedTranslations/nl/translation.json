@@ -213,6 +213,7 @@
       "title": ""
     },
     "face_action": {
+      "cover": "",
       "group": "",
       "hint": "",
       "menu": "",
@@ -254,13 +255,87 @@
       "rename": ""
     },
     "recognize_unlabeled_faces_button": "Herken onbekende gezichten",
+    "remove_unnamed": {
+      "button_one": "",
+      "button_other": "",
+      "confirm": "",
+      "description_one": "",
+      "description_other": "",
+      "title": ""
+    },
     "selection": {
       "clear": "",
+      "cover_one": "",
+      "cover_set": "",
       "detached": "",
       "dismissed": ""
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Zoek gezichten..."
+    }
+  },
+  "person_collection": {
+    "add": {
+      "create": "",
+      "description_media_one": "",
+      "description_media_other": "",
+      "description_person": "",
+      "new": "",
+      "title": ""
+    },
+    "delete": {
+      "description": "",
+      "title": ""
+    },
+    "editor": {
+      "chosen_one": "",
+      "chosen_other": "",
+      "description": "",
+      "name": "",
+      "name_placeholder": "",
+      "title_edit": "",
+      "title_new": ""
+    },
+    "error": {
+      "empty": "",
+      "gone": "",
+      "media": "",
+      "name": "",
+      "name_taken": "",
+      "owner": ""
+    },
+    "list": {
+      "people": "",
+      "title": ""
+    },
+    "new": {
+      "button": "",
+      "title": ""
+    },
+    "page": {
+      "added_count_one": "",
+      "added_count_other": "",
+      "empty": "",
+      "group": "",
+      "how_to_add": "",
+      "not_added": "",
+      "people": "",
+      "remove_photos": "",
+      "removed_one": "",
+      "removed_other": "",
+      "removed_some_one": "",
+      "removed_some_other": ""
+    },
+    "person": {
+      "add": "",
+      "add_hint": "",
+      "added": ""
+    },
+    "photo_count_one": "",
+    "photo_count_other": "",
+    "sidebar": {
+      "add": "",
+      "remove": ""
     }
   },
   "person_view": {
@@ -318,6 +393,8 @@
       "export": "",
       "favorite": "",
       "move": "",
+      "person_collection": "",
+      "person_collection_hint": "",
       "restore": "",
       "rotate": "",
       "share": "",
@@ -365,6 +442,10 @@
       "title": "",
       "zip": "",
       "zip_description": ""
+    },
+    "message": {
+      "person_collection_one": "",
+      "person_collection_other": ""
     },
     "move": {
       "description_one": "",
@@ -602,6 +683,11 @@
   "sidebar": {
     "album": {
       "album_cover": "Albumhoes",
+      "cover_for": "",
+      "cover_hint": "",
+      "cover_reset_done": "",
+      "cover_set": "",
+      "cover_set_for": "",
       "download": {
         "high-resolutions": {
           "description": "Hoge resolutie jpegs of RAW foto's",
@@ -704,6 +790,7 @@
       }
     },
     "people": {
+      "collections": "",
       "title": "Personen"
     },
     "shared_with": {

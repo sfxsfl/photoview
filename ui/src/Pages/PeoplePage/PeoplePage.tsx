@@ -6,6 +6,8 @@ import styled from 'styled-components'
 import { Link, useParams } from 'react-router-dom'
 import SingleFaceGroup from './SingleFaceGroup/SingleFaceGroup'
 import PersonViewEditor from '../PersonViewPage/PersonViewEditor'
+import PersonCollectionEditor from '../PersonCollectionPage/PersonCollectionEditor'
+import PersonCollectionCards from '../PersonCollectionPage/PersonCollectionCards'
 import { useNavigate } from 'react-router-dom'
 import { Button, TextField } from '../../primitives/form/Input'
 import FaceCircleImage from './FaceCircleImage'
@@ -35,7 +37,7 @@ export const MY_FACES_QUERY = gql`
       label
       ownerGroupName
       imageFaceCount
-      imageFaces(paginate: { limit: 1 }) {
+      coverFace {
         id
         rectangle {
           minX
@@ -225,7 +227,7 @@ type FaceGroupProps = {
 }
 
 export const FaceGroup = ({ group }: FaceGroupProps) => {
-  const previewFace = group.imageFaces[0]
+  const previewFace = group.coverFace
   const [editLabel, setEditLabel] = useState(false)
 
   return (
@@ -270,6 +272,7 @@ export const PeoplePage = () => {
   )
 
   const [viewEditorOpen, setViewEditorOpen] = useState(false)
+  const [collectionEditorOpen, setCollectionEditorOpen] = useState(false)
   const navigate = useNavigate()
   const [recognizeUnlabeled, { loading: recognizeUnlabeledLoading }] =
     useMutation<recognizeUnlabeledFaces>(RECOGNIZE_UNLABELED_FACES_MUTATION)
@@ -345,7 +348,21 @@ export const PeoplePage = () => {
             {t('person_view.new.button', 'New view')}
           </Button>
         </li>
+        <li>
+          <Button
+            data-testid="new-person-collection"
+            title={t(
+              'person_collection.new.title',
+              'Put people and photos together by hand, e.g. a club: all photos of its people and the photos you add'
+            )}
+            onClick={() => setCollectionEditorOpen(true)}
+          >
+            {t('person_collection.new.button', 'New group of people')}
+          </Button>
+        </li>
       </ul>
+
+      <PersonCollectionCards />
 
       <FaceGroupsWrapper ref={containerElem}>{faces}</FaceGroupsWrapper>
       <PaginateLoader
@@ -353,6 +370,11 @@ export const PeoplePage = () => {
         text={t('general.loading.paginate.faces', 'Loading more people')}
       />
       {modals}
+      <PersonCollectionEditor
+        open={collectionEditorOpen}
+        onClose={() => setCollectionEditorOpen(false)}
+        onSaved={id => navigate(`/person-collections/${id}`)}
+      />
       <PersonViewEditor
         open={viewEditorOpen}
         onClose={() => setViewEditorOpen(false)}

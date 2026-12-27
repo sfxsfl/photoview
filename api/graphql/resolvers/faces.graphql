@@ -24,6 +24,8 @@ type FaceGroup {
   ownerGroupName: String
   "The total number of images in this collection"
   imageFaceCount: Int!
+  "The face that shows the person: the one chosen for it, else the newest"
+  coverFace: ImageFace
 }
 
 "A single face on a particular image"
@@ -59,6 +61,9 @@ extend type Mutation {
 
   "Check all unlabeled faces to see if they match a labeled FaceGroup, and move them if they match"
   recognizeUnlabeledFaces: [ImageFace!]! @isAuthorized
+
+  "Show the person by this face of theirs, e.g. on the people page"
+  setFaceGroupCover(faceGroupID: ID!, imageFaceID: ID!): FaceGroup! @isAuthorized
 
   "Move a list of ImageFaces to a new face group"
   detachImageFaces(imageFaceIDs: [ID!]!): FaceGroup! @isAuthorized

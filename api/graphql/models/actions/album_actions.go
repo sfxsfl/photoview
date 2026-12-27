@@ -140,16 +140,44 @@ func AlbumPath(db *gorm.DB, user *models.User, album *models.Album) ([]*models.A
 	return albumPath[:visibleUpTo], nil
 }
 
-func SetAlbumCover(db *gorm.DB, user *models.User, mediaID int) (*models.Album, error) {
+// ErrCoverNotInAlbum is returned for a cover photo that is neither in the
+// album nor in one of its sub-albums.
+var ErrCoverNotInAlbum = errors.New("the photo is not in this album or one of its sub-albums")
+
+// SetAlbumCover makes the photo the cover of its album or, with albumID, of
+// one of the albums above it.
+func SetAlbumCover(db *gorm.DB, user *models.User, mediaID int, albumID *int) (*models.Album, error) {
 	var media models.Media
 
 	if err := db.Find(&media, mediaID).Error; err != nil {
 		return nil, err
 	}
+	if media.ID == 0 {
+		return nil, errors.New("this photo no longer exists")
+	}
+
+	targetID := media.AlbumID
+	if albumID != nil && *albumID != media.AlbumID {
+		ancestors, err := albumAncestors(db, media.AlbumID)
+		if err != nil {
+			return nil, err
+		}
+		found := false
+		for _, a := range ancestors {
+			if a.ID == *albumID {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return nil, ErrCoverNotInAlbum
+		}
+		targetID = *albumID
+	}
 
 	var album models.Album
 
-	if err := db.Find(&album, &media.AlbumID).Error; err != nil {
+	if err := db.Find(&album, targetID).Error; err != nil {
 		return nil, err
 	}
 

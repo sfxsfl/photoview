@@ -27,6 +27,16 @@ import {
   dismissImageFacesVariables,
 } from '../../../Pages/PeoplePage/SingleFaceGroup/__generated__/dismissImageFaces'
 import OwnerGroupBadge from '../../../Pages/PeoplePage/OwnerGroupBadge'
+import Modal from '../../../primitives/Modal'
+import AddToPersonCollectionModal from '../../../Pages/PersonCollectionPage/AddToPersonCollectionModal'
+import {
+  PERSON_COLLECTION_REFETCH,
+  REMOVE_FROM_PERSON_COLLECTION_MUTATION,
+} from '../../../Pages/PersonCollectionPage/personCollectionQueries'
+import {
+  removeFromPersonCollection,
+  removeFromPersonCollectionVariables,
+} from '../../../Pages/PersonCollectionPage/__generated__/removeFromPersonCollection'
 
 type PersonMoreMenuItemProps = {
   label: string
@@ -229,6 +239,172 @@ type MediaSidebarFacesProps = {
   media: MediaSidebarMedia
 }
 
+/**
+ * Takes all faces without a name off a photo, e.g. strangers on a group
+ * photo: the people with a name stay, and the faces are not found again.
+ */
+const RemoveUnnamedFaces = ({ media }: MediaSidebarFacesProps) => {
+  const { t } = useTranslation()
+  const [confirm, setConfirm] = useState(false)
+  const [dismiss, { loading }] = useMutation<
+    dismissImageFaces,
+    dismissImageFacesVariables
+  >(DISMISS_IMAGE_FACES_MUTATION, {
+    refetchQueries: [
+      { query: SIDEBAR_MEDIA_QUERY, variables: { id: media.id } },
+      'myFaces',
+      'pinnedFaces',
+    ],
+  })
+
+  const unnamed = (media.faces ?? []).filter(
+    face => !face.faceGroup.label && !face.manual
+  )
+  if (unnamed.length === 0) return null
+  const named = (media.faces ?? []).filter(face => face.faceGroup.label).length
+
+  return (
+    <>
+      <Button
+        className="px-3"
+        variant="negative"
+        disabled={loading}
+        onClick={() => setConfirm(true)}
+      >
+        {t(
+          'people_page.remove_unnamed.button',
+          'Remove faces without a name ({{count}})',
+          { count: unnamed.length }
+        )}
+      </Button>
+      <Modal
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        title={t(
+          'people_page.remove_unnamed.title',
+          'Remove faces without a name'
+        )}
+        description={
+          <span className="block max-w-[480px]">
+            {t(
+              'people_page.remove_unnamed.description',
+              'Take the {{count}} faces without a name off this photo? The {{named}} people with a name stay. The faces are not found on this photo again; other photos stay as they are.',
+              { count: unnamed.length, named }
+            )}
+          </span>
+        }
+        actions={[
+          {
+            key: 'cancel',
+            label: t('general.action.cancel', 'Cancel'),
+            onClick: () => setConfirm(false),
+          },
+          {
+            key: 'remove',
+            label: t('people_page.remove_unnamed.confirm', 'Remove'),
+            variant: 'negative',
+            onClick: () => {
+              setConfirm(false)
+              dismiss({
+                variables: { imageFaceIDs: unnamed.map(face => face.id) },
+              }).catch(() => {
+                // the error link shows the error
+              })
+            },
+          },
+        ]}
+      />
+    </>
+  )
+}
+
+/** The groups of people the photo was added to by hand. */
+const MediaSidebarPersonCollections = ({
+  media,
+  canEdit,
+}: MediaSidebarFacesProps & { canEdit: boolean }) => {
+  const { t } = useTranslation()
+  const [adding, setAdding] = useState(false)
+  const [remove] = useMutation<
+    removeFromPersonCollection,
+    removeFromPersonCollectionVariables
+  >(REMOVE_FROM_PERSON_COLLECTION_MUTATION, {
+    refetchQueries: PERSON_COLLECTION_REFETCH,
+  })
+
+  const collections = media.personCollections ?? []
+  if (collections.length === 0 && !canEdit) return null
+
+  return (
+    <div className="px-4 mt-4" data-testid="sidebar-person-collections">
+      <h3 className="text-sm font-semibold mb-1">
+        {t('sidebar.people.collections', 'Groups of people')}
+      </h3>
+      {collections.length > 0 && (
+        <ul className="flex flex-wrap gap-2 mb-2">
+          {collections.map(c => (
+            <li
+              key={c.id}
+              className="flex items-center rounded-full bg-gray-100 dark:bg-dark-bg2 text-sm pl-3"
+            >
+              <Link
+                to={`/person-collections/${c.id}`}
+                className="hover:text-[#2683ca]"
+              >
+                {c.name}
+              </Link>
+              {canEdit ? (
+                <button
+                  type="button"
+                  className="px-2 text-gray-500 hover:text-red-600"
+                  title={t(
+                    'person_collection.sidebar.remove',
+                    'Remove the photo from "{{name}}"',
+                    { name: c.name }
+                  )}
+                  aria-label={t(
+                    'person_collection.sidebar.remove',
+                    'Remove the photo from "{{name}}"',
+                    { name: c.name }
+                  )}
+                  onClick={() =>
+                    remove({
+                      variables: {
+                        id: c.id,
+                        personIds: [],
+                        mediaIds: [media.id],
+                      },
+                    }).catch(() => {
+                      // the error link shows the error
+                    })
+                  }
+                >
+                  ×
+                </button>
+              ) : (
+                <span className="pr-3" />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canEdit && (
+        <>
+          <Button className="px-3" onClick={() => setAdding(true)}>
+            {t('person_collection.sidebar.add', 'Add to group of people…')}
+          </Button>
+          <AddToPersonCollectionModal
+            open={adding}
+            onClose={() => setAdding(false)}
+            mediaIDs={[media.id]}
+            excludeIDs={collections.map(c => c.id)}
+          />
+        </>
+      )}
+    </div>
+  )
+}
+
 const MediaSidebarPeople = ({ media }: MediaSidebarFacesProps) => {
   const { t } = useTranslation()
   const [adding, setAdding] = useState(false)
@@ -237,7 +413,12 @@ const MediaSidebarPeople = ({ media }: MediaSidebarFacesProps) => {
   const faces = media.faces ?? []
   const canEdit = media.canEditFaces === true
 
-  if (faces.length == 0 && !canEdit) return null
+  if (
+    faces.length == 0 &&
+    !canEdit &&
+    (media.personCollections ?? []).length == 0
+  )
+    return null
 
   return (
     <SidebarSection>
@@ -257,10 +438,11 @@ const MediaSidebarPeople = ({ media }: MediaSidebarFacesProps) => {
         </ul>
       )}
       {canEdit && (
-        <div className="px-4 mt-3">
+        <div className="px-4 mt-3 flex flex-wrap gap-2">
           <Button className="px-3" onClick={() => setAdding(true)}>
             {t('people_page.add_person.button', '+ Add person')}
           </Button>
+          <RemoveUnnamedFaces media={media} />
           <AssignFacesModal
             open={adding}
             onClose={() => setAdding(false)}
@@ -275,6 +457,7 @@ const MediaSidebarPeople = ({ media }: MediaSidebarFacesProps) => {
           />
         </div>
       )}
+      <MediaSidebarPersonCollections media={media} canEdit={canEdit} />
     </SidebarSection>
   )
 }

@@ -250,7 +250,7 @@ func TestAlbumCover(t *testing.T) {
 	t.Run("Album change cover photos", func(t *testing.T) {
 		assert.Nil(t, children[1].CoverID)
 
-		album, err := actions.SetAlbumCover(db, regularUser, photos[4].ID)
+		album, err := actions.SetAlbumCover(db, regularUser, photos[4].ID, nil)
 		assert.NoError(t, err)
 
 		assert.Equal(t, children[1].ID, album.ID)
@@ -261,6 +261,20 @@ func TestAlbumCover(t *testing.T) {
 		assert.NoError(t, err)
 
 		assert.Equal(t, photos[4].ID, albumThumb.ID)
+	})
+
+	t.Run("A photo of a sub-album is the cover of an album above it", func(t *testing.T) {
+		album, err := actions.SetAlbumCover(db, regularUser, photos[4].ID, &rootAlbum.ID)
+		require.NoError(t, err)
+		assert.Equal(t, rootAlbum.ID, album.ID)
+
+		albumThumb, err := album.Thumbnail(db)
+		require.NoError(t, err)
+		assert.Equal(t, photos[4].ID, albumThumb.ID)
+
+		// not of a sibling album it isn't in
+		_, err = actions.SetAlbumCover(db, regularUser, photos[4].ID, &children[0].ID)
+		assert.ErrorIs(t, err, actions.ErrCoverNotInAlbum)
 	})
 
 }

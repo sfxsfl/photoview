@@ -222,9 +222,9 @@ const PersonViewEditor = ({
               className="flex items-center gap-2 px-2 py-1 border-b last:border-b-0 dark:border-dark-border"
             >
               <div className="w-8 h-8 flex-shrink-0">
-                {person.imageFaces[0] && (
+                {person.coverFace && (
                   <FaceCircleImage
-                    imageFace={person.imageFaces[0]}
+                    imageFace={person.coverFace}
                     selectable={false}
                     size="32px"
                   />

@@ -129,6 +129,41 @@ func (r *faceGroupResolver) ImageFaceCount(ctx context.Context, obj *models.Face
 	return int(count), nil
 }
 
+// CoverFace is the resolver for the coverFace field.
+func (r *faceGroupResolver) CoverFace(ctx context.Context, obj *models.FaceGroup) (*models.ImageFace, error) {
+	if obj.CoverImageFaceID != nil {
+		query, err := r.visibleImageFaces(ctx, obj)
+		if err != nil {
+			return nil, err
+		}
+		var chosen []*models.ImageFace
+		if err := query.Where("image_faces.id = ?", *obj.CoverImageFaceID).Limit(1).Find(&chosen).Error; err != nil {
+			return nil, err
+		}
+		if len(chosen) == 1 {
+			return chosen[0], nil
+		}
+	}
+
+	// none chosen, or the chosen one is no longer the person's or visible
+	query, err := r.visibleImageFaces(ctx, obj)
+	if err != nil {
+		return nil, err
+	}
+	var newest []*models.ImageFace
+	if err := query.
+		Order(clause.OrderByColumn{Column: clause.Column{Table: "Media", Name: "date_shot"}, Desc: true}).
+		Order(clause.OrderByColumn{Column: clause.Column{Table: "image_faces", Name: "id"}, Desc: true}).
+		Limit(1).
+		Find(&newest).Error; err != nil {
+		return nil, err
+	}
+	if len(newest) == 0 {
+		return nil, nil
+	}
+	return newest[0], nil
+}
+
 // Media is the resolver for the media field.
 func (r *imageFaceResolver) Media(ctx context.Context, obj *models.ImageFace) (*models.Media, error) {
 	if err := obj.FillMedia(r.DB(ctx)); err != nil {
@@ -258,8 +293,11 @@ func (r *mutationResolver) CombineFaceGroups(ctx context.Context, destinationFac
 		if err := actions.MovePinsToFaceGroup(tx, sourceFaceGroupIDs, destinationFaceGroup.ID); err != nil {
 			return err
 		}
-		// and in the views that use a source
+		// and in the views and collections that use a source
 		if err := models.MovePersonViewPersons(tx, sourceFaceGroupIDs, destinationFaceGroup.ID); err != nil {
+			return err
+		}
+		if err := models.MovePersonCollectionPersons(tx, sourceFaceGroupIDs, destinationFaceGroup.ID); err != nil {
 			return err
 		}
 
@@ -387,6 +425,39 @@ func (r *mutationResolver) RecognizeUnlabeledFaces(ctx context.Context) ([]*mode
 	}
 
 	return updatedImageFaces, nil
+}
+
+// SetFaceGroupCover is the resolver for the setFaceGroupCover field.
+func (r *mutationResolver) SetFaceGroupCover(ctx context.Context, faceGroupID int, imageFaceID int) (*models.FaceGroup, error) {
+	db := r.DB(ctx)
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, errors.New("unauthorized")
+	}
+
+	if face_detection.GlobalFaceDetector == nil {
+		return nil, ErrFaceDetectorNotInitialized
+	}
+
+	faceGroup, err := userOwnedFaceGroup(db, user, faceGroupID)
+	if err != nil {
+		return nil, err
+	}
+
+	faces, err := getUserOwnedImageFaces(db, user, []int{imageFaceID})
+	if err != nil {
+		return nil, err
+	}
+	if len(faces) != 1 || faces[0].FaceGroupID != faceGroup.ID {
+		return nil, ErrCoverFaceNotOfPerson
+	}
+
+	if err := db.Model(faceGroup).Update("cover_image_face_id", imageFaceID).Error; err != nil {
+		return nil, err
+	}
+	faceGroup.CoverImageFaceID = &imageFaceID
+
+	return faceGroup, nil
 }
 
 // DetachImageFaces is the resolver for the detachImageFaces field.

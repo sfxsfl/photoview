@@ -1,0 +1,57 @@
+"People and photos put together by hand under one name, e.g. a club: its photos are those that show one of its people and those added one by one. Visible to whoever sees its people, with only the photos they may see."
+type PersonCollection {
+  id: ID!
+  name: String!
+  "The name of the group the collection belongs to; null for one of the user's own photos"
+  ownerGroupName: String
+  "Its people, by name"
+  persons: [FaceGroup!]!
+  "The ids of the photos added by hand"
+  addedMediaIds: [ID!]!
+  "The number of its photos the user sees"
+  mediaCount: Int!
+  "Its newest photo, to show the collection"
+  coverMedia: Media
+  "The photos, ordered as asked: newest first when not given; with year, only photos taken that year"
+  media(paginate: Pagination, order: PhotoOrder, seed: Int, year: Int): [Media!]!
+  "The years the photos were taken, newest first"
+  years: [Int!]!
+}
+
+extend type Media {
+  "The groups of people the user sees that this photo was added to by hand"
+  personCollections: [PersonCollection!]!
+}
+
+extend type Query {
+  "The groups of people the logged in user sees, by name"
+  myPersonCollections: [PersonCollection!]! @isAuthorized
+  "One of the groups of people the user sees"
+  personCollection(id: ID!): PersonCollection! @isAuthorized
+}
+
+extend type Mutation {
+  "Create a group of people and photos; it belongs to the owner of its people"
+  createPersonCollection(
+    name: String!
+    personIds: [ID!]!
+    mediaIds: [ID!]!
+  ): PersonCollection! @isAuthorized
+  "Give a group of people another name"
+  renamePersonCollection(id: ID!, name: String!): PersonCollection!
+    @isAuthorized
+  "Add people and photos to a group of people; nothing else changes"
+  addToPersonCollection(
+    id: ID!
+    personIds: [ID!]!
+    mediaIds: [ID!]!
+  ): PersonCollection! @isAuthorized
+  "Take people and photos added by hand out of a group of people; nothing else changes"
+  removeFromPersonCollection(
+    id: ID!
+    personIds: [ID!]!
+    mediaIds: [ID!]!
+  ): PersonCollection! @isAuthorized
+  "Delete a group of people; its people and photos stay as they are. Returns its id"
+  deletePersonCollection(id: ID!): ID! @isAuthorized
+}

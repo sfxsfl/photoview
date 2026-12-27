@@ -71,6 +71,10 @@ const PersonViewPage = React.lazy(
   () => import('../../Pages/PersonViewPage/PersonViewPage')
 )
 
+const PersonCollectionPage = React.lazy(
+  () => import('../../Pages/PersonCollectionPage/PersonCollectionPage')
+)
+
 const TagPage = React.lazy(() => import('../../Pages/TagPage/TagPage'))
 
 const Routes = () => {
@@ -167,6 +171,10 @@ const Routes = () => {
     {
       path: '/person-views/:id',
       element: authorized(<PersonViewPage />),
+    },
+    {
+      path: '/person-collections/:id',
+      element: authorized(<PersonCollectionPage />),
     },
     {
       path: '/tag/:name',

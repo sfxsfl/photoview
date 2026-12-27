@@ -92,6 +92,15 @@ models:
         resolver: true
       years:
         resolver: true
+  PersonCollection:
+    model: github.com/photoview/photoview/api/graphql/models.PersonCollection
+    fields:
+      persons:
+        resolver: true
+      media:
+        resolver: true
+      years:
+        resolver: true
   FaceGroup:
     model: github.com/photoview/photoview/api/graphql/models.FaceGroup
     fields:

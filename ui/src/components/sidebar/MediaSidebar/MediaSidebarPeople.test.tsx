@@ -1,10 +1,11 @@
 import React from 'react'
 import { MockedProvider } from '@apollo/client/testing'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { MediaType } from '../../../__generated__/globalTypes'
 import MediaSidebarPeople from './MediaSidebarPeople'
+import { DISMISS_IMAGE_FACES_MUTATION } from '../../../Pages/PeoplePage/SingleFaceGroup/faceActions'
 import { MediaSidebarMedia } from './MediaSidebar'
 import { sidebarMediaQuery_media_faces } from './__generated__/sidebarMediaQuery'
 
@@ -123,4 +124,77 @@ test('viewers who may not change persons see no actions', () => {
   renderPeople(media([face('1', 'Stefan')], false))
   expect(screen.queryByRole('button', { name: 'Face actions' })).toBeNull()
   expect(screen.queryByRole('button', { name: '+ Add person' })).toBeNull()
+})
+
+describe('faces without a name on a group photo', () => {
+  test('are removed together, people with a name stay', async () => {
+    const dismissed = vi.fn(() => ({ data: { dismissImageFaces: 2 } }))
+    render(
+      <MockedProvider
+        mocks={[
+          {
+            request: {
+              query: DISMISS_IMAGE_FACES_MUTATION,
+              variables: { imageFaceIDs: ['2', '3'] },
+            },
+            result: dismissed,
+          },
+        ]}
+        addTypename={false}
+      >
+        <MemoryRouter>
+          <MediaSidebarPeople
+            media={media([
+              face('1', 'Dagmar'),
+              face('2', null),
+              face('3', null),
+              face('4', null, true),
+            ])}
+          />
+        </MemoryRouter>
+      </MockedProvider>
+    )
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove faces without a name (2)' })
+    )
+    expect(
+      screen.getByText(/The 1 people with a name stay/)
+    ).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(dismissed).toHaveBeenCalled())
+  })
+
+  test('nothing to remove when all faces have a name', () => {
+    renderPeople(media([face('1', 'Dagmar'), face('2', null, true)]))
+    expect(
+      screen.queryByRole('button', { name: /Remove faces without a name/ })
+    ).toBeNull()
+  })
+
+  test('not offered to who may not change the people', () => {
+    renderPeople(media([face('1', null)], false))
+    expect(
+      screen.queryByRole('button', { name: /Remove faces without a name/ })
+    ).toBeNull()
+  })
+})
+
+test('lists the groups of people the photo was added to', () => {
+  renderPeople({
+    ...media([]),
+    personCollections: [
+      { __typename: 'PersonCollection', id: '9', name: 'KB 85' },
+    ],
+  })
+  const groups = screen.getByTestId('sidebar-person-collections')
+  expect(within(groups).getByRole('link', { name: 'KB 85' })).toHaveAttribute(
+    'href',
+    '/person-collections/9'
+  )
+  expect(
+    within(groups).getByRole('button', {
+      name: 'Remove the photo from "KB 85"',
+    })
+  ).toBeInTheDocument()
 })

@@ -30,6 +30,15 @@ func userAlbumIDsQuery(db *gorm.DB, user *models.User) *gorm.DB {
 	return models.BrowsableAlbumIDs(db, user.ID)
 }
 
+// ErrFacesGone is returned when none of the faces to change is there any
+// more, e.g. because the photo was analyzed again meanwhile, or the user may
+// not change them.
+var ErrFacesGone = errors.New("none of the chosen faces could be changed: the photo may have been analyzed again meanwhile; please reload the page")
+
+// ErrCoverFaceNotOfPerson is returned when the face chosen to show a person
+// is not one of theirs.
+var ErrCoverFaceNotOfPerson = errors.New("this face is not one of this person's; please reload the page")
+
 // ErrFaceGroupOtherOwner is returned when faces would move between the
 // persons of different owners, e.g. from a family photo to a private person.
 var ErrFaceGroupOtherOwner = errors.New("these persons belong to different owners: faces can only move between persons of the same photos")

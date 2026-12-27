@@ -73,7 +73,12 @@ const MenuSeparator = () => (
   <hr className="hidden lg:block my-3 border-gray-200 dark:border-dark-border" />
 )
 
-export const MainMenu = () => {
+type MainMenuProps = {
+  /** shown below the entries on wide screens, e.g. where to drop photos */
+  footer?: React.ReactNode
+}
+
+export const MainMenu = ({ footer }: MainMenuProps) => {
   const { t } = useTranslation()
 
   const mapboxQuery = authToken()
@@ -88,8 +93,14 @@ export const MainMenu = () => {
     !!faceDetectionEnabledQuery?.data?.siteInfo?.faceDetectionEnabled
 
   return (
-    <div className="fixed w-full bottom-0 lg:bottom-auto lg:top-[84px] z-30 bg-white dark:bg-dark-bg shadow-separator lg:shadow-none lg:w-[240px] lg:ml-8 lg:mr-5 flex-shrink-0">
-      <ul className="flex justify-around py-2 px-2 max-w-lg mx-auto lg:flex-col lg:p-0">
+    // On a phone a bar at the bottom that scrolls sideways when the entries
+    // don't fit; on a wide screen a column that scrolls when the window is
+    // too low for all entries.
+    <nav
+      data-testid="main-menu"
+      className="fixed w-full bottom-0 lg:top-[84px] z-30 bg-white dark:bg-dark-bg shadow-separator lg:shadow-none lg:w-[252px] lg:ml-6 lg:mr-5 lg:px-2 flex-shrink-0 overflow-x-auto lg:overflow-x-hidden lg:overflow-y-auto overscroll-contain"
+    >
+      <ul className="flex justify-around py-2 px-2 max-w-lg mx-auto min-w-max lg:min-w-0 lg:flex-col lg:p-0">
         <MenuButton
           to="/timeline"
           exact
@@ -232,7 +243,8 @@ export const MainMenu = () => {
           }
         />
       </ul>
-    </div>
+      {footer && <div className="hidden lg:block mt-4 mb-6">{footer}</div>}
+    </nav>
   )
 }
 

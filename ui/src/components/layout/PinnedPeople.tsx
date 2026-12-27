@@ -11,7 +11,7 @@ export const PINNED_FACES_QUERY = gql`
     myPinnedFaceGroups {
       id
       label
-      imageFaces(paginate: { limit: 1 }) {
+      coverFace {
         id
         rectangle {
           minX
@@ -60,9 +60,9 @@ const PinnedPeople = ({ separator }: { separator: React.ReactNode }) => {
         >
           <li className="flex items-center">
             <div className="w-8 h-8 shrink-0">
-              {person.imageFaces[0] ? (
+              {person.coverFace ? (
                 <FaceCircleImage
-                  imageFace={person.imageFaces[0]}
+                  imageFace={person.coverFace}
                   selectable={false}
                   size="32px"
                 />

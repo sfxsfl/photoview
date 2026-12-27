@@ -186,8 +186,30 @@ func TestApplyExternalResult(t *testing.T) {
 	if otherFace.ID == 0 || otherFace.FaceGroupID == 10 {
 		t.Fatalf("expected the other face to be a new person, got %+v", faces)
 	}
-	if err := db.First(&models.ImageFace{}, 100).Error; err == nil {
-		t.Error("expected the old face to be gone")
+	if jensFace.ID != 100 {
+		t.Errorf("expected Jens' face found again to keep its id 100, got %d", jensFace.ID)
+	}
+
+	// analyzed again, a little differently: the faces keep their ids, and
+	// what the user said a face isn't stays with it
+	if err := db.Create(&models.FaceRejection{ImageFaceID: otherFace.ID, FaceGroupID: 10}).Error; err != nil {
+		t.Fatal(err)
+	}
+	err = ApplyExternalResult(db, ExternalResult{MediaID: 2, Model: "buffalo_l", Source: "original", Faces: []ExternalFace{
+		{Box: [4]float64{0.13, 0.11, 0.33, 0.31}, Score: 0.9, Size: 200, Embedding: embedding(0, 1, 1)},
+		{Box: [4]float64{0.61, 0.6, 0.81, 0.8}, Score: 0.9, Size: 200, Embedding: embedding(5, 6, 1)},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	again := facesOf(2)
+	if len(again) != 2 || again[0].ID != faces[0].ID || again[1].ID != faces[1].ID {
+		t.Fatalf("expected the faces to keep their ids %d and %d, got %+v", faces[0].ID, faces[1].ID, again)
+	}
+	var kept int64
+	db.Model(&models.FaceRejection{}).Where("image_face_id = ?", otherFace.ID).Count(&kept)
+	if kept != 1 {
+		t.Errorf("expected the rejection to stay with the face, got %d", kept)
 	}
 
 	// photo 1: a face like Jens' is recognized; it is upright already

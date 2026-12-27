@@ -62,7 +62,7 @@ const mockFaceGroups = ['Alice', 'Bob', 'Charlie', 'David', 'Felix'].map(
       label: name,
       ownerGroupName: null,
       imageFaceCount: 0,
-      imageFaces: [],
+      coverFace: null,
     }
   }
 )

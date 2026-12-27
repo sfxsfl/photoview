@@ -24,12 +24,12 @@ type PersonViewPerson struct {
 func (PersonViewPerson) TableName() string { return "person_view_persons" }
 
 // ForgetFaceGroups removes what refers to persons that are about to be
-// deleted: pins, rejections and their place in views.
+// deleted: pins, rejections and their place in views and collections.
 func ForgetFaceGroups(tx *gorm.DB, faceGroupIDs []int) error {
 	if len(faceGroupIDs) == 0 {
 		return nil
 	}
-	for _, model := range []any{&PinnedFaceGroup{}, &FaceRejection{}, &PersonViewPerson{}} {
+	for _, model := range []any{&PinnedFaceGroup{}, &FaceRejection{}, &PersonViewPerson{}, &PersonCollectionPerson{}} {
 		if err := tx.Where("face_group_id IN (?)", faceGroupIDs).Delete(model).Error; err != nil {
 			return err
 		}

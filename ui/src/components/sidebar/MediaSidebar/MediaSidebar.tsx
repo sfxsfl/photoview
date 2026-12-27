@@ -31,6 +31,7 @@ import {
   sidebarMediaQuery_media_album_path,
   sidebarMediaQuery_media_exif,
   sidebarMediaQuery_media_faces,
+  sidebarMediaQuery_media_personCollections,
   sidebarMediaQuery_media_thumbnail,
   sidebarMediaQuery_media_videoMetadata,
 } from './__generated__/sidebarMediaQuery'
@@ -98,6 +99,10 @@ export const SIDEBAR_MEDIA_QUERY = gql`
       }
       canEditFaces
       faceOwnerGroupName
+      personCollections {
+        id
+        name
+      }
       faces {
         id
         manual
@@ -193,7 +198,6 @@ const SidebarContent = ({ media, hidePreview }: SidebarContentProps) => {
   let albumPath = null
   const mediaAlbum = media.album
   if (!isNil(mediaAlbum)) {
-    console.log('PATH reversed', mediaAlbum.path ?? [])
     const pathElms = [
       ...[...(mediaAlbum.path ?? [])].reverse(),
       mediaAlbum,
@@ -249,7 +253,17 @@ const SidebarContent = ({ media, hidePreview }: SidebarContentProps) => {
       <SidebarMediaSharedWith id={media.id} />
       <SidebarPhotoShare id={media.id} />
       <div className="mt-8">
-        <SidebarPhotoCover cover_id={media.id} />
+        <SidebarPhotoCover
+          cover_id={media.id}
+          albums={
+            mediaAlbum
+              ? [
+                  { id: mediaAlbum.id, title: mediaAlbum.title },
+                  ...(mediaAlbum.path ?? []),
+                ]
+              : []
+          }
+        />
       </div>
     </div>
   )
@@ -280,6 +294,7 @@ export interface MediaSidebarMedia {
   faces?: sidebarMediaQuery_media_faces[]
   canEditFaces?: boolean
   faceOwnerGroupName?: string | null
+  personCollections?: sidebarMediaQuery_media_personCollections[]
   downloads?: sidebarDownloadQuery_media_downloads[]
   album?: {
     __typename: 'Album'

@@ -84,12 +84,12 @@ func (a *Album) Thumbnail(db *gorm.DB) (*Media, error) {
 	var media Media
 
 	if a.CoverID != nil {
-		if err := db.First(&media, *a.CoverID).Error; err != nil {
+		if err := db.Limit(1).Find(&media, *a.CoverID).Error; err != nil {
 			return nil, err
 		}
 
-		// A trashed cover falls back to the automatic cover below
-		if !media.Trashed {
+		// A trashed or deleted cover falls back to the automatic cover below
+		if media.ID != 0 && !media.Trashed {
 			return &media, nil
 		}
 		media = Media{}

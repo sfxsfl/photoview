@@ -26,3 +26,12 @@ export const ADD_PERSON_TO_MEDIA_MUTATION = gql`
     }
   }
 `
+
+/** The face that shows the person, e.g. on the people page */
+export const SET_FACE_GROUP_COVER_MUTATION = gql`
+  mutation setFaceGroupCover($faceGroupID: ID!, $imageFaceID: ID!) {
+    setFaceGroupCover(faceGroupID: $faceGroupID, imageFaceID: $imageFaceID) {
+      id
+    }
+  }
+`

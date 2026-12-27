@@ -223,6 +223,12 @@ export interface sidebarMediaQuery_media_faces {
   manual: boolean;
 }
 
+export interface sidebarMediaQuery_media_personCollections {
+  __typename: "PersonCollection";
+  id: string;
+  name: string;
+}
+
 export interface sidebarMediaQuery_media {
   __typename: "Media";
   id: string;
@@ -266,6 +272,10 @@ export interface sidebarMediaQuery_media {
    * The group whose persons the faces of the photo belong to; null for the photos of one user
    */
   faceOwnerGroupName: string | null;
+  /**
+   * The groups of people the user sees that this photo was added to by hand
+   */
+  personCollections: sidebarMediaQuery_media_personCollections[];
 }
 
 export interface sidebarMediaQuery {

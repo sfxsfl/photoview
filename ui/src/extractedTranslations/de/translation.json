@@ -213,6 +213,7 @@
       "title": "Anderer Person zuordnen"
     },
     "face_action": {
+      "cover": "Als Profilbild verwenden",
       "group": "Gesicht",
       "hint": "Falsches Gesicht? Fotos markieren oder ein Foto mit der rechten Maustaste anklicken.",
       "menu": "Aktionen für dieses Gesicht",
@@ -254,13 +255,87 @@
       "rename": "Name ändern"
     },
     "recognize_unlabeled_faces_button": "Nicht zugeordnete Gesichter erkennen",
+    "remove_unnamed": {
+      "button_one": "Gesicht ohne Namen entfernen ({{count}})",
+      "button_other": "Gesichter ohne Namen entfernen ({{count}})",
+      "confirm": "Entfernen",
+      "description_one": "Das Gesicht ohne Namen von diesem Foto nehmen? Die {{named}} Personen mit Namen bleiben. Das Gesicht wird auf diesem Foto nicht wieder gefunden; andere Fotos bleiben, wie sie sind.",
+      "description_other": "Die {{count}} Gesichter ohne Namen von diesem Foto nehmen? Die {{named}} Personen mit Namen bleiben. Die Gesichter werden auf diesem Foto nicht wieder gefunden; andere Fotos bleiben, wie sie sind.",
+      "title": "Gesichter ohne Namen entfernen"
+    },
     "selection": {
       "clear": "Abwählen",
+      "cover_one": "Markiere genau ein Foto für das Profilbild",
+      "cover_set": "Dieses Foto ist jetzt das Profilbild von {{name}}",
       "detached": "{{count_photos}} Bilder zeigen nicht mehr {{name}}",
       "dismissed": "{{count_photos}} Gesichter entfernt"
     },
     "tableselect_face_group": {
       "search_faces_placeholder": ""
+    }
+  },
+  "person_collection": {
+    "add": {
+      "create": "Anlegen",
+      "description_media_one": "Die Gruppe zeigt dieses Foto zusätzlich. Die Personen darauf bleiben, wie sie sind.",
+      "description_media_other": "Die Gruppe zeigt diese {{count}} Fotos zusätzlich. Die Personen darauf bleiben, wie sie sind.",
+      "description_person": "Die Gruppe zeigt alle Fotos dieser Person, auch neue.",
+      "new": "Neue Gruppe",
+      "title": "Zu einer Personengruppe hinzufügen"
+    },
+    "delete": {
+      "description": "Die Gruppe „{{name}}“ löschen? Ihre Personen und Fotos bleiben, wie sie sind.",
+      "title": "Personengruppe löschen"
+    },
+    "editor": {
+      "chosen_one": "{{count}} Person gewählt",
+      "chosen_other": "{{count}} Personen gewählt",
+      "description": "Eine Personengruppe zeigt alle Fotos ihrer Personen, auch neue, und die Fotos, die du einzeln hinzufügst, z. B. Gruppenbilder mit Personen ohne Namen. Namen und Gesichter bleiben, wie sie sind.",
+      "name": "Name",
+      "name_placeholder": "z. B. KB 85",
+      "title_edit": "Personengruppe ändern",
+      "title_new": "Neue Personengruppe"
+    },
+    "error": {
+      "empty": "Wähle mindestens eine Person oder ein Foto für die Gruppe.",
+      "gone": "Die Gruppe oder eine der Personen gibt es nicht mehr; bitte lade die Seite neu.",
+      "media": "Eines der Fotos gehört nicht zu deinen Fotos.",
+      "name": "Gib der Gruppe einen Namen.",
+      "name_taken": "Es gibt schon eine Personengruppe mit diesem Namen.",
+      "owner": "Diese Personen gehören zu Fotos verschiedener Besitzer: Eine Gruppe enthält nur die Personen eines Besitzers."
+    },
+    "list": {
+      "people": "Personen",
+      "title": "Personengruppen"
+    },
+    "new": {
+      "button": "Neue Personengruppe",
+      "title": "Personen und Fotos von Hand zusammenfassen, z. B. einen Verein: alle Fotos ihrer Personen und die Fotos, die du hinzufügst"
+    },
+    "page": {
+      "added_count_one": "{{count}} Foto von Hand hinzugefügt",
+      "added_count_other": "{{count}} Fotos von Hand hinzugefügt",
+      "empty": "Diese Gruppe hat noch keine Fotos.",
+      "group": "Personengruppe",
+      "how_to_add": "Fotos fügst du in der Foto-Info oder über die markierten Fotos hinzu.",
+      "not_added": "Diese Fotos zeigen eine Person der Gruppe: Sie bleiben, solange die Person in der Gruppe ist.",
+      "people": "Personen",
+      "remove_photos": "Aus der Gruppe nehmen",
+      "removed_one": "{{count}} Foto aus der Gruppe genommen.",
+      "removed_other": "{{count}} Fotos aus der Gruppe genommen.",
+      "removed_some_one": "{{count}} Foto aus der Gruppe genommen; {{kept}} zeigen eine Person der Gruppe und bleiben.",
+      "removed_some_other": "{{count}} Fotos aus der Gruppe genommen; {{kept}} zeigen eine Person der Gruppe und bleiben."
+    },
+    "person": {
+      "add": "Zu Personengruppe…",
+      "add_hint": "Diese Person mit allen ihren Fotos in eine Personengruppe aufnehmen, z. B. einen Verein",
+      "added": "{{person}} ist jetzt in „{{name}}“."
+    },
+    "photo_count_one": "{{count}} Foto",
+    "photo_count_other": "{{count}} Fotos",
+    "sidebar": {
+      "add": "Zu Personengruppe…",
+      "remove": "Foto aus „{{name}}“ nehmen"
     }
   },
   "person_view": {
@@ -318,6 +393,8 @@
       "export": "Exportieren",
       "favorite": "Favorit",
       "move": "Verschieben",
+      "person_collection": "Personengruppe",
+      "person_collection_hint": "Die Fotos einer Personengruppe hinzufügen, z. B. Gruppenbilder mit Personen ohne Namen",
       "restore": "Wiederherstellen",
       "rotate": "Drehen",
       "share": "Teilen",
@@ -365,6 +442,10 @@
       "title": "Exportieren",
       "zip": "Als eine ZIP-Datei",
       "zip_description": "Empfohlen bei vielen Dateien"
+    },
+    "message": {
+      "person_collection_one": "{{count}} Foto zu „{{name}}“ hinzugefügt.",
+      "person_collection_other": "{{count}} Fotos zu „{{name}}“ hinzugefügt."
     },
     "move": {
       "description_one": "Die Datei des markierten Fotos in einen anderen Ordner verschieben. Gleichnamige Dateien werden nie überschrieben.",
@@ -602,6 +683,11 @@
   "sidebar": {
     "album": {
       "album_cover": "Album Titelbild",
+      "cover_for": "Titelbild für",
+      "cover_hint": "Ein eigenes Titelbild wählst du in der Foto-Info eines Fotos aus diesem Ordner oder einem Unterordner, unter „Album Titelbild“.",
+      "cover_reset_done": "Das neueste Foto ist wieder das Titelbild.",
+      "cover_set": "Dieses Foto ist jetzt das Titelbild des Albums.",
+      "cover_set_for": "Dieses Foto ist jetzt das Titelbild von „{{name}}“.",
       "download": {
         "high-resolutions": {
           "description": "hochauflösende Bilder von RAW Dateien",
@@ -621,7 +707,7 @@
         }
       },
       "reset_cover": "Titelbild zurücksetzen",
-      "set_cover": "Als Album Titelbild setzen",
+      "set_cover": "Als Titelbild setzen",
       "title_placeholder": ""
     },
     "download": {
@@ -704,6 +790,7 @@
       }
     },
     "people": {
+      "collections": "Personengruppen",
       "title": "Personen"
     },
     "shared_with": {

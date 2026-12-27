@@ -41,6 +41,7 @@ const Modal = ({
     <Dialog
       open={open}
       onClose={onClose}
+      data-modal
       className="fixed z-40 inset-0 overflow-y-auto"
     >
       <div className="flex items-center justify-center min-h-screen">

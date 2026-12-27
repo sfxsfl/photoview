@@ -5,8 +5,8 @@ import {
   ProtectedImageProps,
 } from '../../components/photoGallery/ProtectedMedia'
 import {
-  myFaces_myFaceGroups_imageFaces_media,
-  myFaces_myFaceGroups_imageFaces_rectangle,
+  myFaces_myFaceGroups_coverFace_media,
+  myFaces_myFaceGroups_coverFace_rectangle,
 } from './__generated__/myFaces'
 
 type FaceImageProps = ProtectedImageProps & {
@@ -81,12 +81,12 @@ const CircleImageWrapper = styled.div<{ size: string }>`
 type FaceCircleImageFace = {
   __typename: 'ImageFace'
   id: string
-  rectangle: myFaces_myFaceGroups_imageFaces_rectangle
-  media: myFaces_myFaceGroups_imageFaces_media
+  rectangle: myFaces_myFaceGroups_coverFace_rectangle
+  media: myFaces_myFaceGroups_coverFace_media
 }
 
 type FaceCircleImageProps = {
-  imageFace: FaceCircleImageFace
+  imageFace: FaceCircleImageFace | null
   selectable: boolean
   size?: string
 }

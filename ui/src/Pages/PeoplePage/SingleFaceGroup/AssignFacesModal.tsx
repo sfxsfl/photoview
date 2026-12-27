@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { gql, useMutation, useQuery } from '@apollo/client'
+import { gql, useApolloClient, useMutation, useQuery } from '@apollo/client'
 import { useTranslation } from 'react-i18next'
 import Modal from '../../../primitives/Modal'
 import { TextField } from '../../../primitives/form/Input'
@@ -72,6 +72,7 @@ const AssignFacesModal = ({
   const [search, setSearch] = useState('')
   const adding = addToMediaID !== undefined
 
+  const client = useApolloClient()
   const { data } = useQuery<myFaces, myFacesVariables>(MY_FACES_QUERY, {
     skip: !open,
   })
@@ -138,8 +139,14 @@ const AssignFacesModal = ({
         setSearch('')
         if (result.data) onAssigned(result.data.assignImageFaces)
       })
-      .catch(() => {
-        // the error link shows the error
+      .catch((error: Error) => {
+        // the error link shows the error; faces found again meanwhile have
+        // new places: load the photo and the person again to retry
+        if (error.message.includes('analyzed again')) {
+          client.refetchQueries({
+            include: ['sidebarMediaQuery', 'singleFaceGroup'],
+          })
+        }
       })
   }
 
@@ -230,9 +237,9 @@ const AssignFacesModal = ({
               onClick={() => run({ faceGroupID: group.id })}
             >
               <span className="shrink-0">
-                {group.imageFaces[0] && (
+                {group.coverFace && (
                   <FaceCircleImage
-                    imageFace={group.imageFaces[0]}
+                    imageFace={group.coverFace}
                     selectable={false}
                     size="40px"
                   />

@@ -24,8 +24,13 @@ import {
 import { PINNED_FACES_QUERY } from '../../../components/layout/PinnedPeople'
 import {
   DISMISS_IMAGE_FACES_MUTATION,
+  SET_FACE_GROUP_COVER_MUTATION,
   UNASSIGN_IMAGE_FACES_MUTATION,
 } from './faceActions'
+import {
+  setFaceGroupCover,
+  setFaceGroupCoverVariables,
+} from './__generated__/setFaceGroupCover'
 import {
   unassignImageFaces,
   unassignImageFacesVariables,
@@ -35,6 +40,7 @@ import {
   dismissImageFacesVariables,
 } from './__generated__/dismissImageFaces'
 import AssignFacesModal from './AssignFacesModal'
+import AddToPersonCollectionModal from '../../PersonCollectionPage/AddToPersonCollectionModal'
 import OwnerGroupBadge from '../OwnerGroupBadge'
 import { useRegisterPageMediaActions } from '../../../components/photoGallery/mediaSelection/pageMediaActions'
 
@@ -92,6 +98,7 @@ const FaceGroupTitle = ({
     fromSelection: boolean
   } | null>(null)
   const [status, setStatus] = useState<string | null>(null)
+  const [collectionOpen, setCollectionOpen] = useState(false)
 
   const [unassign, { loading: unassignLoading }] = useMutation<
     unassignImageFaces,
@@ -121,6 +128,44 @@ const FaceGroupTitle = ({
             'people_page.selection.dismissed',
             '{{count_photos}} faces removed',
             { count_photos: count }
+          )
+        )
+      })
+      .catch(() => {
+        // the error link shows the error
+      })
+  }
+
+  const [setCover, { loading: coverLoading }] = useMutation<
+    setFaceGroupCover,
+    setFaceGroupCoverVariables
+  >(SET_FACE_GROUP_COVER_MUTATION, {
+    refetchQueries: ['myFaces', 'pinnedFaces'],
+  })
+
+  // Show the person by the face on this photo, e.g. on the people page
+  const chooseCover = (mediaIDs: string[], fromSelection: boolean) => {
+    if (!faceGroup || coverLoading) return
+    if (mediaIDs.length !== 1) {
+      setStatus(
+        t(
+          'people_page.selection.cover_one',
+          'Mark one photo to show the person by'
+        )
+      )
+      return
+    }
+    const [imageFaceID] = faceIDsOf(mediaIDs)
+    if (!imageFaceID) return
+    setStatus(null)
+    setCover({ variables: { faceGroupID: faceGroup.id, imageFaceID } })
+      .then(() => {
+        if (fromSelection) clearSelection?.()
+        setStatus(
+          t(
+            'people_page.selection.cover_set',
+            'This photo now shows {{name}}',
+            { name: personName }
           )
         )
       })
@@ -187,6 +232,11 @@ const FaceGroupTitle = ({
               setStatus(null)
               setAssigning({ faceIDs, fromSelection })
             },
+          },
+          {
+            key: 'cover',
+            label: t('people_page.face_action.cover', 'Use as profile picture'),
+            run: chooseCover,
           },
           {
             key: 'no-face',
@@ -356,6 +406,35 @@ const FaceGroupTitle = ({
                     ? t('people_page.action_label.unpin', 'Remove from menu')
                     : t('people_page.person_action.pin', 'Show in menu')}
                 </Button>
+              </li>
+            )}
+            {faceGroup && (
+              <li>
+                <Button
+                  className="px-3"
+                  title={t(
+                    'person_collection.person.add_hint',
+                    'Put this person in a group of people, e.g. a club, with all their photos'
+                  )}
+                  onClick={() => setCollectionOpen(true)}
+                >
+                  {t('person_collection.person.add', 'Add to group of people…')}
+                </Button>
+                <AddToPersonCollectionModal
+                  open={collectionOpen}
+                  onClose={() => setCollectionOpen(false)}
+                  personIDs={[faceGroup.id]}
+                  ownerGroupName={faceGroup.ownerGroupName}
+                  onAdded={name =>
+                    setStatus(
+                      t(
+                        'person_collection.person.added',
+                        '{{person}} is now in "{{name}}".',
+                        { person: personName, name }
+                      )
+                    )
+                  }
+                />
               </li>
             )}
           </ul>

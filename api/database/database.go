@@ -180,6 +180,9 @@ var database_models []interface{} = []interface{}{
 	&models.FaceServiceConfig{},
 	&models.PersonView{},
 	&models.PersonViewPerson{},
+	&models.PersonCollection{},
+	&models.PersonCollectionPerson{},
+	&models.PersonCollectionMedia{},
 	&models.FolderSetting{},
 	&models.MediaTag{},
 }

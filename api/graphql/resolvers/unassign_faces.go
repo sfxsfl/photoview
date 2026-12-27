@@ -131,7 +131,7 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 			return err
 		}
 		if len(imageFaces) == 0 {
-			return errors.New("none of the chosen faces could be moved")
+			return ErrFacesGone
 		}
 		owner, err := facesOwner(tx, imageFaces)
 		if err != nil {
@@ -235,7 +235,7 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 
 		// a new person nobody could be moved to is not kept
 		if faceGroupID == nil && result.Moved == 0 {
-			return errors.New("none of the chosen faces could be moved")
+			return ErrFacesGone
 		}
 		return nil
 	})

@@ -32,30 +32,28 @@ describe('PeoplePage component', () => {
               label: 'Person A',
               ownerGroupName: null,
               imageFaceCount: 2,
-              imageFaces: [
-                {
-                  __typename: 'ImageFace',
-                  id: '3',
-                  rectangle: {
-                    __typename: 'FaceRectangle',
-                    minX: 0.2705079913139343,
-                    maxX: 0.3408200144767761,
-                    minY: 0.7691109776496887,
-                    maxY: 0.881434977054596,
-                  },
-                  media: {
-                    __typename: 'Media',
-                    id: '63',
-                    title: 'image.jpg',
-                    thumbnail: {
-                      __typename: 'MediaURL',
-                      url: '/photo/thumbnail_image_jpg_p9x8dLWr.jpg',
-                      width: 1024,
-                      height: 641,
-                    },
+              coverFace: {
+                __typename: 'ImageFace',
+                id: '3',
+                rectangle: {
+                  __typename: 'FaceRectangle',
+                  minX: 0.2705079913139343,
+                  maxX: 0.3408200144767761,
+                  minY: 0.7691109776496887,
+                  maxY: 0.881434977054596,
+                },
+                media: {
+                  __typename: 'Media',
+                  id: '63',
+                  title: 'image.jpg',
+                  thumbnail: {
+                    __typename: 'MediaURL',
+                    url: '/photo/thumbnail_image_jpg_p9x8dLWr.jpg',
+                    width: 1024,
+                    height: 641,
                   },
                 },
-              ],
+              },
             },
             {
               __typename: 'FaceGroup',
@@ -63,7 +61,7 @@ describe('PeoplePage component', () => {
               label: 'Person B',
               ownerGroupName: null,
               imageFaceCount: 1,
-              imageFaces: [],
+              coverFace: null,
             },
           ],
         },
@@ -108,37 +106,35 @@ describe('FaceDetails component', () => {
     label: null,
     ownerGroupName: null,
     imageFaceCount: 2,
-    imageFaces: [
-      {
-        id: '3',
-        rectangle: {
-          minX: 0.2705079913139343,
-          maxX: 0.3408200144767761,
-          minY: 0.7691109776496887,
-          maxY: 0.881434977054596,
-          __typename: 'FaceRectangle',
-        },
-        media: {
-          id: '63',
-          title: 'image.jpg',
-          thumbnail: {
-            url: '/photo/thumbnail_image_jpg_p9x8dLWr.jpg',
-            width: 1024,
-            height: 641,
-            __typename: 'MediaURL',
-          },
-          __typename: 'Media',
-        },
-        __typename: 'ImageFace',
+    coverFace: {
+      id: '3',
+      rectangle: {
+        minX: 0.2705079913139343,
+        maxX: 0.3408200144767761,
+        minY: 0.7691109776496887,
+        maxY: 0.881434977054596,
+        __typename: 'FaceRectangle',
       },
-    ],
+      media: {
+        id: '63',
+        title: 'image.jpg',
+        thumbnail: {
+          url: '/photo/thumbnail_image_jpg_p9x8dLWr.jpg',
+          width: 1024,
+          height: 641,
+          __typename: 'MediaURL',
+        },
+        __typename: 'Media',
+      },
+      __typename: 'ImageFace',
+    },
     __typename: 'FaceGroup',
   }
 
   test('unlabeled, no images', () => {
     const emptyFaceGroup: myFaces_myFaceGroups = {
       ...faceGroup,
-      imageFaces: [],
+      coverFace: null,
     }
 
     render(

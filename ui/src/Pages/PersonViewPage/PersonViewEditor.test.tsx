@@ -25,7 +25,7 @@ const person = (id: string, label: string | null, ownerGroupName = null) => ({
   label,
   ownerGroupName,
   imageFaceCount: 1,
-  imageFaces: [],
+  coverFace: null,
 })
 
 const facesMock = {

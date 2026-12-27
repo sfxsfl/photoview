@@ -55,7 +55,7 @@ const FaceGroupRow = ({
       <FlexCell className={faceSelected ? 'brightness-110' : ''}>
         <FaceCircleWrapper $selected={faceSelected}>
           <FaceCircleImage
-            imageFace={faceGroup.imageFaces[0]}
+            imageFace={faceGroup.coverFace}
             size="50px"
             selectable={false}
           />

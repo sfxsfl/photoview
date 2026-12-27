@@ -90,17 +90,33 @@ func (fd *faceDetector) applyExternal(db *gorm.DB, media *models.Media, model st
 		}
 	}
 
+	// A face found again at the place of an old one keeps the old one's id:
+	// pages that still show the photo can go on naming it, and the face
+	// chosen to show a person stays chosen. Only old faces not found again
+	// are deleted.
+	kept := map[int]bool{}
+	for i := range faces {
+		if faces[i].oldFaceID != 0 {
+			kept[faces[i].oldFaceID] = true
+		}
+	}
+	var goneIDs []int
+	for _, id := range oldIDs {
+		if !kept[id] {
+			goneIDs = append(goneIDs, id)
+		}
+	}
+
 	err = db.Transaction(func(tx *gorm.DB) error {
-		if len(oldIDs) > 0 {
-			if err := tx.Where("image_face_id IN (?)", oldIDs).Delete(&models.FaceRejection{}).Error; err != nil {
+		if len(goneIDs) > 0 {
+			if err := tx.Where("image_face_id IN (?)", goneIDs).Delete(&models.FaceRejection{}).Error; err != nil {
 				return errors.Wrap(err, "delete old face rejections")
 			}
-			if err := tx.Where("id IN (?)", oldIDs).Delete(&models.ImageFace{}).Error; err != nil {
+			if err := tx.Where("id IN (?)", goneIDs).Delete(&models.ImageFace{}).Error; err != nil {
 				return errors.Wrap(err, "delete old faces")
 			}
 		}
 
-		var rejections []models.FaceRejection
 		for i := range faces {
 			f := &faces[i]
 			groupID := int(f.faceGroupID)
@@ -133,7 +149,19 @@ func (fd *faceDetector) applyExternal(db *gorm.DB, media *models.Media, model st
 				Rectangle:   f.found.rectangle,
 				FaceModel:   f.found.model,
 			}
-			if err := tx.Create(&imageFace).Error; err != nil {
+			if f.oldFaceID != 0 {
+				imageFace.ID = f.oldFaceID
+				if err := tx.Model(&models.ImageFace{}).Where("id = ?", f.oldFaceID).
+					Select("face_group_id", "descriptor", "rectangle", "face_model").
+					Updates(&imageFace).Error; err != nil {
+					return errors.Wrap(err, "update face")
+				}
+				// its rejections stay with it, except for the person it is now
+				if err := tx.Where("image_face_id = ? AND face_group_id = ?", f.oldFaceID, groupID).
+					Delete(&models.FaceRejection{}).Error; err != nil {
+					return errors.Wrap(err, "update face rejections")
+				}
+			} else if err := tx.Create(&imageFace).Error; err != nil {
 				return errors.Wrap(err, "save face")
 			}
 			samples = append(samples, faceSample{
@@ -144,39 +172,6 @@ func (fd *faceDetector) applyExternal(db *gorm.DB, media *models.Media, model st
 				mediaID:     media.ID,
 				scope:       scope,
 			})
-
-			// what the user said a face isn't stays true for the face at its place
-			for rejectedID := range rejected[f.oldFaceID] {
-				if int(rejectedID) != groupID {
-					rejections = append(rejections, models.FaceRejection{ImageFaceID: imageFace.ID, FaceGroupID: int(rejectedID)})
-				}
-			}
-		}
-
-		if len(rejections) > 0 {
-			var existing []int
-			ids := make([]int, len(rejections))
-			for i, r := range rejections {
-				ids[i] = r.FaceGroupID
-			}
-			if err := tx.Model(&models.FaceGroup{}).Where("id IN (?)", ids).Pluck("id", &existing).Error; err != nil {
-				return err
-			}
-			exists := map[int]bool{}
-			for _, id := range existing {
-				exists[id] = true
-			}
-			var keep []models.FaceRejection
-			for _, r := range rejections {
-				if exists[r.FaceGroupID] {
-					keep = append(keep, r)
-				}
-			}
-			if len(keep) > 0 {
-				if err := tx.Create(&keep).Error; err != nil {
-					return errors.Wrap(err, "save face rejections")
-				}
-			}
 		}
 
 		// a person added by hand that is now found by face is there once

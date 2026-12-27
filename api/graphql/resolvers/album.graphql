@@ -58,6 +58,6 @@ extend type Mutation {
   "Reset the assigned cover photo for an album"
   resetAlbumCover(albumID: ID!): Album! @isAuthorized
 
-  "Assign a cover photo to an album"
-  setAlbumCover(coverID: ID!): Album! @isAuthorized
+  "Assign a cover photo to an album: the photo's own album, or with albumID one of the albums above it, e.g. a year folder that holds only sub-folders"
+  setAlbumCover(coverID: ID!, albumID: ID): Album! @isAuthorized
 }

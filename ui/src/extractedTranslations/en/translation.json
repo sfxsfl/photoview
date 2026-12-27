@@ -213,6 +213,7 @@
       "title": "Assign to another person"
     },
     "face_action": {
+      "cover": "Use as profile picture",
       "group": "Face",
       "hint": "Wrong face? Mark the photos, or right-click one.",
       "menu": "Face actions",
@@ -254,13 +255,87 @@
       "rename": "Change name"
     },
     "recognize_unlabeled_faces_button": "Recognize unlabeled faces",
+    "remove_unnamed": {
+      "button_one": "Remove faces without a name ({{count}})",
+      "button_other": "Remove faces without a name ({{count}})",
+      "confirm": "Remove",
+      "description_one": "Take the {{count}} faces without a name off this photo? The {{named}} people with a name stay. The faces are not found on this photo again; other photos stay as they are.",
+      "description_other": "Take the {{count}} faces without a name off this photo? The {{named}} people with a name stay. The faces are not found on this photo again; other photos stay as they are.",
+      "title": "Remove faces without a name"
+    },
     "selection": {
       "clear": "Clear selection",
+      "cover_one": "Mark one photo to show the person by",
+      "cover_set": "This photo now shows {{name}}",
       "detached": "{{count_photos}} photos no longer show {{name}}",
       "dismissed": "{{count_photos}} faces removed"
     },
     "tableselect_face_group": {
       "search_faces_placeholder": "Search faces..."
+    }
+  },
+  "person_collection": {
+    "add": {
+      "create": "Create",
+      "description_media_one": "The group shows this photo as well. The people on it stay as they are.",
+      "description_media_other": "The group shows this photo as well. The people on it stay as they are.",
+      "description_person": "The group shows all photos of this person, also new ones.",
+      "new": "New group",
+      "title": "Add to a group of people"
+    },
+    "delete": {
+      "description": "Delete the group \"{{name}}\"? Its people and photos stay as they are.",
+      "title": "Delete group of people"
+    },
+    "editor": {
+      "chosen_one": "{{count}} people chosen",
+      "chosen_other": "{{count}} people chosen",
+      "description": "A group of people shows all photos of its people, also new ones, and the photos you add to it one by one, e.g. group photos of people without a name. Names and faces stay as they are.",
+      "name": "Name",
+      "name_placeholder": "e.g. KB 85",
+      "title_edit": "Change group of people",
+      "title_new": "New group of people"
+    },
+    "error": {
+      "empty": "Choose at least one person or photo for the group.",
+      "gone": "The group or one of the people no longer exists; please reload the page.",
+      "media": "One of the photos is not one of yours.",
+      "name": "Give the group a name.",
+      "name_taken": "There is a group of people with this name already.",
+      "owner": "These people belong to different owners' photos: a group holds the people of one owner only."
+    },
+    "list": {
+      "people": "People",
+      "title": "Groups of people"
+    },
+    "new": {
+      "button": "New group of people",
+      "title": "Put people and photos together by hand, e.g. a club: all photos of its people and the photos you add"
+    },
+    "page": {
+      "added_count_one": "{{count}} photos added by hand",
+      "added_count_other": "{{count}} photos added by hand",
+      "empty": "This group has no photos yet.",
+      "group": "Group of people",
+      "how_to_add": "Add photos in the photo info or with the marked photos.",
+      "not_added": "These photos show a person of the group: they stay as long as the person is in the group.",
+      "people": "People",
+      "remove_photos": "Remove from group",
+      "removed_one": "{{count}} photos removed from the group.",
+      "removed_other": "{{count}} photos removed from the group.",
+      "removed_some_one": "{{count}} photos removed from the group; {{kept}} show a person of the group and stay.",
+      "removed_some_other": "{{count}} photos removed from the group; {{kept}} show a person of the group and stay."
+    },
+    "person": {
+      "add": "Add to group of people…",
+      "add_hint": "Put this person in a group of people, e.g. a club, with all their photos",
+      "added": "{{person}} is now in \"{{name}}\"."
+    },
+    "photo_count_one": "{{count}} photos",
+    "photo_count_other": "{{count}} photos",
+    "sidebar": {
+      "add": "Add to group of people…",
+      "remove": "Remove the photo from \"{{name}}\""
     }
   },
   "person_view": {
@@ -318,6 +393,8 @@
       "export": "Export",
       "favorite": "Favorite",
       "move": "Move",
+      "person_collection": "Group of people",
+      "person_collection_hint": "Add the photos to a group of people, e.g. group photos of people without a name",
       "restore": "Restore",
       "rotate": "Rotate",
       "share": "Share",
@@ -365,6 +442,10 @@
       "title": "Export",
       "zip": "As one ZIP file",
       "zip_description": "Recommended for many files"
+    },
+    "message": {
+      "person_collection_one": "{{count}} photos added to \"{{name}}\".",
+      "person_collection_other": "{{count}} photos added to \"{{name}}\"."
     },
     "move": {
       "description_one": "Move the file of the marked photo into another folder. Files of the same name are never overwritten.",
@@ -602,6 +683,11 @@
   "sidebar": {
     "album": {
       "album_cover": "Album cover",
+      "cover_for": "Cover of",
+      "cover_hint": "To choose a cover, open a photo of this folder or of one of its sub-folders and use \"Album cover\" in its info.",
+      "cover_reset_done": "The newest photo is the cover again.",
+      "cover_set": "This photo is now the album cover.",
+      "cover_set_for": "This photo is now the cover of \"{{name}}\".",
       "download": {
         "high-resolutions": {
           "description": "High resolution jpegs of RAW images",
@@ -704,6 +790,7 @@
       }
     },
     "people": {
+      "collections": "Groups of people",
       "title": "People"
     },
     "shared_with": {

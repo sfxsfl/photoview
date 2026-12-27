@@ -20,6 +20,10 @@ type FaceGroup struct {
 	// FaceScope. Both are nil only before SyncFaceGroupOwners ran.
 	OwnerUserID      *int        `gorm:"index"`
 	OwnerUserGroupID *int        `gorm:"index"`
+	// CoverImageFaceID is the face chosen to show the person, e.g. in the
+	// circle on the people page; nil, or a face no longer of the person,
+	// shows the newest face.
+	CoverImageFaceID *int
 	ImageFaces       []ImageFace `gorm:"constraint:OnDelete:CASCADE;"`
 }
 

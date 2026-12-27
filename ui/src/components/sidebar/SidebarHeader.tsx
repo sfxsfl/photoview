@@ -17,7 +17,8 @@ const SidebarHeader = ({ title, actions }: SidebarHeaderProps) => {
   const PinIcon = pinned ? PinIconFilled : PinIconOutline
 
   return (
-    <div className="m-2 flex items-center">
+    // stays at the top while the panel scrolls, so it can always be closed
+    <div className="sticky top-0 z-10 p-2 flex items-center bg-white dark:bg-dark-bg2">
       <button
         className={`${pinned ? 'lg:hidden' : ''}`}
         title="Close sidebar"

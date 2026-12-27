@@ -37,7 +37,7 @@ const UploadDock = () => {
   if (!data || data.uploadFolders.length === 0) return null
 
   return (
-    <div className="hidden lg:block fixed bottom-6 left-0 ml-8 w-[240px] z-30">
+    <div className="w-full">
       <input
         ref={picker}
         type="file"

@@ -12,7 +12,7 @@ const groups = ['Thorsten', 'Lena U.', 'Margit', 'Lena B.'].map((label, i) => ({
   id: String(i + 1),
   label,
   imageFaceCount: 1,
-  imageFaces: [],
+  coverFace: null,
 }))
 
 test('the search filters the people to merge', async () => {

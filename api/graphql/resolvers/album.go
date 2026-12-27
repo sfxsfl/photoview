@@ -102,13 +102,13 @@ func (r *mutationResolver) ResetAlbumCover(ctx context.Context, albumID int) (*m
 }
 
 // SetAlbumCover is the resolver for the setAlbumCover field.
-func (r *mutationResolver) SetAlbumCover(ctx context.Context, coverID int) (*models.Album, error) {
+func (r *mutationResolver) SetAlbumCover(ctx context.Context, coverID int, albumID *int) (*models.Album, error) {
 	user := auth.UserFromContext(ctx)
 	if user == nil {
 		return nil, errors.New("unauthorized")
 	}
 
-	return actions.SetAlbumCover(r.DB(ctx), user, coverID)
+	return actions.SetAlbumCover(r.DB(ctx), user, coverID, albumID)
 }
 
 // MyAlbums is the resolver for the myAlbums field.
