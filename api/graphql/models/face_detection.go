@@ -25,6 +25,17 @@ type FaceGroup struct {
 	// shows the newest face.
 	CoverImageFaceID *int
 	ImageFaces       []ImageFace `gorm:"constraint:OnDelete:CASCADE;"`
+	// Preloaded holds what the people page shows of the person, read for a
+	// whole page of persons at once; nil when it is to be read by itself.
+	Preloaded *FaceGroupPreload `gorm:"-"`
+}
+
+// FaceGroupPreload is what a user sees of a person, read for many persons at
+// once.
+type FaceGroupPreload struct {
+	ImageFaceCount int
+	CoverFace      *ImageFace
+	OwnerGroupName *string
 }
 
 type ImageFace struct {

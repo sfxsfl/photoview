@@ -67,8 +67,11 @@ const MergeFaceGroupsModal = ({
   const navigate = useNavigate()
   // all people with a face each: only loaded once the dialog opens, as the
   // dialog is part of every person's page
+  // the people with the most photos: there may be many thousand without a
+  // name, each with a photo or two
   const { data } = useQuery<myFaces, myFacesVariables>(MY_FACES_QUERY, {
     skip: state === MergeFaceGroupsModalState.Closed,
+    variables: { limit: 2000, offset: 0 },
   })
   const [combineFacesMutation] = useMutation<
     combineFaces,

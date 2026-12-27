@@ -73,8 +73,11 @@ const AssignFacesModal = ({
   const adding = addToMediaID !== undefined
 
   const client = useApolloClient()
+  // only persons with a name can be chosen: there may be many thousand
+  // without one
   const { data } = useQuery<myFaces, myFacesVariables>(MY_FACES_QUERY, {
     skip: !open,
+    variables: { onlyNamed: true },
   })
 
   const [assign, { loading }] = useMutation<

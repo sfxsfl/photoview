@@ -20,7 +20,10 @@ test('the search filters the people to merge', async () => {
     <MockedProvider
       mocks={[
         {
-          request: { query: MY_FACES_QUERY },
+          request: {
+            query: MY_FACES_QUERY,
+            variables: { limit: 2000, offset: 0 },
+          },
           result: { data: { myFaceGroups: groups } },
         },
       ]}

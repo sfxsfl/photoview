@@ -29,7 +29,10 @@ const person = (id: string, label: string | null, ownerGroupName = null) => ({
 })
 
 const facesMock = {
-  request: { query: MY_FACES_QUERY, variables: { limit: 1000, offset: 0 } },
+  request: {
+    query: MY_FACES_QUERY,
+    variables: { limit: 1000, offset: 0, onlyNamed: true },
+  },
   result: {
     data: {
       myFaceGroups: [

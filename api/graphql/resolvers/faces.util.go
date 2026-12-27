@@ -262,11 +262,156 @@ func (r *faceGroupResolver) visibleImageFaces(ctx context.Context, faceGroup *mo
 		return nil, ErrFaceDetectorNotInitialized
 	}
 
+	return visibleFacesQuery(db, user).Where(faceGroupIDIsQuestion, faceGroup.ID), nil
+}
+
+// visibleFacesQuery selects the faces on the photos of the user's own and
+// their groups' albums that are not in the trash, with their "Media".
+func visibleFacesQuery(db *gorm.DB, user *models.User) *gorm.DB {
 	return db.
 		Joins("Media").
-		Where(faceGroupIDIsQuestion, faceGroup.ID).
+		// only media have these columns; unqualified for every database
 		Where("album_id IN (?)", userAlbumIDsQuery(db, user)).
-		Where("image_faces.media_id IN (?)", models.NotTrashedMediaIDs(db)), nil
+		Where("trashed = ?", false)
+}
+
+// preloadFaceGroups reads what the people page shows of the persons, for
+// all of them at once instead of a few queries per person.
+func preloadFaceGroups(db *gorm.DB, user *models.User, groups []*models.FaceGroup) error {
+	// databases take a limited number of values in one query
+	const chunk = 1000
+	for start := 0; start < len(groups); start += chunk {
+		if err := preloadFaceGroupChunk(db, user, groups[start:min(start+chunk, len(groups))]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func preloadFaceGroupChunk(db *gorm.DB, user *models.User, groups []*models.FaceGroup) error {
+	if len(groups) == 0 {
+		return nil
+	}
+	ids := make([]int, len(groups))
+	byID := make(map[int]*models.FaceGroup, len(groups))
+	for i, g := range groups {
+		ids[i] = g.ID
+		byID[g.ID] = g
+		g.Preloaded = &models.FaceGroupPreload{}
+	}
+	albumIDs := userAlbumIDsQuery(db, user)
+
+	// the faces the user sees
+	var counts []struct {
+		FaceGroupID int
+		N           int
+	}
+	if err := db.Table("image_faces").
+		Select("image_faces.face_group_id, COUNT(*) AS n").
+		Joins("JOIN media ON media.id = image_faces.media_id").
+		Where("image_faces.face_group_id IN (?)", ids).
+		Where("media.trashed = ?", false).
+		Where(mediaAlbumIDInQuestion, albumIDs).
+		Group("image_faces.face_group_id").
+		Scan(&counts).Error; err != nil {
+		return err
+	}
+	for _, c := range counts {
+		byID[c.FaceGroupID].Preloaded.ImageFaceCount = c.N
+	}
+
+	// the face chosen to show a person, while it is theirs and visible,
+	// else their newest face
+	var chosenIDs []int
+	for _, g := range groups {
+		if g.CoverImageFaceID != nil {
+			chosenIDs = append(chosenIDs, *g.CoverImageFaceID)
+		}
+	}
+	coverOf := map[int]int{}
+	if len(chosenIDs) > 0 {
+		var chosen []struct{ ID, FaceGroupID int }
+		if err := db.Table("image_faces").
+			Select("image_faces.id, image_faces.face_group_id").
+			Joins("JOIN media ON media.id = image_faces.media_id").
+			Where("image_faces.id IN (?)", chosenIDs).
+			Where("media.trashed = ?", false).
+			Where(mediaAlbumIDInQuestion, albumIDs).
+			Scan(&chosen).Error; err != nil {
+			return err
+		}
+		for _, c := range chosen {
+			if g := byID[c.FaceGroupID]; g != nil && g.CoverImageFaceID != nil && *g.CoverImageFaceID == c.ID {
+				coverOf[c.FaceGroupID] = c.ID
+			}
+		}
+	}
+	var missing []int
+	for _, id := range ids {
+		if _, ok := coverOf[id]; !ok {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) > 0 {
+		newest := db.Table("image_faces").
+			Select("image_faces.id, image_faces.face_group_id, "+
+				"ROW_NUMBER() OVER (PARTITION BY image_faces.face_group_id ORDER BY media.date_shot DESC, image_faces.id DESC) AS pos").
+			Joins("JOIN media ON media.id = image_faces.media_id").
+			Where("image_faces.face_group_id IN (?)", missing).
+			Where("media.trashed = ?", false).
+			Where(mediaAlbumIDInQuestion, albumIDs)
+		var rows []struct{ ID, FaceGroupID int }
+		if err := db.Table("(?) AS newest", newest).
+			Select("id, face_group_id").
+			Where("pos = 1").
+			Scan(&rows).Error; err != nil {
+			return err
+		}
+		for _, r := range rows {
+			coverOf[r.FaceGroupID] = r.ID
+		}
+	}
+	if len(coverOf) > 0 {
+		faceIDs := make([]int, 0, len(coverOf))
+		for _, id := range coverOf {
+			faceIDs = append(faceIDs, id)
+		}
+		var faces []*models.ImageFace
+		if err := db.Joins("Media").Where("image_faces.id IN (?)", faceIDs).Find(&faces).Error; err != nil {
+			return err
+		}
+		for _, f := range faces {
+			if g := byID[f.FaceGroupID]; g != nil {
+				g.Preloaded.CoverFace = f
+			}
+		}
+	}
+
+	// the names of the groups the persons belong to
+	var groupIDs []int
+	for _, g := range groups {
+		if g.OwnerUserGroupID != nil {
+			groupIDs = append(groupIDs, *g.OwnerUserGroupID)
+		}
+	}
+	if len(groupIDs) > 0 {
+		var userGroups []models.UserGroup
+		if err := db.Select("id", "name").Where("id IN (?)", groupIDs).Find(&userGroups).Error; err != nil {
+			return err
+		}
+		names := make(map[int]string, len(userGroups))
+		for _, ug := range userGroups {
+			names[ug.ID] = ug.Name
+		}
+		for _, g := range groups {
+			if g.OwnerUserGroupID != nil {
+				if name, ok := names[*g.OwnerUserGroupID]; ok {
+					g.Preloaded.OwnerGroupName = &name
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // mediaDateShotColumn is the date a photo was taken, in a query that joins

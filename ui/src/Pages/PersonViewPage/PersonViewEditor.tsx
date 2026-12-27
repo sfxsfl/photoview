@@ -65,7 +65,7 @@ const PersonViewEditor = ({
   }, [open, view])
 
   const { data } = useQuery<myFaces, myFacesVariables>(MY_FACES_QUERY, {
-    variables: { limit: 1000, offset: 0 },
+    variables: { limit: 1000, offset: 0, onlyNamed: true },
     skip: !open,
   })
 

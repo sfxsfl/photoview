@@ -88,6 +88,9 @@ func (r *faceGroupResolver) Years(ctx context.Context, obj *models.FaceGroup) ([
 
 // OwnerGroupName is the resolver for the ownerGroupName field.
 func (r *faceGroupResolver) OwnerGroupName(ctx context.Context, obj *models.FaceGroup) (*string, error) {
+	if obj.Preloaded != nil {
+		return obj.Preloaded.OwnerGroupName, nil
+	}
 	if obj.OwnerUserGroupID == nil {
 		return nil, nil
 	}
@@ -111,15 +114,13 @@ func (r *faceGroupResolver) ImageFaceCount(ctx context.Context, obj *models.Face
 	if face_detection.GlobalFaceDetector == nil {
 		return -1, ErrFaceDetectorNotInitialized
 	}
+	if obj.Preloaded != nil {
+		return obj.Preloaded.ImageFaceCount, nil
+	}
 
-	userAlbumIDs := userAlbumIDsQuery(db, user)
-
-	query := db.
+	query := visibleFacesQuery(db, user).
 		Model(&models.ImageFace{}).
-		Joins("Media").
-		Where(faceGroupIDIsQuestion, obj.ID).
-		Where("album_id IN (?)", userAlbumIDs).
-		Where("image_faces.media_id IN (?)", models.NotTrashedMediaIDs(db))
+		Where(faceGroupIDIsQuestion, obj.ID)
 
 	var count int64
 	if err := query.Count(&count).Error; err != nil {
@@ -131,6 +132,9 @@ func (r *faceGroupResolver) ImageFaceCount(ctx context.Context, obj *models.Face
 
 // CoverFace is the resolver for the coverFace field.
 func (r *faceGroupResolver) CoverFace(ctx context.Context, obj *models.FaceGroup) (*models.ImageFace, error) {
+	if obj.Preloaded != nil {
+		return obj.Preloaded.CoverFace, nil
+	}
 	if obj.CoverImageFaceID != nil {
 		query, err := r.visibleImageFaces(ctx, obj)
 		if err != nil {
@@ -521,7 +525,7 @@ func (r *mutationResolver) DetachImageFaces(ctx context.Context, imageFaceIDs []
 }
 
 // MyFaceGroups is the resolver for the myFaceGroups field.
-func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagination) ([]*models.FaceGroup, error) {
+func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagination, onlyNamed *bool) ([]*models.FaceGroup, error) {
 	db := r.DB(ctx)
 	user := auth.UserFromContext(ctx)
 	if user == nil {
@@ -536,9 +540,10 @@ func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagin
 
 	faceGroupQuery := db.
 		Joins("JOIN image_faces ON image_faces.face_group_id = face_groups.id").
+		Joins("JOIN media ON media.id = image_faces.media_id").
 		Where("face_groups.id IN (?)", models.VisibleFaceGroupIDs(db, user.ID)).
-		Where("image_faces.media_id IN (?)",
-			models.NotTrashedMediaIDs(db).Where(mediaAlbumIDInQuestion, userAlbumIDs)).
+		Where("media.trashed = ?", false).
+		Where(mediaAlbumIDInQuestion, userAlbumIDs).
 		Group("image_faces.face_group_id").
 		Group("face_groups.id").
 		Order("CASE WHEN label IS NULL THEN 1 ELSE 0 END").
@@ -546,8 +551,15 @@ func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagin
 
 	faceGroupQuery = models.FormatSQL(faceGroupQuery, nil, paginate)
 
+	if onlyNamed != nil && *onlyNamed {
+		faceGroupQuery = faceGroupQuery.Where("face_groups.label IS NOT NULL AND face_groups.label <> ''")
+	}
+
 	var faceGroups []*models.FaceGroup
 	if err := faceGroupQuery.Find(&faceGroups).Error; err != nil {
+		return nil, err
+	}
+	if err := preloadFaceGroups(db, user, faceGroups); err != nil {
 		return nil, err
 	}
 

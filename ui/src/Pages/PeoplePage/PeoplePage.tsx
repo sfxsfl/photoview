@@ -31,8 +31,11 @@ import MergeFaceGroupsModal, {
 } from './SingleFaceGroup/MergeFaceGroupsModal'
 
 export const MY_FACES_QUERY = gql`
-  query myFaces($limit: Int, $offset: Int) {
-    myFaceGroups(paginate: { limit: $limit, offset: $offset }) {
+  query myFaces($limit: Int, $offset: Int, $onlyNamed: Boolean) {
+    myFaceGroups(
+      paginate: { limit: $limit, offset: $offset }
+      onlyNamed: $onlyNamed
+    ) {
       id
       label
       ownerGroupName

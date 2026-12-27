@@ -413,7 +413,7 @@ type ComplexityRoot struct {
 		MediaWithTag               func(childComplexity int, tag string, paginate *models.Pagination) int
 		MyAlbums                   func(childComplexity int, order *models.Ordering, paginate *models.Pagination, onlyRoot *bool, showEmpty *bool, onlyWithFavorites *bool) int
 		MyDuplicateMedia           func(childComplexity int, paginate *models.Pagination, match *models.DuplicateMatch) int
-		MyFaceGroups               func(childComplexity int, paginate *models.Pagination) int
+		MyFaceGroups               func(childComplexity int, paginate *models.Pagination, onlyNamed *bool) int
 		MyMedia                    func(childComplexity int, order *models.Ordering, paginate *models.Pagination) int
 		MyMediaGeoJSON             func(childComplexity int) int
 		MyPersonCollections        func(childComplexity int) int
@@ -702,7 +702,7 @@ type QueryResolver interface {
 	MyDuplicateMedia(ctx context.Context, paginate *models.Pagination, match *models.DuplicateMatch) ([]*models.DuplicateMediaSet, error)
 	FaceRebuildStatus(ctx context.Context) (*models.FaceRebuildStatus, error)
 	FaceServiceStatus(ctx context.Context) (*models.FaceServiceStatus, error)
-	MyFaceGroups(ctx context.Context, paginate *models.Pagination) ([]*models.FaceGroup, error)
+	MyFaceGroups(ctx context.Context, paginate *models.Pagination, onlyNamed *bool) ([]*models.FaceGroup, error)
 	FaceGroup(ctx context.Context, id int) (*models.FaceGroup, error)
 	FolderRoots(ctx context.Context) ([]*models.Folder, error)
 	FolderChildren(ctx context.Context, path string) ([]*models.Folder, error)
@@ -2848,7 +2848,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.MyFaceGroups(childComplexity, args["paginate"].(*models.Pagination)), true
+		return e.ComplexityRoot.Query.MyFaceGroups(childComplexity, args["paginate"].(*models.Pagination), args["onlyNamed"].(*bool)), true
 	case "Query.myMedia":
 		if e.ComplexityRoot.Query.MyMedia == nil {
 			break
@@ -6216,6 +6216,14 @@ func (ec *executionContext) field_Query_myFaceGroups_args(ctx context.Context, r
 		return nil, err
 	}
 	args["paginate"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "onlyNamed",
+		func(ctx context.Context, v any) (*bool, error) {
+			return ec.unmarshalOBoolean2ᚖbool(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["onlyNamed"] = arg1
 	return args, nil
 }
 
@@ -15580,7 +15588,7 @@ func (ec *executionContext) _Query_myFaceGroups(ctx context.Context, field graph
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().MyFaceGroups(ctx, fc.Args["paginate"].(*models.Pagination))
+			return ec.Resolvers.Query().MyFaceGroups(ctx, fc.Args["paginate"].(*models.Pagination), fc.Args["onlyNamed"].(*bool))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next

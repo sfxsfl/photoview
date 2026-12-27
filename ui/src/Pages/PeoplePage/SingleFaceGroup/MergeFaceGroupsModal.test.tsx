@@ -68,7 +68,7 @@ const mockFaceGroups = ['Alice', 'Bob', 'Charlie', 'David', 'Felix'].map(
 )
 
 const myFacesMock = {
-  request: { query: MY_FACES_QUERY },
+  request: { query: MY_FACES_QUERY, variables: { limit: 2000, offset: 0 } },
   result: { data: { myFaceGroups: mockFaceGroups } },
 }
 
