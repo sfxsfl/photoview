@@ -213,6 +213,7 @@
       "title": ""
     },
     "face_action": {
+      "confirm": "",
       "cover": "",
       "group": "",
       "hint": "",
@@ -265,6 +266,7 @@
     },
     "selection": {
       "clear": "",
+      "confirmed": "",
       "cover_one": "",
       "cover_set": "",
       "detached": "",
@@ -573,6 +575,16 @@
       "scan_all_users": "Scan alle brugere",
       "title": "Scanner"
     },
+    "server_log": {
+      "description": "",
+      "empty": "",
+      "filter": "",
+      "hide": "",
+      "live": "",
+      "refresh": "",
+      "show": "",
+      "title": ""
+    },
     "user_preferences": {
       "change_language": {
         "description": "Set sidens sprog specifikt for denne bruger",
@@ -803,6 +815,7 @@
       },
       "collections": "",
       "other_group": "",
+      "recognized": "",
       "title": "Personer"
     },
     "shared_with": {

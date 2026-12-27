@@ -225,6 +225,7 @@
       "title": ""
     },
     "face_action": {
+      "confirm": "",
       "cover": "",
       "group": "",
       "hint": "",
@@ -281,6 +282,7 @@
     },
     "selection": {
       "clear": "",
+      "confirmed": "",
       "cover_one": "",
       "cover_set": "",
       "detached": "",
@@ -637,6 +639,16 @@
       "scan_all_users": "Сканировать всех пользователей",
       "title": "Сканер"
     },
+    "server_log": {
+      "description": "",
+      "empty": "",
+      "filter": "",
+      "hide": "",
+      "live": "",
+      "refresh": "",
+      "show": "",
+      "title": ""
+    },
     "user_preferences": {
       "change_language": {
         "description": "Поменять язык сайта только для этого пользователя",
@@ -879,6 +891,7 @@
       },
       "collections": "",
       "other_group": "",
+      "recognized": "",
       "title": ""
     },
     "shared_with": {

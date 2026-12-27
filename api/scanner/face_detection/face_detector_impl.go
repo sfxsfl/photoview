@@ -88,6 +88,7 @@ func getSamplesFromDatabase(db *gorm.DB) ([]faceSample, error) {
 			imageFaceID: imgFace.ID,
 			mediaID:     imgFace.MediaID,
 			scope:       scopes.ForAlbum(imgFace.Media.AlbumID),
+			confirmed:   imgFace.Confirmed,
 		}
 	}
 
@@ -305,6 +306,22 @@ func (fd *faceDetector) MergeImageFaces(imageFaceIDs []int, destFaceGroupID int3
 	for i := range fd.samples {
 		if moved[fd.samples[i].imageFaceID] {
 			fd.samples[i].faceGroupID = destFaceGroupID
+		}
+	}
+}
+
+// ConfirmImageFaces records that a user gave the faces their person.
+func (fd *faceDetector) ConfirmImageFaces(imageFaceIDs []int) {
+	fd.mutex.Lock()
+	defer fd.mutex.Unlock()
+
+	confirmed := make(map[int]bool, len(imageFaceIDs))
+	for _, id := range imageFaceIDs {
+		confirmed[id] = true
+	}
+	for i := range fd.samples {
+		if confirmed[fd.samples[i].imageFaceID] {
+			fd.samples[i].confirmed = true
 		}
 	}
 }

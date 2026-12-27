@@ -28,6 +28,8 @@ type faceSample struct {
 	mediaID     int
 	// whose person the face is: faces are compared within one scope only
 	scope models.FaceScope
+	// a user gave the face its person
+	confirmed bool
 }
 
 // faceMetric holds the limits for the descriptors of one model. The
@@ -73,6 +75,9 @@ const (
 	// a person's distance is the mean of its nearest faces, not of only the
 	// nearest one: one wrong face then doesn't pull in more wrong faces
 	nearestFacesPerPerson = 3
+	// a named person with at least this many confirmed faces is recognized
+	// by its confirmed faces only
+	minConfirmedFaces = 3
 	// faces narrower than this many pixels in the image searched count as small
 	smallFaceWidth = 60
 )
@@ -113,10 +118,28 @@ func classifyFace(samples []faceSample, q faceQuery) int32 {
 		}
 	}
 
+	usable := func(s *faceSample) bool {
+		return s.scope == q.scope && s.model == q.model && !taken[s.faceGroupID] && !q.rejected[s.faceGroupID]
+	}
+
+	// A named person with enough faces a user confirmed is recognized by
+	// these only: faces recognition gave the person wrongly would otherwise
+	// pull in more wrong faces, e.g. of a relative who looks alike.
+	confirmed := map[int32]int{}
+	for i := range samples {
+		s := &samples[i]
+		if s.confirmed && q.named[s.faceGroupID] && usable(s) {
+			confirmed[s.faceGroupID]++
+		}
+	}
+
 	nearest := map[int32][]float32{}
 	for i := range samples {
 		s := &samples[i]
-		if s.scope != q.scope || s.model != q.model || taken[s.faceGroupID] || q.rejected[s.faceGroupID] {
+		if !usable(s) {
+			continue
+		}
+		if !s.confirmed && confirmed[s.faceGroupID] >= minConfirmedFaces {
 			continue
 		}
 		nearest[s.faceGroupID] = insertNearest(nearest[s.faceGroupID], descriptorDistance(s.descriptor, q.descriptor))

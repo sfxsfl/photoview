@@ -20,11 +20,13 @@ beforeAll(() => {
 const face = (
   id: string,
   label: string | null,
-  manual = false
+  manual = false,
+  confirmed = true
 ): sidebarMediaQuery_media_faces => ({
   __typename: 'ImageFace',
   id,
   manual,
+  confirmed,
   rectangle: {
     __typename: 'FaceRectangle',
     minX: 0,
@@ -124,6 +126,23 @@ test('viewers who may not change persons see no actions', () => {
   renderPeople(media([face('1', 'Stefan')], false))
   expect(screen.queryByRole('button', { name: 'Face actions' })).toBeNull()
   expect(screen.queryByRole('button', { name: '+ Add person' })).toBeNull()
+})
+
+test('a person face recognition gave can be confirmed', async () => {
+  renderPeople(media([face('1', 'Dagmar', false, false)]))
+  const person = screen.getByTestId('sidebar-person')
+  expect(within(person).getByTestId('face-unconfirmed')).toBeInTheDocument()
+  expect(await menuItems(person)).toEqual([
+    'Yes, this is Dagmar',
+    'Not Dagmar',
+    'Someone else…',
+    'Not a face',
+  ])
+})
+
+test('a confirmed person is not marked', () => {
+  renderPeople(media([face('1', 'Dagmar')]))
+  expect(screen.queryByTestId('face-unconfirmed')).toBeNull()
 })
 
 test('who is no member of the group managing the persons is told so', () => {

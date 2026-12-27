@@ -92,6 +92,8 @@ models:
         resolver: true
       years:
         resolver: true
+  LogEntry:
+    model: github.com/photoview/photoview/api/log.Entry
   FaceAnalysisInfo:
     model: github.com/photoview/photoview/api/scanner/face_detection.MediaAnalysis
     fields:

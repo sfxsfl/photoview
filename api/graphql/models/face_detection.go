@@ -18,8 +18,8 @@ type FaceGroup struct {
 	Label *string
 	// The person belongs to one user, or to the members of one group: see
 	// FaceScope. Both are nil only before SyncFaceGroupOwners ran.
-	OwnerUserID      *int        `gorm:"index"`
-	OwnerUserGroupID *int        `gorm:"index"`
+	OwnerUserID      *int `gorm:"index"`
+	OwnerUserGroupID *int `gorm:"index"`
 	// CoverImageFaceID is the face chosen to show the person, e.g. in the
 	// circle on the people page; nil, or a face no longer of the person,
 	// shows the newest face.
@@ -43,6 +43,10 @@ type ImageFace struct {
 	// dlib model, else the model of the external face service, e.g.
 	// buffalo_l. Only descriptors of one model can be compared.
 	FaceModel string `gorm:"size:32;not null;default:''"`
+	// Confirmed faces were given their person by a user, rather than by face
+	// recognition: they are the examples a named person is recognized by, and
+	// analyzing the photo again keeps their person.
+	Confirmed bool `gorm:"not null;default:false"`
 }
 
 // ManualFaceRectangle is the rectangle of a face added by hand: the whole photo.

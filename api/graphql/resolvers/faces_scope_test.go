@@ -2,6 +2,7 @@ package resolvers
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/photoview/photoview/api/graphql/auth"
@@ -175,4 +176,50 @@ func TestFacesOfGroupForNonMember(t *testing.T) {
 	result, err := m.AssignImageFaces(ctxOf(stefan), []int{face.ID}, nil, &label)
 	require.NoError(t, err)
 	assert.Equal(t, 1, result.Moved)
+}
+
+// Faces a user gave their person are confirmed.
+func TestConfirmImageFaces(t *testing.T) {
+	test_utils.FilesystemTest(t)
+	db := test_utils.DatabaseTest(t)
+	face_detection.InitializeFaceDetector(db)
+
+	pass := "secret"
+	stefan, err := models.RegisterUser(db, "stefan", &pass, false)
+	require.NoError(t, err)
+	album := &models.Album{Title: "Bilder", Path: "/Bilder"}
+	require.NoError(t, db.Create(album).Error)
+	require.NoError(t, db.Model(stefan).Association("Albums").Append(album))
+
+	name := "Dagmar"
+	dagmar := &models.FaceGroup{Label: &name}
+	dagmar.SetScope(models.FaceScope{UserID: stefan.ID})
+	require.NoError(t, db.Create(dagmar).Error)
+	faces := []*models.ImageFace{}
+	for i := 0; i < 2; i++ {
+		media := &models.Media{Title: "a.jpg", Path: fmt.Sprintf("/Bilder/%d.jpg", i), AlbumID: album.ID, Type: models.MediaTypePhoto}
+		require.NoError(t, db.Create(media).Error)
+		face := &models.ImageFace{FaceGroupID: dagmar.ID, MediaID: media.ID}
+		require.NoError(t, db.Create(face).Error)
+		faces = append(faces, face)
+	}
+
+	r := &Resolver{database: db}
+	ctx := auth.AddUserToContext(context.Background(), stefan)
+	m := &mutationResolver{r}
+
+	n, err := m.ConfirmImageFaces(ctx, []int{faces[0].ID})
+	require.NoError(t, err)
+	assert.Equal(t, 1, n)
+
+	// "someone else" names the face: it is confirmed too
+	wilfriede := "Wilfriede"
+	_, err = m.AssignImageFaces(ctx, []int{faces[1].ID}, nil, &wilfriede)
+	require.NoError(t, err)
+
+	for _, face := range faces {
+		var got models.ImageFace
+		require.NoError(t, db.First(&got, face.ID).Error)
+		assert.True(t, got.Confirmed, "face %d", face.ID)
+	}
 }

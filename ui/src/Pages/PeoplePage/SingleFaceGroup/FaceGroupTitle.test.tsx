@@ -138,6 +138,7 @@ test('offers to take this person off the marked photos', async () => {
   expect(
     Array.from(group.querySelectorAll('button')).map(b => b.textContent)
   ).toEqual([
+    'Yes, this is Alicia',
     'Not Alicia',
     'Someone else…',
     'Use as profile picture',

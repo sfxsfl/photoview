@@ -213,6 +213,7 @@
       "title": "Assign to another person"
     },
     "face_action": {
+      "confirm": "Yes, this is {{name}}",
       "cover": "Use as profile picture",
       "group": "Face",
       "hint": "Wrong face? Mark the photos, or right-click one.",
@@ -265,6 +266,7 @@
     },
     "selection": {
       "clear": "Clear selection",
+      "confirmed": "{{count_photos}} photos confirmed as {{name}}",
       "cover_one": "Mark one photo to show the person by",
       "cover_set": "This photo now shows {{name}}",
       "detached": "{{count_photos}} photos no longer show {{name}}",
@@ -573,6 +575,16 @@
       "scan_all_users": "Scan all users",
       "title": "Scanner"
     },
+    "server_log": {
+      "description": "The latest messages of the server since it started: errors, requests that took longer than a second, slow database queries and what the face service sent.",
+      "empty": "No messages",
+      "filter": "Filter",
+      "hide": "Hide",
+      "live": "Update every 5 seconds",
+      "refresh": "Refresh",
+      "show": "Show log",
+      "title": "Server log"
+    },
     "user_preferences": {
       "change_language": {
         "description": "Change website language specific for this user",
@@ -803,6 +815,7 @@
       },
       "collections": "Groups of people",
       "other_group": "The persons on this photo are managed by the group \"{{group}}\": only its members can change them.",
+      "recognized": "Recognized automatically: confirm it in the menu, or choose someone else",
       "title": "People"
     },
     "shared_with": {

@@ -1,7 +1,11 @@
 package graphql_endpoint
 
 import (
+	"context"
+	"log"
 	"time"
+
+	"github.com/99designs/gqlgen/graphql"
 
 	graphql_handler "github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/extension"
@@ -40,6 +44,10 @@ func GraphqlEndpoint(db *gorm.DB) *graphql_handler.Server {
 
 	graphqlServer.SetQueryCache(lru.New[*ast.QueryDocument](1000))
 
+	// slow requests and errors go to the server log, which admins read in
+	// the settings
+	graphqlServer.AroundResponses(logResponses)
+
 	graphqlServer.Use(extension.AutomaticPersistedQuery{
 		Cache: lru.New[string](100),
 	})
@@ -49,4 +57,31 @@ func GraphqlEndpoint(db *gorm.DB) *graphql_handler.Server {
 	}
 
 	return graphqlServer
+}
+
+// slowRequest is how long a request takes before it is logged as slow.
+const slowRequest = time.Second
+
+func logResponses(ctx context.Context, next graphql.ResponseHandler) *graphql.Response {
+	response := next(ctx)
+	if response == nil || !graphql.HasOperationContext(ctx) {
+		return response
+	}
+	op := graphql.GetOperationContext(ctx)
+	name := op.OperationName
+	if name == "" && op.Operation != nil {
+		name = string(op.Operation.Operation)
+	}
+	who := "-"
+	if user := auth.UserFromContext(ctx); user != nil {
+		who = user.Username
+	}
+	took := time.Since(op.Stats.OperationStart)
+	if took >= slowRequest {
+		log.Printf("SLOW graphql %s took %s (user %s)", name, took.Round(time.Millisecond), who)
+	}
+	for _, err := range response.Errors {
+		log.Printf("ERROR graphql %s (user %s): %s", name, who, err.Message)
+	}
+	return response
 }

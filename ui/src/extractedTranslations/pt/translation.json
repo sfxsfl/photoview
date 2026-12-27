@@ -219,6 +219,7 @@
       "title": ""
     },
     "face_action": {
+      "confirm": "",
       "cover": "",
       "group": "",
       "hint": "",
@@ -273,6 +274,7 @@
     },
     "selection": {
       "clear": "",
+      "confirmed": "",
       "cover_one": "",
       "cover_set": "",
       "detached": "",
@@ -605,6 +607,16 @@
       "scan_all_users": "Procurar todos os utilizadores",
       "title": "Procurar fotos dos utilizadores"
     },
+    "server_log": {
+      "description": "",
+      "empty": "",
+      "filter": "",
+      "hide": "",
+      "live": "",
+      "refresh": "",
+      "show": "",
+      "title": ""
+    },
     "user_preferences": {
       "change_language": {
         "description": "Alterar o idioma do website específico para este utilizador",
@@ -841,6 +853,7 @@
       },
       "collections": "",
       "other_group": "",
+      "recognized": "",
       "title": ""
     },
     "shared_with": {

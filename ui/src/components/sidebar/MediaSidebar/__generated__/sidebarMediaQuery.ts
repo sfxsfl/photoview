@@ -221,6 +221,10 @@ export interface sidebarMediaQuery_media_faces {
    * Whether the person was added to the photo by hand, by the name only, instead of found by face detection
    */
   manual: boolean;
+  /**
+   * Whether a user gave the face its person, rather than face recognition
+   */
+  confirmed: boolean;
 }
 
 export interface sidebarMediaQuery_media_personCollections {

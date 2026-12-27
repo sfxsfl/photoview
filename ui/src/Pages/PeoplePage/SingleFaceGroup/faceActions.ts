@@ -13,6 +13,13 @@ export const DISMISS_IMAGE_FACES_MUTATION = gql`
   }
 `
 
+/** Face recognition gave the faces the right person */
+export const CONFIRM_IMAGE_FACES_MUTATION = gql`
+  mutation confirmImageFaces($imageFaceIDs: [ID!]!) {
+    confirmImageFaces(imageFaceIDs: $imageFaceIDs)
+  }
+`
+
 /** A person on a photo face detection did not find, by the name only */
 export const ADD_PERSON_TO_MEDIA_MUTATION = gql`
   mutation addPersonToMedia($mediaID: ID!, $faceGroupID: ID, $label: String) {

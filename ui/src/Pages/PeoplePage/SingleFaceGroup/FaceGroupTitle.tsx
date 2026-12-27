@@ -23,6 +23,7 @@ import {
 } from './__generated__/setFaceGroupPinned'
 import { PINNED_FACES_QUERY } from '../../../components/layout/PinnedPeople'
 import {
+  CONFIRM_IMAGE_FACES_MUTATION,
   DISMISS_IMAGE_FACES_MUTATION,
   SET_FACE_GROUP_COVER_MUTATION,
   UNASSIGN_IMAGE_FACES_MUTATION,
@@ -39,6 +40,10 @@ import {
   dismissImageFaces,
   dismissImageFacesVariables,
 } from './__generated__/dismissImageFaces'
+import {
+  confirmImageFaces,
+  confirmImageFacesVariables,
+} from './__generated__/confirmImageFaces'
 import AssignFacesModal from './AssignFacesModal'
 import AddToPersonCollectionModal from '../../PersonCollectionPage/AddToPersonCollectionModal'
 import OwnerGroupBadge from '../OwnerGroupBadge'
@@ -178,6 +183,34 @@ const FaceGroupTitle = ({
     faceGroup?.label ??
     t('people_page.face_group.unlabeled_person', 'Unlabeled person')
 
+  const [confirmFaces, { loading: confirmLoading }] = useMutation<
+    confirmImageFaces,
+    confirmImageFacesVariables
+  >(CONFIRM_IMAGE_FACES_MUTATION)
+
+  // Face recognition was right: the person is recognized by these faces
+  const confirm = (imageFaceIDs: string[], fromSelection: boolean) => {
+    if (imageFaceIDs.length === 0 || confirmLoading) return
+    setStatus(null)
+    confirmFaces({ variables: { imageFaceIDs } })
+      .then(({ data }) => {
+        if (fromSelection) clearSelection?.()
+        setStatus(
+          t(
+            'people_page.selection.confirmed',
+            '{{count_photos}} photos confirmed as {{name}}',
+            {
+              count_photos: data?.confirmImageFaces ?? imageFaceIDs.length,
+              name: personName,
+            }
+          )
+        )
+      })
+      .catch(() => {
+        // the error link shows the error
+      })
+  }
+
   // Remove this person from the photos; other people on them stay
   const detach = (imageFaceIDs: string[], fromSelection: boolean) => {
     const count = imageFaceIDs.length
@@ -208,6 +241,16 @@ const FaceGroupTitle = ({
       ? [
           ...(faceGroup.label
             ? [
+                {
+                  key: 'confirm',
+                  label: t(
+                    'people_page.face_action.confirm',
+                    'Yes, this is {{name}}',
+                    { name: personName }
+                  ),
+                  run: (mediaIDs: string[], fromSelection: boolean) =>
+                    confirm(faceIDsOf(mediaIDs), fromSelection),
+                },
                 {
                   key: 'not-person',
                   label: t(

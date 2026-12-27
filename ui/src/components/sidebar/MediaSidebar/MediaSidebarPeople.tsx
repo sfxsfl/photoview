@@ -15,6 +15,7 @@ import { ArrowPopoverPanel } from '../Sharing'
 import { tailwindClassNames } from '../../../helpers/utils'
 import AssignFacesModal from '../../../Pages/PeoplePage/SingleFaceGroup/AssignFacesModal'
 import {
+  CONFIRM_IMAGE_FACES_MUTATION,
   DISMISS_IMAGE_FACES_MUTATION,
   UNASSIGN_IMAGE_FACES_MUTATION,
 } from '../../../Pages/PeoplePage/SingleFaceGroup/faceActions'
@@ -27,6 +28,10 @@ import {
   dismissImageFacesVariables,
 } from '../../../Pages/PeoplePage/SingleFaceGroup/__generated__/dismissImageFaces'
 import MediaFaceAnalysis from './MediaFaceAnalysis'
+import {
+  confirmImageFaces,
+  confirmImageFacesVariables,
+} from '../../../Pages/PeoplePage/SingleFaceGroup/__generated__/confirmImageFaces'
 import OwnerGroupBadge from '../../../Pages/PeoplePage/OwnerGroupBadge'
 import Modal from '../../../primitives/Modal'
 import AddToPersonCollectionModal from '../../../Pages/PersonCollectionPage/AddToPersonCollectionModal'
@@ -105,6 +110,15 @@ const PersonMoreMenu = ({
     { refetchQueries }
   )
 
+  const [confirm] = useMutation<confirmImageFaces, confirmImageFacesVariables>(
+    CONFIRM_IMAGE_FACES_MUTATION,
+    {
+      refetchQueries: [
+        { query: SIDEBAR_MEDIA_QUERY, variables: { id: face.media.id } },
+      ],
+    }
+  )
+
   const ignoreError = () => {
     // the error link shows the error
   }
@@ -112,6 +126,15 @@ const PersonMoreMenu = ({
   const label = face.faceGroup.label
 
   const items: { key: string; label: string; onClick(): void }[] = []
+  if (label && !face.manual && !face.confirmed) {
+    items.push({
+      key: 'confirm',
+      label: t('people_page.face_action.confirm', 'Yes, this is {{name}}', {
+        name: label,
+      }),
+      onClick: () => confirm({ variables }).catch(ignoreError),
+    })
+  }
   if (label && !face.manual) {
     items.push({
       key: 'not-person',
@@ -223,6 +246,18 @@ const MediaSidebarPerson = ({
         <FaceImagesCount>{face.faceGroup.imageFaceCount}</FaceImagesCount>
         {face.faceGroup.label ??
           t('people_page.face_group.unlabeled', 'Unlabeled')}
+        {face.faceGroup.label && !face.manual && !face.confirmed && (
+          <span
+            className="text-gray-500 dark:text-gray-400"
+            title={t(
+              'sidebar.people.recognized',
+              'Recognized automatically: confirm it in the menu, or choose someone else'
+            )}
+            data-testid="face-unconfirmed"
+          >
+            {' ?'}
+          </span>
+        )}
       </Link>
       {(face.faceGroup.ownerGroupName || canEdit) && (
         <div className="whitespace-nowrap flex items-center">

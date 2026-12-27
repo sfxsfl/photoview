@@ -126,7 +126,7 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 	}
 
 	result := &models.AssignImageFacesResult{}
-	var movedIDs []int
+	var movedIDs, confirmedIDs []int
 
 	err := db.Transaction(func(tx *gorm.DB) error {
 		imageFaces, err := getUserOwnedImageFaces(tx, user, imageFaceIDs)
@@ -218,6 +218,22 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 			}
 		}
 
+		// the user said who they are
+		var confirmIDs []int
+		confirmIDs = append(confirmIDs, movedIDs...)
+		for _, imageFace := range imageFaces {
+			if imageFace.FaceGroupID == destination.ID && !imageFace.Manual {
+				confirmIDs = append(confirmIDs, imageFace.ID)
+			}
+		}
+		if len(confirmIDs) > 0 {
+			if err := tx.Model(&models.ImageFace{}).Where("id IN (?)", confirmIDs).
+				Update("confirmed", true).Error; err != nil {
+				return err
+			}
+		}
+		confirmedIDs = confirmIDs
+
 		if len(movedIDs) > 0 {
 			// the user put them there on purpose: forget an earlier "not this person"
 			if err := tx.Where("image_face_id IN (?) AND face_group_id = ?", movedIDs, destination.ID).
@@ -247,6 +263,7 @@ func (r *mutationResolver) AssignImageFaces(ctx context.Context, imageFaceIDs []
 	}
 
 	face_detection.GlobalFaceDetector.MergeImageFaces(movedIDs, int32(result.FaceGroup.ID))
+	face_detection.GlobalFaceDetector.ConfirmImageFaces(confirmedIDs)
 
 	return result, nil
 }

@@ -299,3 +299,31 @@ func labeledFaceGroup(tx *gorm.DB, user *models.User, owner models.FaceScope, la
 	}
 	return group, nil
 }
+
+// canEditMediaFaces tells whether the user may change the persons on the
+// photo: it is in one of the user's own or their groups' albums, as for faces,
+// and its persons are the user's or those of a group they are a member of.
+// An admin who owns a group's folder but is no member sees the persons, and
+// may not change them.
+func canEditMediaFaces(db *gorm.DB, user *models.User, media *models.Media) (bool, error) {
+	var count int64
+	if err := db.Model(&models.Media{}).
+		Where("id = ?", media.ID).
+		Where("album_id IN (?)", userAlbumIDsQuery(db, user)).
+		Where("trashed = ?", false).
+		Count(&count).Error; err != nil {
+		return false, err
+	}
+	if count == 0 {
+		return false, nil
+	}
+
+	scope, err := models.MediaFaceScope(db, media)
+	if err != nil {
+		return false, err
+	}
+	if scope.IsZero() {
+		return true, nil
+	}
+	return models.UserInScope(db, user.ID, scope)
+}

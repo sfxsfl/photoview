@@ -213,6 +213,7 @@
       "title": "Anderer Person zuordnen"
     },
     "face_action": {
+      "confirm": "Ja, ist {{name}}",
       "cover": "Als Profilbild verwenden",
       "group": "Gesicht",
       "hint": "Falsches Gesicht? Fotos markieren oder ein Foto mit der rechten Maustaste anklicken.",
@@ -265,6 +266,7 @@
     },
     "selection": {
       "clear": "Abwählen",
+      "confirmed": "{{count_photos}} Fotos als {{name}} bestätigt",
       "cover_one": "Markiere genau ein Foto für das Profilbild",
       "cover_set": "Dieses Foto ist jetzt das Profilbild von {{name}}",
       "detached": "{{count_photos}} Bilder zeigen nicht mehr {{name}}",
@@ -573,6 +575,16 @@
       "scan_all_users": "Alle Benutzer scannen",
       "title": "Scanner"
     },
+    "server_log": {
+      "description": "Die letzten Meldungen des Servers seit dem Start: Fehler, Aktionen, die länger als eine Sekunde dauerten, langsame Datenbankabfragen und was die Gesichtserkennung gemeldet hat.",
+      "empty": "Keine Meldungen",
+      "filter": "Filter",
+      "hide": "Ausblenden",
+      "live": "Alle 5 Sekunden aktualisieren",
+      "refresh": "Aktualisieren",
+      "show": "Protokoll anzeigen",
+      "title": "Server-Protokoll"
+    },
     "user_preferences": {
       "change_language": {
         "description": "Ändert die Spracheinstellungen der Website für diesen Benutzer",
@@ -803,6 +815,7 @@
       },
       "collections": "Personengruppen",
       "other_group": "Die Personen auf diesem Foto verwaltet die Gruppe „{{group}}“: nur ihre Mitglieder können sie ändern.",
+      "recognized": "Automatisch erkannt: im Menü bestätigen oder jemand anderen wählen",
       "title": "Personen"
     },
     "shared_with": {

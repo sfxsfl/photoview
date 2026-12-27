@@ -58,6 +58,13 @@ func priorityIDs() []int {
 	return ids
 }
 
+func isPriority(mediaID int) bool {
+	priorityMutex.Lock()
+	defer priorityMutex.Unlock()
+	since, ok := priority[mediaID]
+	return ok && time.Since(since) <= priorityTTL
+}
+
 func dropPriority(mediaID int) {
 	priorityMutex.Lock()
 	delete(priority, mediaID)
@@ -105,8 +112,9 @@ func MediaAnalysisState(db *gorm.DB, mediaID int) (MediaAnalysis, error) {
 }
 
 // AnalyzeMedia has the faces of the photo found again. The face service gets
-// the photo next, also from a folder left out of face recognition; names, "is
-// not" answers and places without a face stay, see applyExternal. The built-in
+// the photo next, also from a folder left out of face recognition. Faces
+// recognition gave a person are recognized anew; faces a user gave their
+// person, "is not" answers and places without a face stay, see applyExternal. The built-in
 // model searches a photo only while it has no faces found yet.
 func AnalyzeMedia(db *gorm.DB, media *models.Media) error {
 	if !ExternalFaceEngine() {

@@ -108,3 +108,32 @@ func TestClassifyFaceWithinScope(t *testing.T) {
 		t.Errorf("expected stefan's person, got %d", got)
 	}
 }
+
+// Dagmar (1) got faces of Wilfriede (2), who looks alike, from face
+// recognition. Once Dagmar has enough confirmed faces, only these count.
+func TestClassifyFaceByConfirmedFaces(t *testing.T) {
+	named := map[int32]bool{1: true, 2: true}
+	confirmed := func(s faceSample) faceSample { s.confirmed = true; return s }
+	wilfriede := descriptorAt2(0.3)
+	near := func(group int32, media int) faceSample {
+		return faceSample{descriptor: descriptorAt2(0.31), faceGroupID: group, mediaID: media}
+	}
+
+	// wrong faces of Dagmar near Wilfriede, Wilfriede's own a bit further away
+	samples := []faceSample{
+		near(1, 10), near(1, 11), near(1, 12),
+		{descriptor: descriptorAt2(0.45), faceGroupID: 2, mediaID: 13, confirmed: true},
+		confirmed(sample(0.0, 1, 14)), confirmed(sample(0.01, 1, 15)),
+	}
+	if got := classifyFace(samples, faceQuery{descriptor: wilfriede, mediaID: 99, named: named}); got != 1 {
+		t.Fatalf("with 2 confirmed faces all of Dagmar's count: expected Dagmar, got %d", got)
+	}
+
+	samples = append(samples, confirmed(sample(0.02, 1, 16)))
+	if got := classifyFace(samples, faceQuery{descriptor: wilfriede, mediaID: 99, named: named}); got != 2 {
+		t.Errorf("with 3 confirmed faces only these count: expected Wilfriede, got %d", got)
+	}
+	if got := classifyFace(samples, faceQuery{descriptor: descriptorAt(0.005), mediaID: 99, named: named}); got != 1 {
+		t.Errorf("Dagmar is still recognized by her confirmed faces, got %d", got)
+	}
+}

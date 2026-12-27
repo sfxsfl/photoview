@@ -1,12 +1,13 @@
 package face_detection
 
 import (
+	"log"
 	"math"
-	"time"
 	"os"
 	"path"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/photoview/photoview/api/graphql/models"
 	"github.com/pkg/errors"
@@ -174,7 +175,24 @@ func ExternalQueue(db *gorm.DB, limit int) ([]ExternalQueueItem, int64, error) {
 // they replace the photo's found faces. A new face at the place of an old
 // face of a named person stays with the person; the others are recognized
 // like newly found faces.
-func ApplyExternalResult(db *gorm.DB, r ExternalResult) error {
+func ApplyExternalResult(db *gorm.DB, r ExternalResult) (err error) {
+	// what admins need to follow the face service, in the server log
+	start := time.Now()
+	asked := isPriority(r.MediaID)
+	defer func() {
+		took := time.Since(start).Round(time.Millisecond)
+		switch {
+		case err != nil:
+			log.Printf("ERROR face service result for photo %d: %v", r.MediaID, err)
+		case r.Error != "":
+			log.Printf("WARN face service could not read photo %d: %s", r.MediaID, r.Error)
+		case asked:
+			log.Printf("FACES photo %d analyzed again on request: %d faces (saved in %s)", r.MediaID, len(r.Faces), took)
+		case took >= 2*time.Second:
+			log.Printf("SLOW face service result for photo %d: %d faces saved in %s", r.MediaID, len(r.Faces), took)
+		}
+	}()
+
 	applier, err := externalDetector()
 	if err != nil {
 		return err

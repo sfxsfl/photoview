@@ -378,7 +378,7 @@ func (r *mutationResolver) MoveImageFaces(ctx context.Context, imageFaceIDs []in
 		if err := tx.
 			Model(&models.ImageFace{}).
 			Where("id IN (?)", userOwnedImageFaceIDs).
-			Update("face_group_id", destFaceGroup.ID).Error; err != nil {
+			Updates(map[string]interface{}{"face_group_id": destFaceGroup.ID, "confirmed": true}).Error; err != nil {
 			return err
 		}
 
@@ -395,6 +395,7 @@ func (r *mutationResolver) MoveImageFaces(ctx context.Context, imageFaceIDs []in
 	}
 
 	face_detection.GlobalFaceDetector.MergeImageFaces(userOwnedImageFaceIDs, int32(destFaceGroup.ID))
+	face_detection.GlobalFaceDetector.ConfirmImageFaces(userOwnedImageFaceIDs)
 
 	return destFaceGroup, nil
 }

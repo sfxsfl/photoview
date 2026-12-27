@@ -4,13 +4,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/url"
+	"os"
 	"time"
 
 	"github.com/photoview/photoview/api/database/drivers"
 	"github.com/photoview/photoview/api/database/migrations"
 	"github.com/photoview/photoview/api/graphql/models"
+	pvlog "github.com/photoview/photoview/api/log"
 	"github.com/photoview/photoview/api/utils"
 
 	"github.com/go-sql-driver/mysql"
@@ -118,7 +121,15 @@ func SetupDatabase() (*gorm.DB, error) {
 	if utils.DevelopmentMode() {
 		config.Logger = logger.Default.LogMode(logger.Info)
 	} else {
-		config.Logger = logger.Default.LogMode(logger.Warn)
+		// slow queries and errors, also to the server log admins read in
+		// the settings
+		config.Logger = logger.New(
+			log.New(io.MultiWriter(os.Stdout, pvlog.Recent), "", log.LstdFlags),
+			logger.Config{
+				SlowThreshold:             500 * time.Millisecond,
+				LogLevel:                  logger.Warn,
+				IgnoreRecordNotFoundError: true,
+			})
 	}
 
 	var db *gorm.DB
@@ -201,6 +212,8 @@ func MigrateDatabase(db *gorm.DB) error {
 		log.Printf("Setup UserGroupAlbum join table failed: %v\n", err)
 	}
 
+	hadConfirmedFaces := db.Migrator().HasColumn(&models.ImageFace{}, "confirmed")
+
 	if err := db.AutoMigrate(database_models...); err != nil {
 		log.Printf("Auto migration failed: %v\n", err)
 	}
@@ -231,6 +244,14 @@ func MigrateDatabase(db *gorm.DB) error {
 
 	// Media that kept the date of its file instead of its EXIF date
 	applyExifDates(db)
+
+	// faces a user moved to another person before faces could be confirmed:
+	// the person they said a face isn't is recorded
+	if !hadConfirmedFaces {
+		if err := db.Exec("UPDATE image_faces SET confirmed = ? WHERE id IN (SELECT image_face_id FROM face_rejections)", true).Error; err != nil {
+			log.Printf("Failed to confirm faces corrected by users: %v\n", err)
+		}
+	}
 
 	// every person belongs to one user or group
 	models.SyncFaceGroupOwnersOnStart(db)

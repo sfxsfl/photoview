@@ -8,6 +8,7 @@ package resolvers
 import (
 	"context"
 	"errors"
+	"log"
 	"strings"
 
 	api "github.com/photoview/photoview/api/graphql"
@@ -247,11 +248,49 @@ func (r *mutationResolver) AnalyzeMediaFaces(ctx context.Context, mediaID int) (
 	if err := face_detection.AnalyzeMedia(db, &media); err != nil {
 		return nil, err
 	}
+	log.Printf("FACES photo %d (%s) queued to be analyzed again by %s", media.ID, media.Path, user.Username)
 	state, err := face_detection.MediaAnalysisState(db, media.ID)
 	if err != nil {
 		return nil, err
 	}
 	return &state, nil
+}
+
+// ConfirmImageFaces is the resolver for the confirmImageFaces field.
+func (r *mutationResolver) ConfirmImageFaces(ctx context.Context, imageFaceIDs []int) (int, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return 0, errors.New("unauthorized")
+	}
+	if face_detection.GlobalFaceDetector == nil {
+		return 0, ErrFaceDetectorNotInitialized
+	}
+	db := r.DB(ctx)
+
+	var ids []int
+	err := db.Transaction(func(tx *gorm.DB) error {
+		imageFaces, err := getUserOwnedImageFaces(tx, user, imageFaceIDs)
+		if err != nil {
+			return err
+		}
+		if len(imageFaces) == 0 && len(imageFaceIDs) > 0 {
+			return noFacesError(tx, imageFaceIDs)
+		}
+		for _, face := range imageFaces {
+			if !face.Manual {
+				ids = append(ids, face.ID)
+			}
+		}
+		if len(ids) == 0 {
+			return nil
+		}
+		return tx.Model(&models.ImageFace{}).Where("id IN (?)", ids).Update("confirmed", true).Error
+	})
+	if err != nil {
+		return 0, err
+	}
+	face_detection.GlobalFaceDetector.ConfirmImageFaces(ids)
+	return len(ids), nil
 }
 
 // FaceAnalysisInfo returns api.FaceAnalysisInfoResolver implementation.
@@ -260,31 +299,3 @@ func (r *Resolver) FaceAnalysisInfo() api.FaceAnalysisInfoResolver {
 }
 
 type faceAnalysisInfoResolver struct{ *Resolver }
-
-// canEditMediaFaces tells whether the user may change the persons on the
-// photo: it is in one of the user's own or their groups' albums, as for faces,
-// and its persons are the user's or those of a group they are a member of.
-// An admin who owns a group's folder but is no member sees the persons, and
-// may not change them.
-func canEditMediaFaces(db *gorm.DB, user *models.User, media *models.Media) (bool, error) {
-	var count int64
-	if err := db.Model(&models.Media{}).
-		Where("id = ?", media.ID).
-		Where("album_id IN (?)", userAlbumIDsQuery(db, user)).
-		Where("trashed = ?", false).
-		Count(&count).Error; err != nil {
-		return false, err
-	}
-	if count == 0 {
-		return false, nil
-	}
-
-	scope, err := models.MediaFaceScope(db, media)
-	if err != nil {
-		return false, err
-	}
-	if scope.IsZero() {
-		return true, nil
-	}
-	return models.UserInScope(db, user.ID, scope)
-}

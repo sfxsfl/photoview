@@ -115,6 +115,7 @@ export const SIDEBAR_MEDIA_QUERY = gql`
       faces {
         id
         manual
+        confirmed
         rectangle {
           minX
           maxX

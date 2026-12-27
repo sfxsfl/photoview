@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	pvlog "github.com/photoview/photoview/api/log"
 	"log"
 	"net/http"
 	"os"
@@ -35,6 +36,7 @@ import (
 )
 
 func main() {
+	pvlog.CaptureStandardLog()
 	log.Println("Starting Photoview...")
 
 	if err := godotenv.Load(); err != nil {

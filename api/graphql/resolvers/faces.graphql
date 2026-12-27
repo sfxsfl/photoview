@@ -39,6 +39,8 @@ type ImageFace {
   faceGroup: FaceGroup!
   "Whether the person was added to the photo by hand, by the name only, instead of found by face detection"
   manual: Boolean!
+  "Whether a user gave the face its person, rather than face recognition"
+  confirmed: Boolean!
 }
 
 extend type Query {

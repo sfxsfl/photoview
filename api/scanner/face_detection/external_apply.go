@@ -42,15 +42,21 @@ func (fd *faceDetector) applyExternal(db *gorm.DB, media *models.Media, model st
 
 	// the photo's faces before; faces added by hand stay
 	var oldImageFaces []models.ImageFace
-	if err := db.Select("id", "face_group_id", "rectangle").
+	// A photo a user asked to analyze again gets persons anew, except for
+	// faces a user gave their person: face recognition may have been wrong.
+	asked := isPriority(media.ID)
+	if err := db.Select("id", "face_group_id", "rectangle", "confirmed").
 		Where("media_id = ? AND manual = ?", media.ID, false).Find(&oldImageFaces).Error; err != nil {
 		return err
 	}
 	old := make([]oldFace, len(oldImageFaces))
+	oldConfirmed := make(map[int]bool, len(oldImageFaces))
 	oldIDs := make([]int, len(oldImageFaces))
 	oldGroups := map[int]bool{}
 	for i, f := range oldImageFaces {
-		old[i] = oldFace{id: f.ID, rectangle: f.Rectangle, faceGroupID: int32(f.FaceGroupID), named: named[int32(f.FaceGroupID)]}
+		keep := named[int32(f.FaceGroupID)] && (f.Confirmed || !asked)
+		old[i] = oldFace{id: f.ID, rectangle: f.Rectangle, faceGroupID: int32(f.FaceGroupID), named: keep}
+		oldConfirmed[f.ID] = f.Confirmed
 		oldIDs[i] = f.ID
 		oldGroups[f.FaceGroupID] = true
 	}
@@ -120,6 +126,8 @@ func (fd *faceDetector) applyExternal(db *gorm.DB, media *models.Media, model st
 		for i := range faces {
 			f := &faces[i]
 			groupID := int(f.faceGroupID)
+			// a face keeps being confirmed while it keeps its person
+			confirmed := groupID != 0 && oldConfirmed[f.oldFaceID]
 			if groupID == 0 {
 				match := classifyFace(samples, faceQuery{
 					descriptor: f.found.descriptor,
@@ -148,11 +156,12 @@ func (fd *faceDetector) applyExternal(db *gorm.DB, media *models.Media, model st
 				Descriptor:  models.FaceDescriptor(f.found.descriptor),
 				Rectangle:   f.found.rectangle,
 				FaceModel:   f.found.model,
+				Confirmed:   confirmed,
 			}
 			if f.oldFaceID != 0 {
 				imageFace.ID = f.oldFaceID
 				if err := tx.Model(&models.ImageFace{}).Where("id = ?", f.oldFaceID).
-					Select("face_group_id", "descriptor", "rectangle", "face_model").
+					Select("face_group_id", "descriptor", "rectangle", "face_model", "confirmed").
 					Updates(&imageFace).Error; err != nil {
 					return errors.Wrap(err, "update face")
 				}
@@ -171,6 +180,7 @@ func (fd *faceDetector) applyExternal(db *gorm.DB, media *models.Media, model st
 				imageFaceID: imageFace.ID,
 				mediaID:     media.ID,
 				scope:       scope,
+				confirmed:   confirmed,
 			})
 		}
 

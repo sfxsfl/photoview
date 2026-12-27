@@ -12,6 +12,7 @@ import GuestLogin from './GuestLogin'
 import FaceRecognitionRebuild from './FaceRecognitionRebuild'
 import FaceServiceSettings from './FaceServiceSettings'
 import VersionInfo from './VersionInfo'
+import ServerLog from './ServerLog'
 import classNames from 'classnames'
 
 type SectionTitleProps = {
@@ -56,6 +57,7 @@ const SettingsPage = () => {
           <UsersTable />
           <GroupsTable />
           <GuestLogin />
+          <ServerLog />
         </>
       )}
       <VersionInfo />
