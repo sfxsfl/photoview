@@ -233,6 +233,10 @@ export interface sidebarMediaQuery_media {
    */
   trashed: boolean;
   /**
+   * Whether the logged in user may move the media to the trash or restore it: the owner of its folder and admins
+   */
+  canTrash: boolean;
+  /**
    * URL to display the photo in full resolution, will be null for videos
    */
   highRes: sidebarMediaQuery_media_highRes | null;

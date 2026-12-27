@@ -1,0 +1,64 @@
+"Settings of the external face service"
+type FaceServiceSettings {
+  "The InsightFace model pack"
+  model: String!
+  "The model packs to choose from"
+  models: [String!]!
+  "How sure the detector must be that it found a face, 0 to 1"
+  detThreshold: Float!
+  "The smallest face in pixels"
+  minFace: Int!
+  "Cosine similarity from which a face joins a person with a name"
+  namedSimilarity: Float!
+  "Cosine similarity from which faces form an unnamed person"
+  unnamedSimilarity: Float!
+  "The face service takes no photos while paused"
+  paused: Boolean!
+}
+
+"A photo the face service could not analyze"
+type FaceServiceFailure {
+  mediaID: ID!
+  path: String!
+  error: String!
+}
+
+"How far the external face service got"
+type FaceServiceStatus {
+  "Photoview lets the external face service find the faces (PHOTOVIEW_FACE_ENGINE=external)"
+  external: Boolean!
+  "PHOTOVIEW_FACE_API_KEY is set"
+  keySet: Boolean!
+  settings: FaceServiceSettings!
+  photos: Int!
+  analyzed: Int!
+  failed: Int!
+  pending: Int!
+  faces: Int!
+  "Photos analyzed per minute, over the last 10 minutes"
+  perMinute: Float!
+  "When the face service last asked for photos"
+  lastSeen: Time
+  "The latest photos that could not be analyzed"
+  failures: [FaceServiceFailure!]!
+}
+
+input FaceServiceSettingsInput {
+  model: String
+  detThreshold: Float
+  minFace: Int
+  namedSimilarity: Float
+  unnamedSimilarity: Float
+  paused: Boolean
+}
+
+extend type Query {
+  faceServiceStatus: FaceServiceStatus! @isAdmin
+}
+
+extend type Mutation {
+  "Change settings of the face service; fields left out keep their value"
+  updateFaceServiceSettings(input: FaceServiceSettingsInput!): FaceServiceStatus! @isAdmin
+  "Queue the photos the face service could not analyze again; returns how many"
+  retryFailedFaceAnalyses: Int! @isAdmin
+}

@@ -106,6 +106,9 @@ func main() {
 	downloadsRouter := endpointRouter.PathPrefix("/download").Subrouter()
 	routes.RegisterDownloadRoutes(db, downloadsRouter)
 
+	faceServiceRouter := endpointRouter.PathPrefix("/faces").Subrouter()
+	routes.RegisterFaceServiceRoutes(db, faceServiceRouter)
+
 	uploadsRouter := endpointRouter.PathPrefix("/upload").Subrouter()
 	routes.RegisterUploadRoutes(db, uploadsRouter, scanAfterUploads())
 

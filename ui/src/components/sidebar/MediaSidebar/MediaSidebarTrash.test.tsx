@@ -21,7 +21,12 @@ const adminMock = (admin: boolean): MockedResponse => ({
 
 const renderButton = (
   mocks: MockedResponse[],
-  media: { id: string; trashed?: boolean; album?: { id: string } },
+  media: {
+    id: string
+    trashed?: boolean
+    canTrash?: boolean
+    album?: { id: string }
+  },
   updateSidebar = vi.fn()
 ) =>
   render(
@@ -44,10 +49,13 @@ describe('MediaSidebarTrashButton', () => {
     authToken.mockImplementation(() => 'token-here')
   })
 
-  test('is hidden for users that are not admin', async () => {
-    renderButton([adminMock(false)], { id: '1', trashed: false })
+  test('is hidden for users that may not trash the media', async () => {
+    renderButton([adminMock(false)], {
+      id: '1',
+      trashed: false,
+      canTrash: false,
+    })
 
-    // wait for the admin query to resolve
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(screen.queryByRole('button')).toBeNull()
   })
@@ -72,7 +80,7 @@ describe('MediaSidebarTrashButton', () => {
 
     renderButton(
       [adminMock(true), trashMock],
-      { id: '1', trashed: false, album: { id: '2' } },
+      { id: '1', trashed: false, canTrash: true, album: { id: '2' } },
       updateSidebar
     )
 
@@ -84,7 +92,7 @@ describe('MediaSidebarTrashButton', () => {
   })
 
   test('shows a restore button for media in the trash', async () => {
-    renderButton([adminMock(true)], { id: '1', trashed: true })
+    renderButton([adminMock(true)], { id: '1', trashed: true, canTrash: true })
 
     expect(
       await screen.findByRole('button', { name: 'Restore from trash' })

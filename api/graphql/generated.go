@@ -132,6 +132,36 @@ type ComplexityRoot struct {
 		MinY func(childComplexity int) int
 	}
 
+	FaceServiceFailure struct {
+		Error   func(childComplexity int) int
+		MediaID func(childComplexity int) int
+		Path    func(childComplexity int) int
+	}
+
+	FaceServiceSettings struct {
+		DetThreshold      func(childComplexity int) int
+		MinFace           func(childComplexity int) int
+		Model             func(childComplexity int) int
+		Models            func(childComplexity int) int
+		NamedSimilarity   func(childComplexity int) int
+		Paused            func(childComplexity int) int
+		UnnamedSimilarity func(childComplexity int) int
+	}
+
+	FaceServiceStatus struct {
+		Analyzed  func(childComplexity int) int
+		External  func(childComplexity int) int
+		Faces     func(childComplexity int) int
+		Failed    func(childComplexity int) int
+		Failures  func(childComplexity int) int
+		KeySet    func(childComplexity int) int
+		LastSeen  func(childComplexity int) int
+		Pending   func(childComplexity int) int
+		PerMinute func(childComplexity int) int
+		Photos    func(childComplexity int) int
+		Settings  func(childComplexity int) int
+	}
+
 	Folder struct {
 		AlbumID       func(childComplexity int) int
 		CanEdit       func(childComplexity int) int
@@ -164,6 +194,7 @@ type ComplexityRoot struct {
 		CanEditFaces       func(childComplexity int) int
 		CanEditTags        func(childComplexity int) int
 		CanShare           func(childComplexity int) int
+		CanTrash           func(childComplexity int) int
 		Checksum           func(childComplexity int) int
 		Date               func(childComplexity int) int
 		Downloads          func(childComplexity int) int
@@ -271,6 +302,7 @@ type ComplexityRoot struct {
 		RenameUserGroup             func(childComplexity int, id int, name string) int
 		ResetAlbumCover             func(childComplexity int, albumID int) int
 		RestoreMedia                func(childComplexity int, mediaIds []int) int
+		RetryFailedFaceAnalyses     func(childComplexity int) int
 		RotateMedia                 func(childComplexity int, mediaID int, degrees int) int
 		SavePersonView              func(childComplexity int, id *int, name string, includePersonIds []int, excludePersonIds []int) int
 		ScanAll                     func(childComplexity int) int
@@ -295,6 +327,7 @@ type ComplexityRoot struct {
 		UnassignImageFaces          func(childComplexity int, imageFaceIDs []int) int
 		UnshareAlbumWith            func(childComplexity int, shareID int) int
 		UnshareMediaWith            func(childComplexity int, shareID int) int
+		UpdateFaceServiceSettings   func(childComplexity int, input models.FaceServiceSettingsInput) int
 		UpdateUser                  func(childComplexity int, id int, username *string, password *string, admin *bool) int
 		UserAddRootPath             func(childComplexity int, id int, rootPath string) int
 		UserGroupAddMember          func(childComplexity int, groupID int, userID int) int
@@ -328,6 +361,7 @@ type ComplexityRoot struct {
 		Album                      func(childComplexity int, id int, tokenCredentials *models.ShareTokenCredentials) int
 		FaceGroup                  func(childComplexity int, id int) int
 		FaceRebuildStatus          func(childComplexity int) int
+		FaceServiceStatus          func(childComplexity int) int
 		FolderChildren             func(childComplexity int, path string) int
 		FolderRoots                func(childComplexity int) int
 		MapboxToken                func(childComplexity int) int
@@ -510,6 +544,7 @@ type MediaResolver interface {
 
 	Favorite(ctx context.Context, obj *models.Media) (bool, error)
 
+	CanTrash(ctx context.Context, obj *models.Media) (bool, error)
 	Type(ctx context.Context, obj *models.Media) (models.MediaType, error)
 
 	Shares(ctx context.Context, obj *models.Media) ([]*models.ShareToken, error)
@@ -530,6 +565,8 @@ type MutationResolver interface {
 	TrashDuplicates(ctx context.Context, keepMediaID int) ([]*models.Media, error)
 	TrashMedia(ctx context.Context, mediaIds []int) ([]*models.Media, error)
 	RebuildFaceRecognition(ctx context.Context) (*models.FaceRebuildStatus, error)
+	UpdateFaceServiceSettings(ctx context.Context, input models.FaceServiceSettingsInput) (*models.FaceServiceStatus, error)
+	RetryFailedFaceAnalyses(ctx context.Context) (int, error)
 	SetFaceGroupLabel(ctx context.Context, faceGroupID int, label *string) (*models.FaceGroup, error)
 	CombineFaceGroups(ctx context.Context, destinationFaceGroupID int, sourceFaceGroupIDs []int) (*models.FaceGroup, error)
 	MoveImageFaces(ctx context.Context, imageFaceIDs []int, destinationFaceGroupID int) (*models.FaceGroup, error)
@@ -596,6 +633,7 @@ type QueryResolver interface {
 	Album(ctx context.Context, id int, tokenCredentials *models.ShareTokenCredentials) (*models.Album, error)
 	MyDuplicateMedia(ctx context.Context, paginate *models.Pagination, match *models.DuplicateMatch) ([]*models.DuplicateMediaSet, error)
 	FaceRebuildStatus(ctx context.Context) (*models.FaceRebuildStatus, error)
+	FaceServiceStatus(ctx context.Context) (*models.FaceServiceStatus, error)
 	MyFaceGroups(ctx context.Context, paginate *models.Pagination) ([]*models.FaceGroup, error)
 	FaceGroup(ctx context.Context, id int) (*models.FaceGroup, error)
 	FolderRoots(ctx context.Context) ([]*models.Folder, error)
@@ -1020,6 +1058,135 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.FaceRectangle.MinY(childComplexity), true
 
+	case "FaceServiceFailure.error":
+		if e.ComplexityRoot.FaceServiceFailure.Error == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceFailure.Error(childComplexity), true
+	case "FaceServiceFailure.mediaID":
+		if e.ComplexityRoot.FaceServiceFailure.MediaID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceFailure.MediaID(childComplexity), true
+	case "FaceServiceFailure.path":
+		if e.ComplexityRoot.FaceServiceFailure.Path == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceFailure.Path(childComplexity), true
+
+	case "FaceServiceSettings.detThreshold":
+		if e.ComplexityRoot.FaceServiceSettings.DetThreshold == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceSettings.DetThreshold(childComplexity), true
+	case "FaceServiceSettings.minFace":
+		if e.ComplexityRoot.FaceServiceSettings.MinFace == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceSettings.MinFace(childComplexity), true
+	case "FaceServiceSettings.model":
+		if e.ComplexityRoot.FaceServiceSettings.Model == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceSettings.Model(childComplexity), true
+	case "FaceServiceSettings.models":
+		if e.ComplexityRoot.FaceServiceSettings.Models == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceSettings.Models(childComplexity), true
+	case "FaceServiceSettings.namedSimilarity":
+		if e.ComplexityRoot.FaceServiceSettings.NamedSimilarity == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceSettings.NamedSimilarity(childComplexity), true
+	case "FaceServiceSettings.paused":
+		if e.ComplexityRoot.FaceServiceSettings.Paused == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceSettings.Paused(childComplexity), true
+	case "FaceServiceSettings.unnamedSimilarity":
+		if e.ComplexityRoot.FaceServiceSettings.UnnamedSimilarity == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceSettings.UnnamedSimilarity(childComplexity), true
+
+	case "FaceServiceStatus.analyzed":
+		if e.ComplexityRoot.FaceServiceStatus.Analyzed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceStatus.Analyzed(childComplexity), true
+	case "FaceServiceStatus.external":
+		if e.ComplexityRoot.FaceServiceStatus.External == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceStatus.External(childComplexity), true
+	case "FaceServiceStatus.faces":
+		if e.ComplexityRoot.FaceServiceStatus.Faces == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceStatus.Faces(childComplexity), true
+	case "FaceServiceStatus.failed":
+		if e.ComplexityRoot.FaceServiceStatus.Failed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceStatus.Failed(childComplexity), true
+	case "FaceServiceStatus.failures":
+		if e.ComplexityRoot.FaceServiceStatus.Failures == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceStatus.Failures(childComplexity), true
+	case "FaceServiceStatus.keySet":
+		if e.ComplexityRoot.FaceServiceStatus.KeySet == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceStatus.KeySet(childComplexity), true
+	case "FaceServiceStatus.lastSeen":
+		if e.ComplexityRoot.FaceServiceStatus.LastSeen == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceStatus.LastSeen(childComplexity), true
+	case "FaceServiceStatus.pending":
+		if e.ComplexityRoot.FaceServiceStatus.Pending == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceStatus.Pending(childComplexity), true
+	case "FaceServiceStatus.perMinute":
+		if e.ComplexityRoot.FaceServiceStatus.PerMinute == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceStatus.PerMinute(childComplexity), true
+	case "FaceServiceStatus.photos":
+		if e.ComplexityRoot.FaceServiceStatus.Photos == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceStatus.Photos(childComplexity), true
+	case "FaceServiceStatus.settings":
+		if e.ComplexityRoot.FaceServiceStatus.Settings == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceServiceStatus.Settings(childComplexity), true
+
 	case "Folder.albumId":
 		if e.ComplexityRoot.Folder.AlbumID == nil {
 			break
@@ -1155,6 +1322,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Media.CanShare(childComplexity), true
+	case "Media.canTrash":
+		if e.ComplexityRoot.Media.CanTrash == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Media.CanTrash(childComplexity), true
 	case "Media.checksum":
 		if e.ComplexityRoot.Media.Checksum == nil {
 			break
@@ -1803,6 +1976,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.RestoreMedia(childComplexity, args["mediaIds"].([]int)), true
+	case "Mutation.retryFailedFaceAnalyses":
+		if e.ComplexityRoot.Mutation.RetryFailedFaceAnalyses == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Mutation.RetryFailedFaceAnalyses(childComplexity), true
 	case "Mutation.rotateMedia":
 		if e.ComplexityRoot.Mutation.RotateMedia == nil {
 			break
@@ -2062,6 +2241,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.UnshareMediaWith(childComplexity, args["shareId"].(int)), true
+	case "Mutation.updateFaceServiceSettings":
+		if e.ComplexityRoot.Mutation.UpdateFaceServiceSettings == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_updateFaceServiceSettings_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.UpdateFaceServiceSettings(childComplexity, args["input"].(models.FaceServiceSettingsInput)), true
 	case "Mutation.updateUser":
 		if e.ComplexityRoot.Mutation.UpdateUser == nil {
 			break
@@ -2259,6 +2449,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.FaceRebuildStatus(childComplexity), true
+	case "Query.faceServiceStatus":
+		if e.ComplexityRoot.Query.FaceServiceStatus == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.FaceServiceStatus(childComplexity), true
 	case "Query.folderChildren":
 		if e.ComplexityRoot.Query.FolderChildren == nil {
 			break
@@ -2938,6 +3134,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	ec := newExecutionContext(opCtx, e, make(chan graphql.DeferredResult))
 	inputUnmarshalers := func() *graphql.InputUnmarshalerIndex {
 		return graphql.NewInputUnmarshalerIndex(
+			graphql.NewInputUnmarshaler("FaceServiceSettingsInput", ec.unmarshalInputFaceServiceSettingsInput),
 			graphql.NewInputUnmarshaler("Ordering", ec.unmarshalInputOrdering),
 			graphql.NewInputUnmarshaler("Pagination", ec.unmarshalInputPagination),
 			graphql.NewInputUnmarshaler("ShareTokenCredentials", ec.unmarshalInputShareTokenCredentials),
@@ -3033,7 +3230,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/face_rebuild.graphql" "resolvers/faces.graphql" "resolvers/folders.graphql" "resolvers/guest.graphql" "resolvers/manual_faces.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/media_selection.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/person_views.graphql" "resolvers/photo_order.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/tags.graphql" "resolvers/timeline.graphql" "resolvers/unassign_faces.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
+//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/face_rebuild.graphql" "resolvers/face_service.graphql" "resolvers/faces.graphql" "resolvers/folders.graphql" "resolvers/guest.graphql" "resolvers/manual_faces.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/media_selection.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/person_views.graphql" "resolvers/photo_order.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/tags.graphql" "resolvers/timeline.graphql" "resolvers/unassign_faces.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -3049,6 +3246,7 @@ var sources = []*ast.Source{
 	{Name: "resolvers/album_info.graphql", Input: sourceData("resolvers/album_info.graphql"), BuiltIn: false},
 	{Name: "resolvers/duplicates.graphql", Input: sourceData("resolvers/duplicates.graphql"), BuiltIn: false},
 	{Name: "resolvers/face_rebuild.graphql", Input: sourceData("resolvers/face_rebuild.graphql"), BuiltIn: false},
+	{Name: "resolvers/face_service.graphql", Input: sourceData("resolvers/face_service.graphql"), BuiltIn: false},
 	{Name: "resolvers/faces.graphql", Input: sourceData("resolvers/faces.graphql"), BuiltIn: false},
 	{Name: "resolvers/folders.graphql", Input: sourceData("resolvers/folders.graphql"), BuiltIn: false},
 	{Name: "resolvers/guest.graphql", Input: sourceData("resolvers/guest.graphql"), BuiltIn: false},
@@ -3242,6 +3440,66 @@ func (ec *executionContext) childFields_FaceRectangle(ctx context.Context, field
 	return nil, fmt.Errorf("no field named %q was found under type FaceRectangle", field.Name)
 }
 
+func (ec *executionContext) childFields_FaceServiceFailure(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "mediaID":
+		return ec.fieldContext_FaceServiceFailure_mediaID(ctx, field)
+	case "path":
+		return ec.fieldContext_FaceServiceFailure_path(ctx, field)
+	case "error":
+		return ec.fieldContext_FaceServiceFailure_error(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type FaceServiceFailure", field.Name)
+}
+
+func (ec *executionContext) childFields_FaceServiceSettings(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "model":
+		return ec.fieldContext_FaceServiceSettings_model(ctx, field)
+	case "models":
+		return ec.fieldContext_FaceServiceSettings_models(ctx, field)
+	case "detThreshold":
+		return ec.fieldContext_FaceServiceSettings_detThreshold(ctx, field)
+	case "minFace":
+		return ec.fieldContext_FaceServiceSettings_minFace(ctx, field)
+	case "namedSimilarity":
+		return ec.fieldContext_FaceServiceSettings_namedSimilarity(ctx, field)
+	case "unnamedSimilarity":
+		return ec.fieldContext_FaceServiceSettings_unnamedSimilarity(ctx, field)
+	case "paused":
+		return ec.fieldContext_FaceServiceSettings_paused(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type FaceServiceSettings", field.Name)
+}
+
+func (ec *executionContext) childFields_FaceServiceStatus(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "external":
+		return ec.fieldContext_FaceServiceStatus_external(ctx, field)
+	case "keySet":
+		return ec.fieldContext_FaceServiceStatus_keySet(ctx, field)
+	case "settings":
+		return ec.fieldContext_FaceServiceStatus_settings(ctx, field)
+	case "photos":
+		return ec.fieldContext_FaceServiceStatus_photos(ctx, field)
+	case "analyzed":
+		return ec.fieldContext_FaceServiceStatus_analyzed(ctx, field)
+	case "failed":
+		return ec.fieldContext_FaceServiceStatus_failed(ctx, field)
+	case "pending":
+		return ec.fieldContext_FaceServiceStatus_pending(ctx, field)
+	case "faces":
+		return ec.fieldContext_FaceServiceStatus_faces(ctx, field)
+	case "perMinute":
+		return ec.fieldContext_FaceServiceStatus_perMinute(ctx, field)
+	case "lastSeen":
+		return ec.fieldContext_FaceServiceStatus_lastSeen(ctx, field)
+	case "failures":
+		return ec.fieldContext_FaceServiceStatus_failures(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type FaceServiceStatus", field.Name)
+}
+
 func (ec *executionContext) childFields_Folder(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "path":
@@ -3318,6 +3576,8 @@ func (ec *executionContext) childFields_Media(ctx context.Context, field graphql
 		return ec.fieldContext_Media_favorite(ctx, field)
 	case "trashed":
 		return ec.fieldContext_Media_trashed(ctx, field)
+	case "canTrash":
+		return ec.fieldContext_Media_canTrash(ctx, field)
 	case "type":
 		return ec.fieldContext_Media_type(ctx, field)
 	case "date":
@@ -4911,6 +5171,20 @@ func (ec *executionContext) field_Mutation_unshareMediaWith_args(ctx context.Con
 		return nil, err
 	}
 	args["shareId"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_updateFaceServiceSettings_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (models.FaceServiceSettingsInput, error) {
+			return ec.unmarshalNFaceServiceSettingsInput2githubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceServiceSettingsInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
 	return args, nil
 }
 
@@ -7101,6 +7375,507 @@ func (ec *executionContext) fieldContext_FaceRectangle_maxY(_ context.Context, f
 	return graphql.NewScalarFieldContext("FaceRectangle", field, false, false, "Float")
 }
 
+func (ec *executionContext) _FaceServiceFailure_mediaID(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceFailure) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceFailure_mediaID(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MediaID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNID2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceFailure_mediaID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceFailure", field, false, false, "ID")
+}
+
+func (ec *executionContext) _FaceServiceFailure_path(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceFailure) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceFailure_path(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Path, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceFailure_path(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceFailure", field, false, false, "String")
+}
+
+func (ec *executionContext) _FaceServiceFailure_error(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceFailure) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceFailure_error(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Error, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceFailure_error(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceFailure", field, false, false, "String")
+}
+
+func (ec *executionContext) _FaceServiceSettings_model(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceSettings_model(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Model, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceSettings_model(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceSettings", field, false, false, "String")
+}
+
+func (ec *executionContext) _FaceServiceSettings_models(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceSettings_models(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Models, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceSettings_models(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceSettings", field, false, false, "String")
+}
+
+func (ec *executionContext) _FaceServiceSettings_detThreshold(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceSettings_detThreshold(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DetThreshold, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceSettings_detThreshold(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceSettings", field, false, false, "Float")
+}
+
+func (ec *executionContext) _FaceServiceSettings_minFace(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceSettings_minFace(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.MinFace, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceSettings_minFace(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceSettings", field, false, false, "Int")
+}
+
+func (ec *executionContext) _FaceServiceSettings_namedSimilarity(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceSettings_namedSimilarity(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NamedSimilarity, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceSettings_namedSimilarity(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceSettings", field, false, false, "Float")
+}
+
+func (ec *executionContext) _FaceServiceSettings_unnamedSimilarity(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceSettings_unnamedSimilarity(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.UnnamedSimilarity, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceSettings_unnamedSimilarity(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceSettings", field, false, false, "Float")
+}
+
+func (ec *executionContext) _FaceServiceSettings_paused(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceSettings_paused(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Paused, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceSettings_paused(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceSettings", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _FaceServiceStatus_external(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceStatus_external(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.External, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceStatus_external(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceStatus", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _FaceServiceStatus_keySet(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceStatus_keySet(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.KeySet, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceStatus_keySet(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceStatus", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _FaceServiceStatus_settings(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceStatus_settings(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Settings, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.FaceServiceSettings) graphql.Marshaler {
+			return ec.marshalNFaceServiceSettings2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceServiceSettings(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceStatus_settings(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "FaceServiceStatus",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceServiceSettings(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _FaceServiceStatus_photos(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceStatus_photos(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Photos, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceStatus_photos(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceStatus", field, false, false, "Int")
+}
+
+func (ec *executionContext) _FaceServiceStatus_analyzed(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceStatus_analyzed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Analyzed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceStatus_analyzed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceStatus", field, false, false, "Int")
+}
+
+func (ec *executionContext) _FaceServiceStatus_failed(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceStatus_failed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Failed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceStatus_failed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceStatus", field, false, false, "Int")
+}
+
+func (ec *executionContext) _FaceServiceStatus_pending(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceStatus_pending(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Pending, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceStatus_pending(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceStatus", field, false, false, "Int")
+}
+
+func (ec *executionContext) _FaceServiceStatus_faces(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceStatus_faces(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Faces, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceStatus_faces(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceStatus", field, false, false, "Int")
+}
+
+func (ec *executionContext) _FaceServiceStatus_perMinute(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceStatus_perMinute(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.PerMinute, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v float64) graphql.Marshaler {
+			return ec.marshalNFloat2float64(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceStatus_perMinute(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceStatus", field, false, false, "Float")
+}
+
+func (ec *executionContext) _FaceServiceStatus_lastSeen(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceStatus_lastSeen(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastSeen, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
+			return ec.marshalOTime2ᚖtimeᚐTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceStatus_lastSeen(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("FaceServiceStatus", field, false, false, "Time")
+}
+
+func (ec *executionContext) _FaceServiceStatus_failures(ctx context.Context, field graphql.CollectedField, obj *models.FaceServiceStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceServiceStatus_failures(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Failures, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*models.FaceServiceFailure) graphql.Marshaler {
+			return ec.marshalNFaceServiceFailure2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceServiceFailureᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceServiceStatus_failures(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "FaceServiceStatus",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceServiceFailure(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Folder_path(ctx context.Context, field graphql.CollectedField, obj *models.Folder) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -7833,6 +8608,29 @@ func (ec *executionContext) _Media_trashed(ctx context.Context, field graphql.Co
 }
 func (ec *executionContext) fieldContext_Media_trashed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Media", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _Media_canTrash(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Media_canTrash(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Media().CanTrash(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Media_canTrash(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Media", field, true, true, "Boolean")
 }
 
 func (ec *executionContext) _Media_type(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
@@ -9335,11 +10133,11 @@ func (ec *executionContext) _Mutation_trashMedia(ctx context.Context, field grap
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsAdmin == nil {
+				if ec.Directives.IsAuthorized == nil {
 					var zeroVal []*models.Media
-					return zeroVal, errors.New("directive isAdmin is not implemented")
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
 				}
-				return ec.Directives.IsAdmin(ctx, nil, directive0)
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -9419,6 +10217,99 @@ func (ec *executionContext) fieldContext_Mutation_rebuildFaceRecognition(_ conte
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_updateFaceServiceSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_updateFaceServiceSettings(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().UpdateFaceServiceSettings(ctx, fc.Args["input"].(models.FaceServiceSettingsInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAdmin == nil {
+					var zeroVal *models.FaceServiceStatus
+					return zeroVal, errors.New("directive isAdmin is not implemented")
+				}
+				return ec.Directives.IsAdmin(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *models.FaceServiceStatus) graphql.Marshaler {
+			return ec.marshalNFaceServiceStatus2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceServiceStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_updateFaceServiceSettings(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceServiceStatus(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_updateFaceServiceSettings_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_retryFailedFaceAnalyses(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_retryFailedFaceAnalyses(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Mutation().RetryFailedFaceAnalyses(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAdmin == nil {
+					var zeroVal int
+					return zeroVal, errors.New("directive isAdmin is not implemented")
+				}
+				return ec.Directives.IsAdmin(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_retryFailedFaceAnalyses(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Mutation", field, true, true, "Int")
 }
 
 func (ec *executionContext) _Mutation_setFaceGroupLabel(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
@@ -10027,11 +10918,11 @@ func (ec *executionContext) _Mutation_setMediaTrashed(ctx context.Context, field
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsAdmin == nil {
+				if ec.Directives.IsAuthorized == nil {
 					var zeroVal *models.Media
-					return zeroVal, errors.New("directive isAdmin is not implemented")
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
 				}
-				return ec.Directives.IsAdmin(ctx, nil, directive0)
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -10198,11 +11089,11 @@ func (ec *executionContext) _Mutation_restoreMedia(ctx context.Context, field gr
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsAdmin == nil {
+				if ec.Directives.IsAuthorized == nil {
 					var zeroVal []*models.Media
-					return zeroVal, errors.New("directive isAdmin is not implemented")
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
 				}
-				return ec.Directives.IsAdmin(ctx, nil, directive0)
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -12988,6 +13879,51 @@ func (ec *executionContext) fieldContext_Query_faceRebuildStatus(_ context.Conte
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_faceServiceStatus(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_faceServiceStatus(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().FaceServiceStatus(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAdmin == nil {
+					var zeroVal *models.FaceServiceStatus
+					return zeroVal, errors.New("directive isAdmin is not implemented")
+				}
+				return ec.Directives.IsAdmin(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *models.FaceServiceStatus) graphql.Marshaler {
+			return ec.marshalNFaceServiceStatus2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceServiceStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_faceServiceStatus(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceServiceStatus(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_myFaceGroups(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -13365,11 +14301,11 @@ func (ec *executionContext) _Query_myTrashedMedia(ctx context.Context, field gra
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsAdmin == nil {
+				if ec.Directives.IsAuthorized == nil {
 					var zeroVal []*models.Media
-					return zeroVal, errors.New("directive isAdmin is not implemented")
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
 				}
-				return ec.Directives.IsAdmin(ctx, nil, directive0)
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -17353,6 +18289,83 @@ func (ec *executionContext) fieldContext___Type_isOneOf(_ context.Context, field
 
 // region    **************************** input.gotpl *****************************
 
+func (ec *executionContext) unmarshalInputFaceServiceSettingsInput(ctx context.Context, obj any) (models.FaceServiceSettingsInput, error) {
+	var it models.FaceServiceSettingsInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"model", "detThreshold", "minFace", "namedSimilarity", "unnamedSimilarity", "paused"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "model":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("model"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Model = data
+		case "detThreshold":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("detThreshold"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DetThreshold = data
+		case "minFace":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("minFace"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.MinFace = data
+		case "namedSimilarity":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("namedSimilarity"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.NamedSimilarity = data
+		case "unnamedSimilarity":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("unnamedSimilarity"))
+			data, err := ec.unmarshalOFloat2ᚖfloat64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UnnamedSimilarity = data
+		case "paused":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("paused"))
+			data, err := ec.unmarshalOBoolean2ᚖbool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Paused = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalFaceServiceSettingsInput unmarshals raw into the FaceServiceSettingsInput input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalFaceServiceSettingsInput(ctx context.Context, raw any) (models.FaceServiceSettingsInput, error) {
+	var out models.FaceServiceSettingsInput
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "FaceServiceSettingsInput", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputOrdering(ctx context.Context, obj any) (models.Ordering, error) {
 	var it models.Ordering
 	if obj == nil {
@@ -18046,6 +19059,195 @@ func (ec *executionContext) _FaceRectangle(ctx context.Context, sel ast.Selectio
 	return out
 }
 
+var faceServiceFailureImplementors = []string{"FaceServiceFailure"}
+
+func (ec *executionContext) _FaceServiceFailure(ctx context.Context, sel ast.SelectionSet, obj *models.FaceServiceFailure) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, faceServiceFailureImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("FaceServiceFailure")
+		case "mediaID":
+			out.Values[i] = ec._FaceServiceFailure_mediaID(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "path":
+			out.Values[i] = ec._FaceServiceFailure_path(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "error":
+			out.Values[i] = ec._FaceServiceFailure_error(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var faceServiceSettingsImplementors = []string{"FaceServiceSettings"}
+
+func (ec *executionContext) _FaceServiceSettings(ctx context.Context, sel ast.SelectionSet, obj *models.FaceServiceSettings) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, faceServiceSettingsImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("FaceServiceSettings")
+		case "model":
+			out.Values[i] = ec._FaceServiceSettings_model(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "models":
+			out.Values[i] = ec._FaceServiceSettings_models(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "detThreshold":
+			out.Values[i] = ec._FaceServiceSettings_detThreshold(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "minFace":
+			out.Values[i] = ec._FaceServiceSettings_minFace(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "namedSimilarity":
+			out.Values[i] = ec._FaceServiceSettings_namedSimilarity(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "unnamedSimilarity":
+			out.Values[i] = ec._FaceServiceSettings_unnamedSimilarity(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "paused":
+			out.Values[i] = ec._FaceServiceSettings_paused(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var faceServiceStatusImplementors = []string{"FaceServiceStatus"}
+
+func (ec *executionContext) _FaceServiceStatus(ctx context.Context, sel ast.SelectionSet, obj *models.FaceServiceStatus) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, faceServiceStatusImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("FaceServiceStatus")
+		case "external":
+			out.Values[i] = ec._FaceServiceStatus_external(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "keySet":
+			out.Values[i] = ec._FaceServiceStatus_keySet(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "settings":
+			out.Values[i] = ec._FaceServiceStatus_settings(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "photos":
+			out.Values[i] = ec._FaceServiceStatus_photos(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "analyzed":
+			out.Values[i] = ec._FaceServiceStatus_analyzed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "failed":
+			out.Values[i] = ec._FaceServiceStatus_failed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pending":
+			out.Values[i] = ec._FaceServiceStatus_pending(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "faces":
+			out.Values[i] = ec._FaceServiceStatus_faces(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "perMinute":
+			out.Values[i] = ec._FaceServiceStatus_perMinute(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lastSeen":
+			out.Values[i] = ec._FaceServiceStatus_lastSeen(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "failures":
+			out.Values[i] = ec._FaceServiceStatus_failures(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var folderImplementors = []string{"Folder"}
 
 func (ec *executionContext) _Folder(ctx context.Context, sel ast.SelectionSet, obj *models.Folder) graphql.Marshaler {
@@ -18289,6 +19491,12 @@ func (ec *executionContext) _Media(ctx context.Context, sel ast.SelectionSet, ob
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}
+		case "canTrash":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Media_canTrash(ctx, field, obj)
+				})
 		case "type":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -18795,6 +20003,20 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 		case "rebuildFaceRecognition":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_rebuildFaceRecognition(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "updateFaceServiceSettings":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_updateFaceServiceSettings(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "retryFailedFaceAnalyses":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_retryFailedFaceAnalyses(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -19366,6 +20588,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_faceRebuildStatus(ctx, field)
+				})
+		case "faceServiceStatus":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_faceServiceStatus(ctx, field)
 				})
 		case "myFaceGroups":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -20827,6 +22055,51 @@ func (ec *executionContext) marshalNFaceRebuildStatus2ᚖgithubᚗcomᚋphotovie
 
 func (ec *executionContext) marshalNFaceRectangle2githubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceRectangle(ctx context.Context, sel ast.SelectionSet, v models.FaceRectangle) graphql.Marshaler {
 	return ec._FaceRectangle(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNFaceServiceFailure2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceServiceFailureᚄ(ctx context.Context, sel ast.SelectionSet, v []*models.FaceServiceFailure) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNFaceServiceFailure2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceServiceFailure(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNFaceServiceFailure2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceServiceFailure(ctx context.Context, sel ast.SelectionSet, v *models.FaceServiceFailure) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "FaceServiceFailure!")
+		return graphql.Null
+	}
+	return ec._FaceServiceFailure(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNFaceServiceSettings2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceServiceSettings(ctx context.Context, sel ast.SelectionSet, v *models.FaceServiceSettings) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "FaceServiceSettings!")
+		return graphql.Null
+	}
+	return ec._FaceServiceSettings(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNFaceServiceSettingsInput2githubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceServiceSettingsInput(ctx context.Context, v any) (models.FaceServiceSettingsInput, error) {
+	res, err := ec.unmarshalInputFaceServiceSettingsInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNFaceServiceStatus2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceServiceStatus(ctx context.Context, sel ast.SelectionSet, v *models.FaceServiceStatus) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "FaceServiceStatus!")
+		return graphql.Null
+	}
+	return ec._FaceServiceStatus(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNFloat2float64(ctx context.Context, v any) (float64, error) {

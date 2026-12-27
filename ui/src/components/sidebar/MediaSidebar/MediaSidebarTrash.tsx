@@ -1,7 +1,6 @@
 import { ApolloCache, gql, useMutation } from '@apollo/client'
 import React, { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useIsAdmin } from '../../routes/AuthorizedRoute'
 import { SidebarContext } from '../Sidebar'
 import { ReactComponent as TrashIcon } from '../icons/shareDeleteIcon.svg'
 import { ReactComponent as RestoreIcon } from './icons/restoreIcon.svg'
@@ -60,17 +59,17 @@ type MediaSidebarTrashButtonProps = {
   media: {
     id: string
     trashed?: boolean
+    canTrash?: boolean
     album?: { id: string }
   }
 }
 
 /**
- * Button for the media sidebar header, that lets an admin move the media to the trash,
+ * Button for the media sidebar header, that lets the owner of the folder or an admin move the media to the trash,
  * or restore it when it is already in the trash. The file on disk is never touched.
  */
 const MediaSidebarTrashButton = ({ media }: MediaSidebarTrashButtonProps) => {
   const { t } = useTranslation()
-  const isAdmin = useIsAdmin()
   const { updateSidebar } = useContext(SidebarContext)
 
   const [setTrashed, { loading }] = useMutation<
@@ -81,7 +80,7 @@ const MediaSidebarTrashButton = ({ media }: MediaSidebarTrashButtonProps) => {
     onCompleted: () => updateSidebar(null),
   })
 
-  if (!isAdmin || media.trashed === undefined) return null
+  if (!media.canTrash || media.trashed === undefined) return null
 
   const restore = media.trashed
   const title = restore

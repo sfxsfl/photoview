@@ -67,6 +67,60 @@ type FaceRebuildStatus struct {
 	FinishedAt *time.Time `json:"finishedAt,omitempty"`
 }
 
+// A photo the face service could not analyze
+type FaceServiceFailure struct {
+	MediaID int    `json:"mediaID"`
+	Path    string `json:"path"`
+	Error   string `json:"error"`
+}
+
+// Settings of the external face service
+type FaceServiceSettings struct {
+	// The InsightFace model pack
+	Model string `json:"model"`
+	// The model packs to choose from
+	Models []string `json:"models"`
+	// How sure the detector must be that it found a face, 0 to 1
+	DetThreshold float64 `json:"detThreshold"`
+	// The smallest face in pixels
+	MinFace int `json:"minFace"`
+	// Cosine similarity from which a face joins a person with a name
+	NamedSimilarity float64 `json:"namedSimilarity"`
+	// Cosine similarity from which faces form an unnamed person
+	UnnamedSimilarity float64 `json:"unnamedSimilarity"`
+	// The face service takes no photos while paused
+	Paused bool `json:"paused"`
+}
+
+type FaceServiceSettingsInput struct {
+	Model             *string  `json:"model,omitempty"`
+	DetThreshold      *float64 `json:"detThreshold,omitempty"`
+	MinFace           *int     `json:"minFace,omitempty"`
+	NamedSimilarity   *float64 `json:"namedSimilarity,omitempty"`
+	UnnamedSimilarity *float64 `json:"unnamedSimilarity,omitempty"`
+	Paused            *bool    `json:"paused,omitempty"`
+}
+
+// How far the external face service got
+type FaceServiceStatus struct {
+	// Photoview lets the external face service find the faces (PHOTOVIEW_FACE_ENGINE=external)
+	External bool `json:"external"`
+	// PHOTOVIEW_FACE_API_KEY is set
+	KeySet   bool                 `json:"keySet"`
+	Settings *FaceServiceSettings `json:"settings"`
+	Photos   int                  `json:"photos"`
+	Analyzed int                  `json:"analyzed"`
+	Failed   int                  `json:"failed"`
+	Pending  int                  `json:"pending"`
+	Faces    int                  `json:"faces"`
+	// Photos analyzed per minute, over the last 10 minutes
+	PerMinute float64 `json:"perMinute"`
+	// When the face service last asked for photos
+	LastSeen *time.Time `json:"lastSeen,omitempty"`
+	// The latest photos that could not be analyzed
+	Failures []*FaceServiceFailure `json:"failures"`
+}
+
 // What changing a folder's mode did
 type FolderModeResult struct {
 	Folder *Folder `json:"folder"`
@@ -90,9 +144,9 @@ type MediaSelectionInfo struct {
 	CanMove bool `json:"canMove"`
 	// Share with groups or users: the owners of the folders and admins
 	CanShare bool `json:"canShare"`
-	// Move to the trash: admins, in folders they own
+	// Move to the trash: the owners of the folders and admins
 	CanTrash bool `json:"canTrash"`
-	// Restore from the trash: admins, in folders they own
+	// Restore from the trash: the owners of the folders and admins
 	CanRestore bool `json:"canRestore"`
 	// Add and remove tags: the owners of the folders and admins
 	CanTag bool `json:"canTag"`

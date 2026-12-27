@@ -87,6 +87,11 @@ func (r *mediaResolver) Favorite(ctx context.Context, obj *models.Media) (bool, 
 	})
 }
 
+// CanTrash is the resolver for the canTrash field.
+func (r *mediaResolver) CanTrash(ctx context.Context, obj *models.Media) (bool, error) {
+	return actions.CanTrashMedia(r.DB(ctx), auth.UserFromContext(ctx), obj)
+}
+
 // Type is the resolver for the type field.
 func (r *mediaResolver) Type(ctx context.Context, obj *models.Media) (models.MediaType, error) {
 	formattedType := models.MediaType(cases.Title(language.Und).String(string(obj.Type)))

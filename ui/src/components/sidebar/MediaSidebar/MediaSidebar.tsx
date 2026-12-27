@@ -43,6 +43,7 @@ export const SIDEBAR_MEDIA_QUERY = gql`
       title
       type
       trashed
+      canTrash
       highRes {
         url
         width
@@ -260,6 +261,7 @@ export interface MediaSidebarMedia {
   title?: string
   type: MediaType
   trashed?: boolean
+  canTrash?: boolean
   highRes?: null | {
     __typename: 'MediaURL'
     url: string

@@ -103,7 +103,7 @@ func MediaSelectionInfo(db *gorm.DB, user *models.User, mediaIDs []int) (*models
 	}
 	info.Tags = tags
 
-	info.CanMove, info.CanShare, info.CanTrash, info.CanRestore = true, true, user.Admin, user.Admin
+	info.CanMove, info.CanShare, info.CanTrash, info.CanRestore = true, true, true, true
 	info.CanTag = true
 	rights := newAlbumRights(db, user)
 	for _, m := range media {
@@ -117,9 +117,9 @@ func MediaSelectionInfo(db *gorm.DB, user *models.User, mediaIDs []int) (*models
 		info.CanTag = info.CanTag && canChange
 		// see CanManageMediaShares
 		info.CanShare = info.CanShare && canChange && !m.Trashed
-		// see TrashMedia: admins, in folders they own
-		info.CanTrash = info.CanTrash && owns && !m.Trashed
-		info.CanRestore = info.CanRestore && owns && m.Trashed
+		// see TrashMedia: the owners of the folders and admins
+		info.CanTrash = info.CanTrash && canChange && !m.Trashed
+		info.CanRestore = info.CanRestore && canChange && m.Trashed
 	}
 	return info, nil
 }
@@ -147,7 +147,8 @@ func FavoriteMediaList(db *gorm.DB, user *models.User, mediaIDs []int, favorite 
 }
 
 // RestoreMedia takes the given media out of the trash. Like TrashMedia, the
-// user must own all of them; otherwise nothing is restored.
+// user must own the folders of all of them, or be an admin; otherwise nothing
+// is restored.
 func RestoreMedia(db *gorm.DB, user *models.User, mediaIDs []int) ([]*models.Media, error) {
 	mediaIDs = uniqueIDs(mediaIDs)
 	if len(mediaIDs) == 0 {
@@ -164,11 +165,11 @@ func RestoreMedia(db *gorm.DB, user *models.User, mediaIDs []int) ([]*models.Med
 
 	rights := newAlbumRights(db, user)
 	for _, m := range media {
-		owns, err := rights.owns(&m.Album)
+		may, err := rights.canChange(&m.Album)
 		if err != nil {
 			return nil, err
 		}
-		if !owns {
+		if !may {
 			return nil, errors.Errorf("%q is in a folder you don't own, nothing was restored", m.Path)
 		}
 	}

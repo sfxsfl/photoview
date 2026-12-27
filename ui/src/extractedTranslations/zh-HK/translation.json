@@ -398,6 +398,34 @@
       "start": "",
       "title": ""
     },
+    "face_service": {
+      "confirm_model": "",
+      "det_threshold": "",
+      "det_threshold_description": "",
+      "failures_other": "",
+      "last_seen": "",
+      "min_face": "",
+      "min_face_description": "",
+      "model": "",
+      "model_description": "",
+      "named_similarity": "",
+      "named_similarity_description": "",
+      "no_key": "",
+      "off": "",
+      "pause": "",
+      "progress": "",
+      "rate": "",
+      "resume": "",
+      "retry_other": "",
+      "save": "",
+      "saved": "",
+      "state_offline": "",
+      "state_online": "",
+      "state_paused": "",
+      "title": "",
+      "unnamed_similarity": "",
+      "unnamed_similarity_description": ""
+    },
     "groups": {
       "add_folder": "",
       "add_member": "",
@@ -729,7 +757,6 @@
     "settings": "設定"
   },
   "trash_page": {
-    "admin_only": "",
     "description": "",
     "empty": "",
     "title": ""

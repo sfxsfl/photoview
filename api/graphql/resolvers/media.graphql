@@ -90,6 +90,8 @@ type Media {
   favorite: Boolean!
   "Whether the media is in the trash. Trashed media stays on disk but is hidden from the gallery"
   trashed: Boolean!
+  "Whether the logged in user may move the media to the trash or restore it: the owner of its folder and admins"
+  canTrash: Boolean!
   type: MediaType!
   "The date the image was shot or the date it was imported as a fallback"
   date: Time!
@@ -120,8 +122,8 @@ extend type Query {
   "Get a list of media by their ids, user must own the media or be admin"
   mediaList(ids: [ID!]!): [Media!]!
 
-  "List of media in the trash, in albums owned by the logged in admin"
-  myTrashedMedia(order: Ordering, paginate: Pagination): [Media!]! @isAdmin
+  "List of media in the trash: in the albums the user owns, for admins all"
+  myTrashedMedia(order: Ordering, paginate: Pagination): [Media!]! @isAuthorized
 }
 
 extend type Mutation {
@@ -132,7 +134,7 @@ extend type Mutation {
   Move a media to the trash, or restore it from the trash.
   The file is never touched on disk, trashed media is only hidden from the gallery.
   """
-  setMediaTrashed(mediaId: ID!, trashed: Boolean!): Media! @isAdmin
+  setMediaTrashed(mediaId: ID!, trashed: Boolean!): Media! @isAuthorized
 
   """
   Turn a photo clockwise by degrees, a multiple of 90; negative turns it counterclockwise.

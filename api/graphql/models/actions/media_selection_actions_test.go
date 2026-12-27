@@ -78,10 +78,10 @@ func TestMediaSelectionInfo(t *testing.T) {
 	own := f.media(t, &f.subAlbum, "own.jpg")
 	foreign := f.media(t, &f.otherA, "foreign.jpg")
 
-	t.Run("the owner may move and share, but only admins trash", func(t *testing.T) {
+	t.Run("the owner may move, share and trash", func(t *testing.T) {
 		info, err := actions.MediaSelectionInfo(f.db, f.owner, ids(own))
 		require.NoError(t, err)
-		assert.Equal(t, &models.MediaSelectionInfo{Count: 1, CanMove: true, CanShare: true, CanTag: true, Tags: []*models.TagCount{}}, info)
+		assert.Equal(t, &models.MediaSelectionInfo{Count: 1, CanMove: true, CanShare: true, CanTrash: true, CanTag: true, Tags: []*models.TagCount{}}, info)
 	})
 
 	t.Run("media the user can't see are left out", func(t *testing.T) {
@@ -90,7 +90,7 @@ func TestMediaSelectionInfo(t *testing.T) {
 		assert.Equal(t, 1, info.Count)
 	})
 
-	t.Run("an admin may do everything in folders they own", func(t *testing.T) {
+	t.Run("an admin may do everything, also in folders of others", func(t *testing.T) {
 		info, err := actions.MediaSelectionInfo(f.db, f.admin, ids(own, foreign))
 		require.NoError(t, err)
 		assert.Equal(t, &models.MediaSelectionInfo{Count: 2, CanMove: true, CanShare: true, CanTrash: true, CanTag: true, Tags: []*models.TagCount{}}, info)

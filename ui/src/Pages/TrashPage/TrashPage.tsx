@@ -9,7 +9,6 @@ import {
   mediaGalleryReducer,
   urlPresentModeSetupHook,
 } from '../../components/photoGallery/mediaGalleryReducer'
-import { useIsAdmin } from '../../components/routes/AuthorizedRoute'
 import { myTrashedMedia } from './__generated__/myTrashedMedia'
 
 export const TRASHED_MEDIA_QUERY = gql`
@@ -70,8 +69,6 @@ const TrashGallery = () => {
 
 const TrashPage = () => {
   const { t } = useTranslation()
-  const isAdmin = useIsAdmin()
-
   return (
     <Layout title={t('trash_page.title', 'Trash')}>
       <h1 className="text-2xl mb-2">{t('trash_page.title', 'Trash')}</h1>
@@ -81,13 +78,7 @@ const TrashPage = () => {
           'Media in the trash is hidden from the gallery, but the files are kept on disk. Open a photo and use the restore button to bring it back.'
         )}
       </p>
-      {isAdmin === undefined ? null : isAdmin ? (
-        <TrashGallery />
-      ) : (
-        <p>
-          {t('trash_page.admin_only', 'Only administrators can view the trash')}
-        </p>
-      )}
+      <TrashGallery />
     </Layout>
   )
 }
