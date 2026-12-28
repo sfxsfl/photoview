@@ -718,11 +718,8 @@ export const PeoplePage = () => {
           y={menu.y}
           count={marked.length}
           actions={actions}
-          onOpen={
-            marked.length <= 1
-              ? () => navigate(`/people/${menu.id}`)
-              : undefined
-          }
+          // the person right-clicked, always in a new tab
+          onOpen={() => window.open(`/people/${menu.id}`, '_blank', 'noopener')}
           onClose={closeMenu}
         />
       )}

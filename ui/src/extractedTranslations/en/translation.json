@@ -310,7 +310,7 @@
       "merged_done_one": "{{count}} person merged into {{name}}",
       "merged_done_other": "{{count}} people merged into {{name}}",
       "mixed_owners": "The people come from photos of different owners (your own, a group): mark only people of one",
-      "open": "Open",
+      "open_new_tab": "Open in new tab",
       "select_all": "Mark all shown",
       "show": "Show again",
       "shown_done_one": "{{count}} person shown again",

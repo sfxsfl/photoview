@@ -258,6 +258,38 @@ describe('PeoplePage component', () => {
     )
     expect(screen.getByText('Undo')).toBeInTheDocument()
   })
+
+  test('opens a person in a new tab by right-click, also with others marked', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    render(
+      <MemoryRouter initialEntries={['/people']}>
+        <MockedProvider
+          mocks={[...graphqlMocks, ownersMock]}
+          addTypename={false}
+        >
+          <PeoplePage />
+        </MockedProvider>
+      </MemoryRouter>
+    )
+    await screen.findByText('Person A')
+
+    const cards = screen.getAllByTestId('face-group')
+    fireEvent.contextMenu(cards[0])
+    fireEvent.click(screen.getByTestId('people-menu-open'))
+    expect(open).toHaveBeenCalledWith('/people/3', '_blank', 'noopener')
+
+    // with two marked, the right-clicked one opens
+    fireEvent.click(screen.getAllByTestId('face-group-check')[1], {
+      ctrlKey: true,
+    })
+    fireEvent.contextMenu(cards[1])
+    expect(screen.getByTestId('people-menu-open')).toHaveTextContent(
+      'Open in new tab'
+    )
+    fireEvent.click(screen.getByTestId('people-menu-open'))
+    expect(open).toHaveBeenLastCalledWith('/people/1', '_blank', 'noopener')
+    open.mockRestore()
+  })
 })
 
 describe('FaceDetails component', () => {

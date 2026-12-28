@@ -310,7 +310,7 @@
       "merged_done_one": "{{count}} Person in {{name}} zusammengefasst",
       "merged_done_other": "{{count}} Personen in {{name}} zusammengefasst",
       "mixed_owners": "Die Personen stammen aus Fotos verschiedener Bereiche (eigene, Gruppe): nur Personen eines Bereichs markieren",
-      "open": "Öffnen",
+      "open_new_tab": "In neuem Tab öffnen",
       "select_all": "Alle angezeigten markieren",
       "show": "Wieder einblenden",
       "shown_done_one": "{{count}} Person wieder eingeblendet",

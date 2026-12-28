@@ -745,7 +745,12 @@ export const PeopleContextMenu = ({
           })}
         </div>
       )}
-      {onOpen && item('open', t('people_page.marked.open', 'Open'), onOpen)}
+      {onOpen &&
+        item(
+          'open',
+          t('people_page.marked.open_new_tab', 'Open in new tab'),
+          onOpen
+        )}
       {actions.map(a =>
         item(a.key, a.label, a.run, { disabled: a.disabled, hint: a.hint })
       )}
