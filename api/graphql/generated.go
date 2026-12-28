@@ -358,6 +358,7 @@ type ComplexityRoot struct {
 		FavoriteMediaList           func(childComplexity int, mediaIds []int, favorite bool) int
 		InitialSetupWizard          func(childComplexity int, username string, password string, rootPath string) int
 		LinkFaceGroups              func(childComplexity int, primaryFaceGroupID int, faceGroupIds []int) int
+		MergeSameNameFaceGroups     func(childComplexity int) int
 		MoveImageFaces              func(childComplexity int, imageFaceIDs []int, destinationFaceGroupID int) int
 		MoveMedia                   func(childComplexity int, mediaIds []int, albumID int) int
 		ProtectShareToken           func(childComplexity int, token string, password *string) int
@@ -483,6 +484,7 @@ type ComplexityRoot struct {
 		PersonCollection           func(childComplexity int, id int) int
 		PersonPublishPlan          func(childComplexity int, faceGroupID int, targetFaceGroupID int) int
 		PersonView                 func(childComplexity int, id int) int
+		SameNameFaceGroup          func(childComplexity int, faceGroupID int, label string) int
 		Search                     func(childComplexity int, query string, limitMedia *int, limitAlbums *int) int
 		ServerLog                  func(childComplexity int, limit *int, filter *string) int
 		ShareTargets               func(childComplexity int) int
@@ -719,6 +721,7 @@ type MutationResolver interface {
 	UnpublishMedia(ctx context.Context, mediaIds []int) (*models.MoveMediaResult, error)
 	LinkFaceGroups(ctx context.Context, primaryFaceGroupID int, faceGroupIds []int) (*models.FaceGroup, error)
 	UnlinkFaceGroup(ctx context.Context, faceGroupID int) (*models.FaceGroup, error)
+	MergeSameNameFaceGroups(ctx context.Context) (int, error)
 	SavePersonView(ctx context.Context, id *int, name string, includePersonIds []int, excludePersonIds []int) (*models.PersonView, error)
 	DeletePersonView(ctx context.Context, id int) (int, error)
 	SetFaceGroupPinned(ctx context.Context, faceGroupID int, pinned bool) (*models.FaceGroup, error)
@@ -793,6 +796,7 @@ type QueryResolver interface {
 	MyPersonCollections(ctx context.Context) ([]*models.PersonCollection, error)
 	PersonCollection(ctx context.Context, id int) (*models.PersonCollection, error)
 	PersonPublishPlan(ctx context.Context, faceGroupID int, targetFaceGroupID int) (*models.PublishPlan, error)
+	SameNameFaceGroup(ctx context.Context, faceGroupID int, label string) (*models.FaceGroup, error)
 	MyPersonViews(ctx context.Context) ([]*models.PersonView, error)
 	PersonView(ctx context.Context, id int) (*models.PersonView, error)
 	MyPinnedFaceGroups(ctx context.Context) ([]*models.FaceGroup, error)
@@ -2318,6 +2322,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.LinkFaceGroups(childComplexity, args["primaryFaceGroupId"].(int), args["faceGroupIds"].([]int)), true
+	case "Mutation.mergeSameNameFaceGroups":
+		if e.ComplexityRoot.Mutation.MergeSameNameFaceGroups == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Mutation.MergeSameNameFaceGroups(childComplexity), true
 	case "Mutation.moveImageFaces":
 		if e.ComplexityRoot.Mutation.MoveImageFaces == nil {
 			break
@@ -3287,6 +3297,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.PersonView(childComplexity, args["id"].(int)), true
+	case "Query.sameNameFaceGroup":
+		if e.ComplexityRoot.Query.SameNameFaceGroup == nil {
+			break
+		}
+
+		args, err := ec.field_Query_sameNameFaceGroup_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.SameNameFaceGroup(childComplexity, args["faceGroupID"].(int), args["label"].(string)), true
 	case "Query.search":
 		if e.ComplexityRoot.Query.Search == nil {
 			break
@@ -3912,7 +3933,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/face_clusters.graphql" "resolvers/face_rebuild.graphql" "resolvers/face_review.graphql" "resolvers/face_service.graphql" "resolvers/faces.graphql" "resolvers/folders.graphql" "resolvers/guest.graphql" "resolvers/manual_faces.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/media_selection.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/people_view.graphql" "resolvers/person_collections.graphql" "resolvers/person_publish.graphql" "resolvers/person_views.graphql" "resolvers/photo_order.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/server_log.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/tags.graphql" "resolvers/timeline.graphql" "resolvers/unassign_faces.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
+//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/face_clusters.graphql" "resolvers/face_rebuild.graphql" "resolvers/face_review.graphql" "resolvers/face_service.graphql" "resolvers/faces.graphql" "resolvers/folders.graphql" "resolvers/guest.graphql" "resolvers/manual_faces.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/media_selection.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/people_view.graphql" "resolvers/person_collections.graphql" "resolvers/person_publish.graphql" "resolvers/person_samename.graphql" "resolvers/person_views.graphql" "resolvers/photo_order.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/server_log.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/tags.graphql" "resolvers/timeline.graphql" "resolvers/unassign_faces.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -3943,6 +3964,7 @@ var sources = []*ast.Source{
 	{Name: "resolvers/people_view.graphql", Input: sourceData("resolvers/people_view.graphql"), BuiltIn: false},
 	{Name: "resolvers/person_collections.graphql", Input: sourceData("resolvers/person_collections.graphql"), BuiltIn: false},
 	{Name: "resolvers/person_publish.graphql", Input: sourceData("resolvers/person_publish.graphql"), BuiltIn: false},
+	{Name: "resolvers/person_samename.graphql", Input: sourceData("resolvers/person_samename.graphql"), BuiltIn: false},
 	{Name: "resolvers/person_views.graphql", Input: sourceData("resolvers/person_views.graphql"), BuiltIn: false},
 	{Name: "resolvers/photo_order.graphql", Input: sourceData("resolvers/photo_order.graphql"), BuiltIn: false},
 	{Name: "resolvers/pinned_faces.graphql", Input: sourceData("resolvers/pinned_faces.graphql"), BuiltIn: false},
@@ -6999,6 +7021,28 @@ func (ec *executionContext) field_Query_personView_args(ctx context.Context, raw
 		return nil, err
 	}
 	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_sameNameFaceGroup_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "faceGroupID",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNID2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["faceGroupID"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "label",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["label"] = arg1
 	return args, nil
 }
 
@@ -14295,6 +14339,29 @@ func (ec *executionContext) fieldContext_Mutation_unlinkFaceGroup(ctx context.Co
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_mergeSameNameFaceGroups(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_mergeSameNameFaceGroups(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Mutation().MergeSameNameFaceGroups(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_mergeSameNameFaceGroups(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Mutation", field, true, true, "Int")
+}
+
 func (ec *executionContext) _Mutation_savePersonView(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -18109,6 +18176,50 @@ func (ec *executionContext) fieldContext_Query_personPublishPlan(ctx context.Con
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Query_personPublishPlan_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_sameNameFaceGroup(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_sameNameFaceGroup(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().SameNameFaceGroup(ctx, fc.Args["faceGroupID"].(int), fc.Args["label"].(string))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.FaceGroup) graphql.Marshaler {
+			return ec.marshalOFaceGroup2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceGroup(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_sameNameFaceGroup(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceGroup(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_sameNameFaceGroup_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -24453,6 +24564,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "mergeSameNameFaceGroups":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_mergeSameNameFaceGroups(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "savePersonView":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_savePersonView(ctx, field)
@@ -25162,6 +25280,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_personPublishPlan(ctx, field)
+				})
+		case "sameNameFaceGroup":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_sameNameFaceGroup(ctx, field)
 				})
 		case "myPersonViews":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,

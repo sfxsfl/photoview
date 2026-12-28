@@ -387,6 +387,20 @@
       "submit_mixed": "{{wrong}} are not {{name}}, confirm the other {{right}}",
       "title": "Check {{name}}"
     },
+    "same_name": {
+      "cleanup": "Merge people of the same name",
+      "cleanup_confirm": "All people with exactly the same name become one person, the one with the most photos. People of your own photos and of a group stay apart, so your private photos stay private.",
+      "cleanup_done_one": "{{count}} person was put together with a person of the same name",
+      "cleanup_done_other": "{{count}} people were put together with a person of the same name",
+      "cleanup_hint": "Puts people of exactly the same name together, separately for your own photos and for each group",
+      "cleanup_none": "No people of the same name to put together",
+      "cleanup_submit": "Merge",
+      "description_one": "There is already a person called {{name}} with {{count}} photo. Put the two together?",
+      "description_other": "There is already a person called {{name}} with {{count}} photos. Put the two together?",
+      "merge": "Put together",
+      "only_name": "Only name it",
+      "title": "Same person?"
+    },
     "selection": {
       "clear": "Clear selection",
       "confirmed": "{{count_photos}} photos confirmed as {{name}}",

@@ -5,12 +5,16 @@ import { Link } from 'react-router-dom'
 import Layout from '../../../components/layout/Layout'
 import { Button, TextField } from '../../../primitives/form/Input'
 import FaceCircleImage from '../FaceCircleImage'
-import { MY_FACES_QUERY, SET_GROUP_LABEL_MUTATION } from '../PeoplePage'
-import { myFaces, myFacesVariables } from '../__generated__/myFaces'
+import { SET_GROUP_LABEL_MUTATION } from '../PeoplePage'
 import {
   setGroupLabel,
   setGroupLabelVariables,
 } from '../__generated__/setGroupLabel'
+import { SAME_NAME_FACE_GROUP_QUERY } from '../sameName'
+import {
+  sameNameFaceGroup,
+  sameNameFaceGroupVariables,
+} from '../__generated__/sameNameFaceGroup'
 import { COMBINE_FACES_MUTATION } from '../SingleFaceGroup/MergeFaceGroupsModal'
 import {
   combineFaces,
@@ -163,18 +167,18 @@ export const ClusterCard = ({ cluster, onDone }: ClusterCardProps) => {
     const label = name.trim()
     if (!label || selected.length == 0) return
     setBusy(true)
-    // a person of this name already: the faces join them
+    // a person of this name of the same owner already: the faces join them
     let existing: string | null = null
     try {
-      const { data } = await client.query<myFaces, myFacesVariables>({
-        query: MY_FACES_QUERY,
-        variables: { limit: 20, offset: 0, onlyNamed: true, search: label },
+      const { data } = await client.query<
+        sameNameFaceGroup,
+        sameNameFaceGroupVariables
+      >({
+        query: SAME_NAME_FACE_GROUP_QUERY,
+        variables: { faceGroupID: selected[0].id, label },
         fetchPolicy: 'network-only',
       })
-      existing =
-        data.myFaceGroups.find(
-          g => g.label?.trim().toLowerCase() == label.toLowerCase()
-        )?.id ?? null
+      existing = data.sameNameFaceGroup?.id ?? null
     } catch {
       setBusy(false)
       return

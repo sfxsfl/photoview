@@ -410,6 +410,22 @@
       "submit_mixed": "",
       "title": ""
     },
+    "same_name": {
+      "cleanup": "",
+      "cleanup_confirm": "",
+      "cleanup_done_one": "",
+      "cleanup_done_many": "",
+      "cleanup_done_other": "",
+      "cleanup_hint": "",
+      "cleanup_none": "",
+      "cleanup_submit": "",
+      "description_one": "",
+      "description_many": "",
+      "description_other": "",
+      "merge": "",
+      "only_name": "",
+      "title": ""
+    },
     "selection": {
       "clear": "",
       "confirmed": "",

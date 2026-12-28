@@ -9,11 +9,8 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { isNil } from '../../../helpers/utils'
 import { Button, TextField } from '../../../primitives/form/Input'
-import { MY_FACES_QUERY, SET_GROUP_LABEL_MUTATION } from '../PeoplePage'
-import {
-  setGroupLabel,
-  setGroupLabelVariables,
-} from '../__generated__/setGroupLabel'
+import { MY_FACES_QUERY } from '../PeoplePage'
+import { useSaveFaceGroupLabel } from '../sameName'
 import MergeFaceGroupsModal, {
   MergeFaceGroupsModalState,
 } from './MergeFaceGroupsModal'
@@ -87,10 +84,12 @@ const FaceGroupTitle = ({
     MergeFaceGroupsModalState.Closed
   )
 
-  const [setGroupLabel, { loading: setLabelLoading }] = useMutation<
-    setGroupLabel,
-    setGroupLabelVariables
-  >(SET_GROUP_LABEL_MUTATION)
+  // naming the person as another one of the owner offers to put them together
+  const {
+    saveLabel,
+    modal: sameNameModal,
+    busy: setLabelLoading,
+  } = useSaveFaceGroupLabel(id => navigate(`/people/${id}`))
 
   const [setPinned, { loading: pinLoading }] = useMutation<
     setFaceGroupPinned,
@@ -370,12 +369,7 @@ const FaceGroupTitle = ({
             if (isNil(faceGroup))
               throw new Error('Expected faceGroup to be defined')
 
-            setGroupLabel({
-              variables: {
-                groupID: faceGroup.id,
-                label: inputValue ? inputValue : null,
-              },
-            })
+            saveLabel(faceGroup.id, inputValue).finally(resetLabel)
           }}
           value={inputValue}
           onKeyDown={onKeyDown}
@@ -408,6 +402,7 @@ const FaceGroupTitle = ({
 
   return (
     <>
+      {sameNameModal}
       {/* stays below the header while scrolling through the photos */}
       <div
         data-testid="face-group-title"

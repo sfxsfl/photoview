@@ -20,10 +20,8 @@ import FaceCircleImage from './FaceCircleImage'
 import useScrollPagination from '../../hooks/useScrollPagination'
 import PaginateLoader from '../../components/PaginateLoader'
 import { useTranslation } from 'react-i18next'
-import {
-  setGroupLabel,
-  setGroupLabelVariables,
-} from './__generated__/setGroupLabel'
+import { useMergeSameNamePeople, useSaveFaceGroupLabel } from './sameName'
+import Modal from '../../primitives/Modal'
 import {
   myFaces,
   myFacesVariables,
@@ -167,14 +165,12 @@ export const FaceDetails = ({
   const [inputValue, setInputValue] = useState(group.label ?? '')
   const inputRef = createRef<HTMLInputElement>()
 
-  const [setGroupLabel, { loading }] = useMutation<
-    setGroupLabel,
-    setGroupLabelVariables
-  >(SET_GROUP_LABEL_MUTATION, {
-    variables: {
-      groupID: group.id,
-    },
-  })
+  // naming the person as another one of the owner offers to put them together
+  const {
+    saveLabel,
+    modal: sameNameModal,
+    busy: loading,
+  } = useSaveFaceGroupLabel()
 
   const resetLabel = () => {
     setInputValue(group.label ?? '')
@@ -230,14 +226,9 @@ export const FaceDetails = ({
           placeholder={t('people_page.face_group.label_placeholder', 'Label')}
           // icon="arrow right"
           value={inputValue}
-          action={() =>
-            setGroupLabel({
-              variables: {
-                groupID: group.id,
-                label: inputValue == '' ? null : inputValue,
-              },
-            })
-          }
+          action={() => {
+            saveLabel(group.id, inputValue).finally(resetLabel)
+          }}
           onKeyDown={onKeyDown}
           onChange={e => setInputValue(e.target.value)}
           onBlur={() => {
@@ -248,7 +239,12 @@ export const FaceDetails = ({
     )
   }
 
-  return label
+  return (
+    <>
+      {label}
+      {sameNameModal}
+    </>
+  )
 }
 
 const FaceImagesCount = styled.span.attrs({
@@ -447,6 +443,15 @@ export const PeoplePage = () => {
   const [mergeModalState, setMergeModalState] = useState(
     MergeFaceGroupsModalState.Closed
   )
+  const { merge: mergeSameName, loading: mergingSameName } =
+    useMergeSameNamePeople()
+  const [sameNameConfirm, setSameNameConfirm] = useState(false)
+  const [sameNameResult, setSameNameResult] = useState<number | null>(null)
+  const runMergeSameName = async () => {
+    setSameNameConfirm(false)
+    const { data } = await mergeSameName()
+    setSameNameResult(data?.mergeSameNameFaceGroups ?? 0)
+  }
 
   const [viewEditorOpen, setViewEditorOpen] = useState(false)
   const [collectionEditorOpen, setCollectionEditorOpen] = useState(false)
@@ -603,6 +608,22 @@ export const PeoplePage = () => {
         </li>
         <li>
           <Button
+            data-testid="merge-same-name"
+            disabled={mergingSameName}
+            title={t(
+              'people_page.same_name.cleanup_hint',
+              'Puts people of exactly the same name together, separately for your own photos and for each group'
+            )}
+            onClick={() => setSameNameConfirm(true)}
+          >
+            {t(
+              'people_page.same_name.cleanup',
+              'Merge people of the same name'
+            )}
+          </Button>
+        </li>
+        <li>
+          <Button
             data-testid="new-person-view"
             title={t(
               'person_view.new.title',
@@ -631,6 +652,52 @@ export const PeoplePage = () => {
 
       {filterBar}
       {message}
+      {sameNameResult !== null && (
+        <p
+          className="mb-4 text-sm text-gray-700 dark:text-gray-300"
+          data-testid="same-name-result"
+        >
+          {sameNameResult > 0
+            ? t(
+                'people_page.same_name.cleanup_done',
+                '{{count}} people were put together with a person of the same name',
+                { count: sameNameResult }
+              )
+            : t(
+                'people_page.same_name.cleanup_none',
+                'No people of the same name to put together'
+              )}
+        </p>
+      )}
+      <Modal
+        open={sameNameConfirm}
+        onClose={() => setSameNameConfirm(false)}
+        title={t(
+          'people_page.same_name.cleanup',
+          'Merge people of the same name'
+        )}
+        description={
+          <span className="block max-w-[460px]">
+            {t(
+              'people_page.same_name.cleanup_confirm',
+              'All people with exactly the same name become one person, the one with the most photos. People of your own photos and of a group stay apart, so your private photos stay private.'
+            )}
+          </span>
+        }
+        actions={[
+          {
+            key: 'cancel',
+            label: t('general.action.cancel', 'Cancel'),
+            onClick: () => setSameNameConfirm(false),
+          },
+          {
+            key: 'merge',
+            label: t('people_page.same_name.cleanup_submit', 'Merge'),
+            variant: 'positive',
+            onClick: runMergeSameName,
+          },
+        ]}
+      />
       <PeopleSelectionBar
         count={marked.length}
         actions={actions}

@@ -9,7 +9,8 @@ import FaceClustersPage, {
 } from './FaceClustersPage'
 import { COMBINE_FACES_MUTATION } from '../SingleFaceGroup/MergeFaceGroupsModal'
 import { CONFIRM_IMAGE_FACES_MUTATION } from '../SingleFaceGroup/faceActions'
-import { MY_FACES_QUERY, SET_GROUP_LABEL_MUTATION } from '../PeoplePage'
+import { SET_GROUP_LABEL_MUTATION } from '../PeoplePage'
+import { SAME_NAME_FACE_GROUP_QUERY } from '../sameName'
 
 vi.mock('../../../components/layout/Layout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -133,15 +134,10 @@ test('a new name goes to the largest person, merged with the others', async () =
           clustersQuery,
           {
             request: {
-              query: MY_FACES_QUERY,
-              variables: {
-                limit: 20,
-                offset: 0,
-                onlyNamed: true,
-                search: 'Paula',
-              },
+              query: SAME_NAME_FACE_GROUP_QUERY,
+              variables: { faceGroupID: '4', label: 'Paula' },
             },
-            result: { data: { myFaceGroups: [] } },
+            result: { data: { sameNameFaceGroup: null } },
           },
           {
             request: {

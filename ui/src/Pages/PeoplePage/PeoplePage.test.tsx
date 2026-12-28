@@ -5,7 +5,6 @@ import {
   FaceDetails,
   FaceGroup,
   MY_FACES_QUERY,
-  SET_GROUP_LABEL_MUTATION,
 } from './PeoplePage'
 import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter } from 'react-router'
@@ -16,8 +15,31 @@ import {
 } from './peopleQueries'
 
 import SearchBar from '../../components/header/Searchbar'
+import {
+  SAME_NAME_FACE_GROUP_QUERY,
+  SAVE_FACE_GROUP_LABEL_MUTATION,
+} from './sameName'
+import { COMBINE_FACES_MUTATION } from './SingleFaceGroup/MergeFaceGroupsModal'
 
 vi.mock('../../hooks/useScrollPagination')
+
+// the dialog asking about people of the same name watches the viewport
+beforeAll(() => {
+  global.IntersectionObserver = class {
+    observe() {
+      return undefined
+    }
+    unobserve() {
+      return undefined
+    }
+    disconnect() {
+      return undefined
+    }
+  } as unknown as typeof IntersectionObserver
+})
+afterAll(() => {
+  delete (global as { IntersectionObserver?: unknown }).IntersectionObserver
+})
 
 describe('PeoplePage component', () => {
   const graphqlMocks = [
@@ -313,7 +335,14 @@ describe('FaceDetails component', () => {
     const graphqlMocks = [
       {
         request: {
-          query: SET_GROUP_LABEL_MUTATION,
+          query: SAME_NAME_FACE_GROUP_QUERY,
+          variables: { faceGroupID: '3', label: 'John Doe' },
+        },
+        result: { data: { sameNameFaceGroup: null } },
+      },
+      {
+        request: {
+          query: SAVE_FACE_GROUP_LABEL_MUTATION,
           variables: {
             groupID: '3',
             label: 'John Doe',
@@ -352,8 +381,62 @@ describe('FaceDetails component', () => {
     fireEvent.keyUp(input, { key: 'Enter', code: 'Enter' })
 
     await waitFor(() => {
-      expect(graphqlMocks[0].newData).toHaveBeenCalled()
+      expect(graphqlMocks[1].newData).toHaveBeenCalled()
     })
+  })
+
+  test('naming a person like another one asks to put them together', async () => {
+    const combined = vi.fn()
+    const graphqlMocks = [
+      {
+        request: {
+          query: SAME_NAME_FACE_GROUP_QUERY,
+          variables: { faceGroupID: '3', label: 'Samuel' },
+        },
+        result: {
+          data: {
+            sameNameFaceGroup: {
+              __typename: 'FaceGroup',
+              id: '9',
+              label: 'Samuel',
+              imageFaceCount: 40,
+            },
+          },
+        },
+      },
+      {
+        request: {
+          query: COMBINE_FACES_MUTATION,
+          variables: { destID: '9', srcIDs: ['3'] },
+        },
+        result: () => {
+          combined()
+          return {
+            data: { combineFaceGroups: { __typename: 'FaceGroup', id: '9' } },
+          }
+        },
+      },
+    ]
+    render(
+      <MockedProvider mocks={graphqlMocks} addTypename={false}>
+        <MemoryRouter>
+          <FaceGroup group={faceGroup} />
+        </MemoryRouter>
+      </MockedProvider>
+    )
+
+    fireEvent.click(screen.getByRole('button'))
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'Samuel ' } })
+    fireEvent.keyUp(input, { key: 'Enter', code: 'Enter' })
+
+    expect(
+      await screen.findByText(
+        'There is already a person called Samuel with 40 photos. Put the two together?'
+      )
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Put together' }))
+    await waitFor(() => expect(combined).toHaveBeenCalled())
   })
 
   test('cancel add label to face group', () => {

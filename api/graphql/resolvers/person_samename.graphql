@@ -1,0 +1,17 @@
+extend type Query {
+  """
+  Another person of the same name and the same owner as the person, the one
+  with the most faces: naming the person so offers to put the two together.
+  Null when there is none.
+  """
+  sameNameFaceGroup(faceGroupID: ID!, label: String!): FaceGroup
+}
+
+extend type Mutation {
+  """
+  Puts the people of exactly the same name together, owner by owner, into the
+  one with the most faces; people of the same name from different owners stay
+  apart. Returns how many people were put into another one.
+  """
+  mergeSameNameFaceGroups: Int!
+}

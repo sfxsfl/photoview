@@ -221,6 +221,22 @@ func ApplyExternalResult(db *gorm.DB, r ExternalResult) (err error) {
 		return nil
 	}
 
+	// the folder was left out of face recognition while the face service
+	// analyzed the photo: its faces are not kept, unless a user asked
+	if !asked {
+		excluded, err := models.MediaFacesExcluded(db, &media)
+		if err != nil {
+			return err
+		}
+		if excluded {
+			if err := applier.applyExternal(db, &media, r.Model, nil, ""); err != nil {
+				return err
+			}
+			dropPriority(media.ID)
+			return nil
+		}
+	}
+
 	found := make([]foundFace, 0, len(r.Faces))
 	for i := range r.Faces {
 		f, err := externalFoundFace(&r.Faces[i], r.Model)

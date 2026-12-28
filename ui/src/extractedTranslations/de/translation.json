@@ -387,6 +387,20 @@
       "submit_mixed": "{{wrong}} sind nicht {{name}}, die übrigen {{right}} bestätigen",
       "title": "{{name}} prüfen"
     },
+    "same_name": {
+      "cleanup": "Gleichnamige Personen zusammenführen",
+      "cleanup_confirm": "Alle Personen mit genau gleichem Namen werden zu einer Person, und zwar zu der mit den meisten Fotos. Personen aus deinen eigenen Fotos und aus einer Gruppe bleiben getrennt, damit deine privaten Fotos privat bleiben.",
+      "cleanup_done_one": "{{count}} Person wurde mit einer gleichnamigen Person zusammengeführt",
+      "cleanup_done_other": "{{count}} Personen wurden mit einer gleichnamigen Person zusammengeführt",
+      "cleanup_hint": "Führt Personen mit genau gleichem Namen zusammen, getrennt für deine eigenen Fotos und für jede Gruppe",
+      "cleanup_none": "Keine gleichnamigen Personen zum Zusammenführen",
+      "cleanup_submit": "Zusammenführen",
+      "description_one": "Es gibt schon eine Person „{{name}}“ mit {{count}} Foto. Beide zusammenführen?",
+      "description_other": "Es gibt schon eine Person „{{name}}“ mit {{count}} Fotos. Beide zusammenführen?",
+      "merge": "Zusammenführen",
+      "only_name": "Nur benennen",
+      "title": "Gleiche Person?"
+    },
     "selection": {
       "clear": "Abwählen",
       "confirmed": "{{count_photos}} Fotos als {{name}} bestätigt",
