@@ -148,6 +148,7 @@
       "loading": "正在載入搜尋結果...",
       "no_results": "找不到符合的結果",
       "placeholder": "搜尋",
+      "placeholder_people": "",
       "result_type": {
         "albums": "相簿",
         "media": "媒體",
@@ -230,6 +231,16 @@
       "summary": "",
       "title": ""
     },
+    "cross_merge": {
+      "choose_photos": "",
+      "description": "",
+      "link": "",
+      "link_description": "",
+      "link_title": "",
+      "publish_description": "",
+      "publish_title": "",
+      "title": ""
+    },
     "face_action": {
       "confirm": "",
       "cover": "",
@@ -261,6 +272,12 @@
       "owner_label": "",
       "owner_own": "",
       "unnamed": ""
+    },
+    "link": {
+      "done": "",
+      "includes_other": "",
+      "part_of": "",
+      "unlink": ""
     },
     "marked": {
       "add_to_collection": "",
@@ -311,6 +328,20 @@
       "rename": "",
       "review": "",
       "review_hint": ""
+    },
+    "publish": {
+      "confirm_other": "",
+      "confirm_title": "",
+      "count_other": "",
+      "description": "",
+      "done_other": "",
+      "empty": "",
+      "heading": "",
+      "mark_all": "",
+      "mark_none": "",
+      "submit_other": "",
+      "title": "",
+      "to_person": ""
     },
     "recognize_unlabeled_faces_button": "辨識未標示的人臉",
     "remove_unnamed": {
@@ -861,6 +892,14 @@
       "other_group": "",
       "recognized": "",
       "title": "人物"
+    },
+    "publication": {
+      "by": "",
+      "from": "",
+      "title": "",
+      "undo": "",
+      "undo_title": "",
+      "undone": ""
     },
     "shared_with": {
       "add": "",

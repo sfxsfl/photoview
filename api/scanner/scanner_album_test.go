@@ -72,6 +72,35 @@ func TestNewRootPath(t *testing.T) {
 		assert.EqualValues(t, 2, ownerCount)
 	})
 
+	t.Run("Existing albums below the root path go to the new user", func(t *testing.T) {
+		root, err := scanner.NewRootAlbum(db, testDataPath, &user)
+		if !assert.Error(t, err) || root != nil {
+			return
+		}
+
+		var library models.Album
+		if !assert.NoError(t, db.Where("path LIKE ?", "%/test_media/library").First(&library).Error) {
+			return
+		}
+		child := models.Album{Title: "sub", Path: library.Path + "/sub", ParentAlbumID: &library.ID}
+		if !assert.NoError(t, db.Create(&child).Error) {
+			return
+		}
+
+		user3 := models.User{Username: "user3"}
+		if !assert.NoError(t, db.Save(&user3).Error) {
+			return
+		}
+		_, err = scanner.NewRootAlbum(db, testDataPath, &user3)
+		if !assert.NoError(t, err) {
+			return
+		}
+
+		var owned int64
+		db.Table("user_albums").Where("user_id = ? AND album_id IN (?)", user3.ID, []int{library.ID, child.ID}).Count(&owned)
+		assert.EqualValues(t, 2, owned)
+	})
+
 	t.Run("Insert root album pointing to a file", func(t *testing.T) {
 		tmpFile, err := os.CreateTemp("", "photoview-rootpath-test-*")
 		if !assert.NoError(t, err) {

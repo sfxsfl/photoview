@@ -1,4 +1,5 @@
 import { gql, useQuery } from '@apollo/client'
+import PersonLinks from './PersonLinks'
 import React, { useEffect, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -175,6 +176,7 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
           refetch()
         }}
       />
+      <PersonLinks faceGroupID={faceGroupID} />
       <div>
         <MediaGallery
           loading={loading}

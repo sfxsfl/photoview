@@ -368,6 +368,13 @@ export const PeoplePage = () => {
   const order =
     params.get('order') === 'name' ? FaceGroupOrder.NAME : FaceGroupOrder.COUNT
   const showingHidden = params.get('hidden') === '1'
+  // typed into the search field in the header
+  const typed = params.get('q') ?? ''
+  const [search, setSearch] = useState(typed.trim())
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(typed.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [typed])
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(params)
     if (value === null) next.delete(key)
@@ -389,6 +396,7 @@ export const PeoplePage = () => {
       offset: 0,
       filter,
       order,
+      search: search || undefined,
     },
     // hiding or merging elsewhere changes the list
     fetchPolicy: 'cache-and-network',

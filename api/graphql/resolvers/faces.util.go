@@ -262,7 +262,12 @@ func (r *faceGroupResolver) visibleImageFaces(ctx context.Context, faceGroup *mo
 		return nil, ErrFaceDetectorNotInitialized
 	}
 
-	return visibleFacesQuery(db, user).Where(faceGroupIDIsQuestion, faceGroup.ID), nil
+	// with the persons the user shows as part of this one
+	personIDs, err := models.PersonFaceGroupIDs(db, user.ID, faceGroup.ID)
+	if err != nil {
+		return nil, err
+	}
+	return visibleFacesQuery(db, user).Where("image_faces.face_group_id IN (?)", personIDs), nil
 }
 
 // visibleFacesQuery selects the faces on the photos of the user's own and
@@ -301,6 +306,18 @@ func preloadFaceGroupChunk(db *gorm.DB, user *models.User, groups []*models.Face
 	}
 	albumIDs := userAlbumIDsQuery(db, user)
 
+	// the persons the user shows as part of these, counted with them
+	var links []models.FaceGroupLink
+	if err := db.Where("user_id = ? AND primary_face_group_id IN (?)", user.ID, ids).Find(&links).Error; err != nil {
+		return err
+	}
+	partOf := map[int]int{}
+	countIDs := append([]int{}, ids...)
+	for _, l := range links {
+		partOf[l.FaceGroupID] = l.PrimaryFaceGroupID
+		countIDs = append(countIDs, l.FaceGroupID)
+	}
+
 	// the faces the user sees
 	var counts []struct {
 		FaceGroupID int
@@ -309,7 +326,7 @@ func preloadFaceGroupChunk(db *gorm.DB, user *models.User, groups []*models.Face
 	if err := db.Table("image_faces").
 		Select("image_faces.face_group_id, COUNT(*) AS n").
 		Joins("JOIN media ON media.id = image_faces.media_id").
-		Where("image_faces.face_group_id IN (?)", ids).
+		Where("image_faces.face_group_id IN (?)", countIDs).
 		Where("media.trashed = ?", false).
 		Where(mediaAlbumIDInQuestion, albumIDs).
 		Group("image_faces.face_group_id").
@@ -317,7 +334,12 @@ func preloadFaceGroupChunk(db *gorm.DB, user *models.User, groups []*models.Face
 		return err
 	}
 	for _, c := range counts {
-		byID[c.FaceGroupID].Preloaded.ImageFaceCount = c.N
+		if g := byID[c.FaceGroupID]; g != nil {
+			g.Preloaded.ImageFaceCount += c.N
+		}
+		if primary, ok := partOf[c.FaceGroupID]; ok && byID[primary] != nil && primary != c.FaceGroupID {
+			byID[primary].Preloaded.ImageFaceCount += c.N
+		}
 	}
 
 	// the face chosen to show a person, while it is theirs and visible,

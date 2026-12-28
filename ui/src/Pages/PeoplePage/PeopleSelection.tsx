@@ -13,6 +13,12 @@ import { Button } from '../../primitives/form/Input'
 import AddToPersonCollectionModal from '../PersonCollectionPage/AddToPersonCollectionModal'
 import FaceCircleImage from './FaceCircleImage'
 import OwnerGroupBadge from './OwnerGroupBadge'
+import { useNavigate } from 'react-router-dom'
+import { LINK_FACE_GROUPS_MUTATION } from './personPublishQueries'
+import {
+  linkFaceGroups,
+  linkFaceGroupsVariables,
+} from './__generated__/linkFaceGroups'
 import {
   MERGE_SELECTED_PEOPLE_MUTATION,
   SET_FACE_GROUPS_HIDDEN_MUTATION,
@@ -132,6 +138,7 @@ export const usePeopleActions = ({
   const { t } = useTranslation()
   const [mergeOpen, setMergeOpen] = useState(false)
   const [collectionOpen, setCollectionOpen] = useState(false)
+  const [crossOpen, setCrossOpen] = useState(false)
   const [notice, setNotice] = useState<{
     text: string
     undo?: () => void
@@ -179,14 +186,25 @@ export const usePeopleActions = ({
     'The people come from photos of different owners (your own, a group): mark only people of one'
   )
 
+  // a person of the user's own photos and one of a group's
+  const crossPair =
+    persons.length === 2 && persons.filter(p => !p.ownerGroupName).length === 1
+      ? {
+          own: persons.find(p => !p.ownerGroupName) as Person,
+          group: persons.find(p => !!p.ownerGroupName) as Person,
+        }
+      : null
+
   const actions: PeopleAction[] = [
     {
       key: 'merge',
       label: t('people_page.marked.merge', 'Merge'),
-      run: () => setMergeOpen(true),
-      disabled: persons.length < 2 || owner === undefined,
+      run: () => (crossPair ? setCrossOpen(true) : setMergeOpen(true)),
+      disabled: persons.length < 2 || (owner === undefined && !crossPair),
       hint:
-        persons.length >= 2 && owner === undefined ? mixedOwners : undefined,
+        persons.length >= 2 && owner === undefined && !crossPair
+          ? mixedOwners
+          : undefined,
     },
     {
       key: 'hide',
@@ -216,6 +234,25 @@ export const usePeopleActions = ({
 
   const modals = (
     <>
+      {crossPair && (
+        <CrossScopeMergeModal
+          open={crossOpen}
+          own={crossPair.own}
+          group={crossPair.group}
+          onClose={() => setCrossOpen(false)}
+          onLinked={() => {
+            setCrossOpen(false)
+            onDone()
+            setNotice({
+              text: t(
+                'people_page.link.done',
+                'For you, {{name}} now shows the photos of both',
+                { name: crossPair.group.label ?? '' }
+              ),
+            })
+          }}
+        />
+      )}
       <MergeSelectedModal
         open={mergeOpen}
         persons={persons}
@@ -286,6 +323,153 @@ export const usePeopleActions = ({
     ) : null
 
   return { actions, modals, message }
+}
+
+type CrossScopeMergeModalProps = {
+  open: boolean
+  own: Person
+  group: Person
+  onClose(): void
+  onLinked(): void
+}
+
+/**
+ * Merging a person of the user's own photos with one of a group's: their
+ * photos are either shared with the group, chosen one by one on a page of
+ * their own, or the persons are shown as one for the user only.
+ */
+export const CrossScopeMergeModal = ({
+  open,
+  own,
+  group,
+  onClose,
+  onLinked,
+}: CrossScopeMergeModalProps) => {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const [choice, setChoice] = useState<'publish' | 'link'>('publish')
+  const [error, setError] = useState<string | null>(null)
+  const [link, { loading }] = useMutation<
+    linkFaceGroups,
+    linkFaceGroupsVariables
+  >(LINK_FACE_GROUPS_MUTATION)
+
+  useEffect(() => {
+    if (!open) return
+    setChoice('publish')
+    setError(null)
+  }, [open])
+
+  const unnamed = t('people_page.face_group.unlabeled', 'Unlabeled')
+  const ownName = own.label ?? unnamed
+  const groupName = group.ownerGroupName ?? ''
+
+  const run = async () => {
+    if (choice === 'publish') {
+      onClose()
+      navigate(`/people/${own.id}/publish/${group.id}`)
+      return
+    }
+    if (loading) return
+    setError(null)
+    try {
+      await link({
+        variables: { primary: group.id, ids: [own.id] },
+        update: cache => removeFromLists(cache, [own.id]),
+        refetchQueries: ['myFaces'],
+      })
+      onLinked()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  const option = (
+    value: 'publish' | 'link',
+    title: string,
+    description: string
+  ) => (
+    <label className="flex gap-3 py-2 cursor-pointer" key={value}>
+      <input
+        type="radio"
+        name="cross-merge"
+        className="mt-1"
+        data-testid={`cross-merge-${value}`}
+        checked={choice === value}
+        onChange={() => setChoice(value)}
+      />
+      <span>
+        <span className="font-semibold block">{title}</span>
+        <span className="text-sm text-gray-600 dark:text-gray-400">
+          {description}
+        </span>
+      </span>
+    </label>
+  )
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t(
+        'people_page.cross_merge.title',
+        'Merge {{own}} (your own photos) and {{other}} ({{group}})',
+        { own: ownName, other: group.label ?? unnamed, group: groupName }
+      )}
+      description={
+        <span className="block max-w-[520px]">
+          {t(
+            'people_page.cross_merge.description',
+            'Persons of your own photos stay private: other members of {{group}} do not see them. Choose how to bring them together.',
+            { group: groupName }
+          )}
+        </span>
+      }
+      actions={[
+        {
+          key: 'cancel',
+          label: t('general.action.cancel', 'Cancel'),
+          onClick: onClose,
+        },
+        {
+          key: 'ok',
+          label:
+            choice === 'publish'
+              ? t('people_page.cross_merge.choose_photos', 'Choose photos …')
+              : t('people_page.cross_merge.link', 'Link for me'),
+          variant: 'positive',
+          onClick: run,
+        },
+      ]}
+    >
+      <div className="w-[min(520px,calc(100vw-48px))]">
+        {option(
+          'publish',
+          t(
+            'people_page.cross_merge.publish_title',
+            'Share photos with {{group}}',
+            {
+              group: groupName,
+            }
+          ),
+          t(
+            'people_page.cross_merge.publish_description',
+            'Opens a page with your photos that show {{name}}, all marked. The marked ones move to the Public folder of {{group}} and all its members see them. They stay yours: only you can take them back.',
+            { name: ownName, group: groupName }
+          )
+        )}
+        {option(
+          'link',
+          t('people_page.cross_merge.link_title', 'Link for me only'),
+          t(
+            'people_page.cross_merge.link_description',
+            'You see one person with the photos of both. No file moves, nobody else sees a change.'
+          )
+        )}
+        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      </div>
+    </Modal>
+  )
 }
 
 type MergeSelectedModalProps = {

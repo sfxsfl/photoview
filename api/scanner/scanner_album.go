@@ -54,8 +54,17 @@ func NewRootAlbum(db *gorm.DB, rootPath string, owner *models.User) (*models.Alb
 			return nil, errors.New(fmt.Sprintf("user already owns a path containing this path: %s", rootPath))
 		}
 
-		if err := db.Model(&owner).Association("Albums").Append(&album); err != nil {
-			return nil, errors.Wrap(err, "add owner to already existing album")
+		// the folder and everything already scanned below it belong to the
+		// user at once, not only after the user's next scan
+		children, err := album.GetChildren(db, nil)
+		if err != nil {
+			return nil, errors.Wrap(err, "find albums below the root path")
+		}
+		for _, child := range children {
+			if err := db.Exec("INSERT INTO user_albums (user_id, album_id) SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM user_albums WHERE user_id = ? AND album_id = ?)",
+				owner.ID, child.ID, owner.ID, child.ID).Error; err != nil {
+				return nil, errors.Wrap(err, "add owner to already existing album")
+			}
 		}
 
 		return &album, nil

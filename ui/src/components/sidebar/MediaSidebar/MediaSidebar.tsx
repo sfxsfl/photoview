@@ -1,4 +1,5 @@
 import { gql, useLazyQuery } from '@apollo/client'
+import MediaSidebarPublication from './MediaSidebarPublication'
 import React, { useEffect, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -261,6 +262,7 @@ const SidebarContent = ({ media, hidePreview }: SidebarContentProps) => {
       {sidebarMap}
       <SidebarMediaDownload media={media} />
       <SidebarMediaSharedWith id={media.id} />
+      <MediaSidebarPublication mediaID={media.id} />
       <SidebarPhotoShare id={media.id} />
       <div className="mt-8">
         <SidebarPhotoCover

@@ -194,6 +194,12 @@ func (r *mutationResolver) UserAddRootPath(ctx context.Context, id int, rootPath
 		return nil, err
 	}
 
+	// the people on photos that now belong to the user move to the user
+	if _, err := models.SyncFaceGroupOwners(db); err != nil {
+		return nil, fmt.Errorf("move people to the new owner: %w", err)
+	}
+	reloadFaceDetector(ctx, db)
+
 	return newAlbum, nil
 }
 

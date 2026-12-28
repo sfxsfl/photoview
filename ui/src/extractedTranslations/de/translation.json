@@ -154,6 +154,7 @@
       "loading": "Lade Ergebnisse...",
       "no_results": "Keine Ergebnisse gefunden",
       "placeholder": "Suche",
+      "placeholder_people": "Personen suchen",
       "result_type": {
         "albums": "Alben",
         "media": "Medien",
@@ -240,6 +241,16 @@
       "summary": "{{faces}} Gesichter von {{people}} unbenannten Personen",
       "title": "Unbekannte gruppieren"
     },
+    "cross_merge": {
+      "choose_photos": "Fotos auswählen …",
+      "description": "Personen aus deinen eigenen Fotos bleiben privat: andere Mitglieder von {{group}} sehen sie nicht. Wähle, wie sie zusammenkommen sollen.",
+      "link": "Für mich verknüpfen",
+      "link_description": "Du siehst eine Person mit den Fotos beider. Keine Datei wird verschoben, für niemanden sonst ändert sich etwas.",
+      "link_title": "Nur für mich verknüpfen",
+      "publish_description": "Öffnet eine Seite mit deinen Fotos, auf denen {{name}} zu sehen ist, alle markiert. Die markierten werden in den Ordner Public von {{group}} verschoben und alle Mitglieder sehen sie. Sie bleiben deine Fotos: nur du kannst sie zurücknehmen.",
+      "publish_title": "Fotos mit {{group}} teilen",
+      "title": "{{own}} (eigene Fotos) und {{other}} ({{group}}) zusammenfassen"
+    },
     "face_action": {
       "confirm": "Ja, ist {{name}}",
       "cover": "Als Profilbild verwenden",
@@ -271,6 +282,13 @@
       "owner_label": "Aus wessen Fotos",
       "owner_own": "Meine eigenen Fotos",
       "unnamed": "Ohne Namen"
+    },
+    "link": {
+      "done": "{{name}} zeigt für dich jetzt die Fotos beider",
+      "includes_one": "Enthält nur für dich: {{name}} aus deinen eigenen Fotos ({{count}} Foto)",
+      "includes_other": "Enthält nur für dich: {{name}} aus deinen eigenen Fotos ({{count}} Fotos)",
+      "part_of": "Für dich angezeigt als Teil von",
+      "unlink": "Wieder getrennt anzeigen"
     },
     "marked": {
       "add_to_collection": "Zu Personengruppe hinzufügen …",
@@ -326,6 +344,24 @@
       "rename": "Name ändern",
       "review": "Gesichter prüfen",
       "review_hint": "Die Gesichter prüfen, die die Gesichtserkennung dieser Person zugeordnet hat, die zweifelhaftesten zuerst"
+    },
+    "publish": {
+      "confirm_one": "{{count}} Foto wird nach {{folder}} verschoben und ist dann für alle Mitglieder von {{group}} sichtbar.",
+      "confirm_other": "{{count}} Fotos werden nach {{folder}} verschoben und sind dann für alle Mitglieder von {{group}} sichtbar.",
+      "confirm_title": "Fotos teilen?",
+      "count_one": "{{count}} von {{total}} Fotos markiert",
+      "count_other": "{{count}} von {{total}} Fotos markiert",
+      "description": "Auf diesen Fotos ist {{name}} zu sehen. Die markierten werden nach {{folder}} verschoben, dort sehen sie alle Mitglieder von {{group}}. Sie bleiben deine Fotos: nur du kannst sie zurücknehmen, dann wandern sie an ihren alten Ort zurück. Wähle die Fotos ab, die privat bleiben sollen; alles andere in deinen Ordnern bleibt, wo es ist.",
+      "done_one": "{{count}} Foto nach {{folder}} verschoben: alle Mitglieder von {{group}} sehen es jetzt.",
+      "done_other": "{{count}} Fotos nach {{folder}} verschoben: alle Mitglieder von {{group}} sehen sie jetzt.",
+      "empty": "Keine Fotos mehr zu teilen: keines deiner eigenen Fotos zeigt {{name}}.",
+      "heading": "Fotos von {{name}} teilen",
+      "mark_all": "Alle markieren",
+      "mark_none": "Alle abwählen",
+      "submit_one": "{{count}} Foto teilen",
+      "submit_other": "{{count}} Fotos teilen",
+      "title": "Fotos teilen",
+      "to_person": "{{name}} anzeigen"
     },
     "recognize_unlabeled_faces_button": "Nicht zugeordnete Gesichter erkennen",
     "remove_unnamed": {
@@ -904,6 +940,14 @@
       "other_group": "Die Personen auf diesem Foto verwaltet die Gruppe „{{group}}“: nur ihre Mitglieder können sie ändern.",
       "recognized": "Automatisch erkannt: im Menü bestätigen oder jemand anderen wählen",
       "title": "Personen"
+    },
+    "publication": {
+      "by": "Geteilt von {{name}}",
+      "from": "aus {{folder}}",
+      "title": "Von seinem Besitzer geteilt",
+      "undo": "Wieder privat machen",
+      "undo_title": "Verschiebt das Foto zurück in den Ordner, aus dem es kam: dann siehst nur du es wieder",
+      "undone": "Das Foto ist zurück in seinem Ordner und wieder privat."
     },
     "shared_with": {
       "add": "Mit Gruppe oder Person teilen",

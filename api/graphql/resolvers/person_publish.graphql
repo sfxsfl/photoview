@@ -1,0 +1,64 @@
+"The photos of a user's own person that they may share with a group, see publishPersonMedia"
+type PublishPlan {
+  "The group whose members will see the photos"
+  groupName: String!
+  "The folder the photos are moved into, e.g. Family/Public"
+  folder: String!
+  "The photos that show the person, in folders the user owns, newest first"
+  media: [Media!]!
+}
+
+"A photo its owner moved into the Public folder of a group, to share it"
+type MediaPublication {
+  "Who shared the photo: only they can take it back"
+  ownerName: String!
+  "The folder it came from; only for who shared it"
+  originFolder: String
+  "Whether the user can take the photo back"
+  canUndo: Boolean!
+}
+
+"What sharing the photos of a person did"
+type PublishResult {
+  "How many photos were moved"
+  moved: Int!
+  "Why photos could not be moved; moving stops at the first of them"
+  failed: [String!]!
+  "The group's person the photos now show"
+  faceGroup: FaceGroup!
+}
+
+extend type Media {
+  "Set when its owner shared the photo by moving it into the Public folder of a group"
+  publication: MediaPublication
+}
+
+extend type FaceGroup {
+  "The persons the user shows as part of this one, e.g. the same person of other photos; only for the user"
+  linkedFaceGroups: [FaceGroup!]!
+  "The person this one is shown as part of, for the user"
+  linkedTo: FaceGroup
+}
+
+extend type Query {
+  "The photos of the user's own person faceGroupId they may share with the group of person targetFaceGroupId"
+  personPublishPlan(faceGroupId: ID!, targetFaceGroupId: ID!): PublishPlan! @isAuthorized
+}
+
+extend type Mutation {
+  """
+  Share photos of the user's own person faceGroupId with the group of person targetFaceGroupId:
+  the photos move into the group's Public folder, where all members see them, and the person's
+  faces on them become targetFaceGroupId. The photos stay the user's: unpublishMedia takes them back.
+  """
+  publishPersonMedia(faceGroupId: ID!, targetFaceGroupId: ID!, mediaIds: [ID!]!): PublishResult! @isAuthorized
+
+  "Move photos the user shared back into the folders they came from; nothing moves if one is not theirs"
+  unpublishMedia(mediaIds: [ID!]!): MoveMediaResult! @isAuthorized
+
+  "Show persons as part of person primaryFaceGroupId, for the user only; nothing else changes"
+  linkFaceGroups(primaryFaceGroupId: ID!, faceGroupIds: [ID!]!): FaceGroup! @isAuthorized
+
+  "Show the person on their own again. Returns the person"
+  unlinkFaceGroup(faceGroupId: ID!): FaceGroup! @isAuthorized
+}

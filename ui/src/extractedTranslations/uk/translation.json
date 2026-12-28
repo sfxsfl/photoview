@@ -166,6 +166,7 @@
       "loading": "Завантаження результатів...",
       "no_results": "Результатів не знайдено",
       "placeholder": "Пошук",
+      "placeholder_people": "",
       "result_type": {
         "albums": "Альбоми",
         "media": "Медіафайли",
@@ -260,6 +261,16 @@
       "summary": "",
       "title": ""
     },
+    "cross_merge": {
+      "choose_photos": "",
+      "description": "",
+      "link": "",
+      "link_description": "",
+      "link_title": "",
+      "publish_description": "",
+      "publish_title": "",
+      "title": ""
+    },
     "face_action": {
       "confirm": "",
       "cover": "",
@@ -291,6 +302,15 @@
       "owner_label": "",
       "owner_own": "",
       "unnamed": ""
+    },
+    "link": {
+      "done": "",
+      "includes_one": "",
+      "includes_few": "",
+      "includes_many": "",
+      "includes_other": "",
+      "part_of": "",
+      "unlink": ""
     },
     "marked": {
       "add_to_collection": "",
@@ -356,6 +376,32 @@
       "rename": "",
       "review": "",
       "review_hint": ""
+    },
+    "publish": {
+      "confirm_one": "",
+      "confirm_few": "",
+      "confirm_many": "",
+      "confirm_other": "",
+      "confirm_title": "",
+      "count_one": "",
+      "count_few": "",
+      "count_many": "",
+      "count_other": "",
+      "description": "",
+      "done_one": "",
+      "done_few": "",
+      "done_many": "",
+      "done_other": "",
+      "empty": "",
+      "heading": "",
+      "mark_all": "",
+      "mark_none": "",
+      "submit_one": "",
+      "submit_few": "",
+      "submit_many": "",
+      "submit_other": "",
+      "title": "",
+      "to_person": ""
     },
     "recognize_unlabeled_faces_button": "Розпізнати обличчя без міток",
     "remove_unnamed": {
@@ -1000,6 +1046,14 @@
       "other_group": "",
       "recognized": "",
       "title": "Люди"
+    },
+    "publication": {
+      "by": "",
+      "from": "",
+      "title": "",
+      "undo": "",
+      "undo_title": "",
+      "undone": ""
     },
     "shared_with": {
       "add": "",

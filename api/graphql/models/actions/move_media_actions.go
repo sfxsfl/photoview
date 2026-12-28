@@ -120,8 +120,31 @@ func MoveMedia(db *gorm.DB, user *models.User, mediaIDs []int, targetAlbumID int
 			return nil, err
 		}
 	}
+	if len(outcome.Result.Moved) > 0 {
+		moved := make([]int, len(outcome.Result.Moved))
+		for i, m := range outcome.Result.Moved {
+			moved[i] = m.ID
+		}
+		// moved by hand elsewhere, a shared photo is no longer one to take back
+		if err := db.Where("media_id IN (?)", moved).Delete(&models.PublishedMedia{}).Error; err != nil {
+			return nil, err
+		}
+		if err := afterMediaMoved(db); err != nil {
+			return nil, err
+		}
+	}
 	outcome.Result.FacesToDetect = len(outcome.DetectFaces)
 	return outcome, nil
+}
+
+// afterMediaMoved gives the faces on photos that moved into a folder of
+// another owner, e.g. from a user's own folder into one of a group, to a
+// person of the new owner: the one of the same name, made when there is none.
+func afterMediaMoved(db *gorm.DB) error {
+	if _, err := models.SyncFaceGroupOwners(db); err != nil {
+		return errors.Wrap(err, "give the faces of the moved photos to the persons of their new folder")
+	}
+	return nil
 }
 
 func removeFacesOfMedia(db *gorm.DB, mediaID int) error {

@@ -148,6 +148,16 @@ type MediaDownload struct {
 	MediaURL *MediaURL `json:"mediaUrl"`
 }
 
+// A photo its owner moved into the Public folder of a group, to share it
+type MediaPublication struct {
+	// Who shared the photo: only they can take it back
+	OwnerName string `json:"ownerName"`
+	// The folder it came from; only for who shared it
+	OriginFolder *string `json:"originFolder,omitempty"`
+	// Whether the user can take the photo back
+	CanUndo bool `json:"canUndo"`
+}
+
 // What the logged in user may do with every one of the photos and videos they marked in a gallery
 type MediaSelectionInfo struct {
 	// How many of the marked media the user can see; the others are left out
@@ -212,6 +222,26 @@ type Pagination struct {
 	Limit *int `json:"limit,omitempty"`
 	// How many items to skip from the beginning of the query, specified by the `Ordering`
 	Offset *int `json:"offset,omitempty"`
+}
+
+// The photos of a user's own person that they may share with a group, see publishPersonMedia
+type PublishPlan struct {
+	// The group whose members will see the photos
+	GroupName string `json:"groupName"`
+	// The folder the photos are moved into, e.g. Family/Public
+	Folder string `json:"folder"`
+	// The photos that show the person, in folders the user owns, newest first
+	Media []*Media `json:"media"`
+}
+
+// What sharing the photos of a person did
+type PublishResult struct {
+	// How many photos were moved
+	Moved int `json:"moved"`
+	// Why photos could not be moved; moving stops at the first of them
+	Failed []string `json:"failed"`
+	// The group's person the photos now show
+	FaceGroup *FaceGroup `json:"faceGroup"`
 }
 
 type Query struct {

@@ -154,6 +154,7 @@
       "loading": "Loading results...",
       "no_results": "No results found",
       "placeholder": "Search",
+      "placeholder_people": "Search people",
       "result_type": {
         "albums": "Albums",
         "media": "Media",
@@ -240,6 +241,16 @@
       "summary": "{{faces}} faces of {{people}} unnamed people",
       "title": "Group unknown people"
     },
+    "cross_merge": {
+      "choose_photos": "Choose photos …",
+      "description": "Persons of your own photos stay private: other members of {{group}} do not see them. Choose how to bring them together.",
+      "link": "Link for me",
+      "link_description": "You see one person with the photos of both. No file moves, nobody else sees a change.",
+      "link_title": "Link for me only",
+      "publish_description": "Opens a page with your photos that show {{name}}, all marked. The marked ones move to the Public folder of {{group}} and all its members see them. They stay yours: only you can take them back.",
+      "publish_title": "Share photos with {{group}}",
+      "title": "Merge {{own}} (your own photos) and {{other}} ({{group}})"
+    },
     "face_action": {
       "confirm": "Yes, this is {{name}}",
       "cover": "Use as profile picture",
@@ -271,6 +282,13 @@
       "owner_label": "From whose photos",
       "owner_own": "My own photos",
       "unnamed": "Without name"
+    },
+    "link": {
+      "done": "For you, {{name}} now shows the photos of both",
+      "includes_one": "Includes for you only: {{name}} of your own photos ({{count}})",
+      "includes_other": "Includes for you only: {{name}} of your own photos ({{count}})",
+      "part_of": "For you, shown as part of",
+      "unlink": "Show apart again"
     },
     "marked": {
       "add_to_collection": "Add to group of people …",
@@ -326,6 +344,24 @@
       "rename": "Change name",
       "review": "Check faces",
       "review_hint": "Check the faces face recognition gave this person, the most doubtful first"
+    },
+    "publish": {
+      "confirm_one": "{{count}} photo moves to {{folder}} and is then visible to all members of {{group}}.",
+      "confirm_other": "{{count}} photos move to {{folder}} and are then visible to all members of {{group}}.",
+      "confirm_title": "Share photos?",
+      "count_one": "{{count}} of {{total}} photos marked",
+      "count_other": "{{count}} of {{total}} photos marked",
+      "description": "These photos show {{name}}. The marked ones move to {{folder}}, where all members of {{group}} see them. They stay yours: only you can take them back, they then move back to where they came from. Unmark the photos that should stay private; everything else in your folders stays where it is.",
+      "done_one": "{{count}} photo moved to {{folder}}: all members of {{group}} see it now.",
+      "done_other": "{{count}} photos moved to {{folder}}: all members of {{group}} see them now.",
+      "empty": "No photos left to share: none of your own photos shows {{name}}.",
+      "heading": "Share photos of {{name}}",
+      "mark_all": "Mark all",
+      "mark_none": "Unmark all",
+      "submit_one": "Share {{count}} photo",
+      "submit_other": "Share {{count}} photos",
+      "title": "Share photos",
+      "to_person": "Show {{name}}"
     },
     "recognize_unlabeled_faces_button": "Recognize unlabeled faces",
     "remove_unnamed": {
@@ -904,6 +940,14 @@
       "other_group": "The persons on this photo are managed by the group \"{{group}}\": only its members can change them.",
       "recognized": "Recognized automatically: confirm it in the menu, or choose someone else",
       "title": "People"
+    },
+    "publication": {
+      "by": "Shared by {{name}}",
+      "from": "from {{folder}}",
+      "title": "Shared by its owner",
+      "undo": "Make private again",
+      "undo_title": "Moves the photo back into the folder it came from: only you see it again",
+      "undone": "The photo is back in its folder and private again."
     },
     "shared_with": {
       "add": "Share with group or user",

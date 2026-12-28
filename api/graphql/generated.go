@@ -128,17 +128,19 @@ type ComplexityRoot struct {
 	}
 
 	FaceGroup struct {
-		CoverFace      func(childComplexity int) int
-		Hidden         func(childComplexity int) int
-		ID             func(childComplexity int) int
-		ImageFaceCount func(childComplexity int) int
-		ImageFaces     func(childComplexity int, paginate *models.Pagination, order *models.PhotoOrder, seed *int, year *int) int
-		Label          func(childComplexity int) int
-		LearnedModel   func(childComplexity int) int
-		OwnerGroupName func(childComplexity int) int
-		Pinned         func(childComplexity int) int
-		Review         func(childComplexity int, limit *int) int
-		Years          func(childComplexity int) int
+		CoverFace        func(childComplexity int) int
+		Hidden           func(childComplexity int) int
+		ID               func(childComplexity int) int
+		ImageFaceCount   func(childComplexity int) int
+		ImageFaces       func(childComplexity int, paginate *models.Pagination, order *models.PhotoOrder, seed *int, year *int) int
+		Label            func(childComplexity int) int
+		LearnedModel     func(childComplexity int) int
+		LinkedFaceGroups func(childComplexity int) int
+		LinkedTo         func(childComplexity int) int
+		OwnerGroupName   func(childComplexity int) int
+		Pinned           func(childComplexity int) int
+		Review           func(childComplexity int, limit *int) int
+		Years            func(childComplexity int) int
 	}
 
 	FaceRebuildStatus struct {
@@ -257,6 +259,7 @@ type ComplexityRoot struct {
 		ID                 func(childComplexity int) int
 		Path               func(childComplexity int) int
 		PersonCollections  func(childComplexity int) int
+		Publication        func(childComplexity int) int
 		Rotation           func(childComplexity int) int
 		SharedWith         func(childComplexity int) int
 		Shares             func(childComplexity int) int
@@ -289,6 +292,12 @@ type ComplexityRoot struct {
 		Lens               func(childComplexity int) int
 		Maker              func(childComplexity int) int
 		Media              func(childComplexity int) int
+	}
+
+	MediaPublication struct {
+		CanUndo      func(childComplexity int) int
+		OriginFolder func(childComplexity int) int
+		OwnerName    func(childComplexity int) int
 	}
 
 	MediaSelectionInfo struct {
@@ -348,9 +357,11 @@ type ComplexityRoot struct {
 		FavoriteMedia               func(childComplexity int, mediaID int, favorite bool) int
 		FavoriteMediaList           func(childComplexity int, mediaIds []int, favorite bool) int
 		InitialSetupWizard          func(childComplexity int, username string, password string, rootPath string) int
+		LinkFaceGroups              func(childComplexity int, primaryFaceGroupID int, faceGroupIds []int) int
 		MoveImageFaces              func(childComplexity int, imageFaceIDs []int, destinationFaceGroupID int) int
 		MoveMedia                   func(childComplexity int, mediaIds []int, albumID int) int
 		ProtectShareToken           func(childComplexity int, token string, password *string) int
+		PublishPersonMedia          func(childComplexity int, faceGroupID int, targetFaceGroupID int, mediaIds []int) int
 		RebuildFaceRecognition      func(childComplexity int) int
 		RecognizeUnlabeledFaces     func(childComplexity int) int
 		RefreshFaceClusters         func(childComplexity int) int
@@ -385,6 +396,8 @@ type ComplexityRoot struct {
 		TrashDuplicates             func(childComplexity int, keepMediaID int) int
 		TrashMedia                  func(childComplexity int, mediaIds []int) int
 		UnassignImageFaces          func(childComplexity int, imageFaceIDs []int) int
+		UnlinkFaceGroup             func(childComplexity int, faceGroupID int) int
+		UnpublishMedia              func(childComplexity int, mediaIds []int) int
 		UnshareAlbumWith            func(childComplexity int, shareID int) int
 		UnshareMediaWith            func(childComplexity int, shareID int) int
 		UpdateFaceServiceSettings   func(childComplexity int, input models.FaceServiceSettingsInput) int
@@ -429,6 +442,18 @@ type ComplexityRoot struct {
 		Years          func(childComplexity int) int
 	}
 
+	PublishPlan struct {
+		Folder    func(childComplexity int) int
+		GroupName func(childComplexity int) int
+		Media     func(childComplexity int) int
+	}
+
+	PublishResult struct {
+		FaceGroup func(childComplexity int) int
+		Failed    func(childComplexity int) int
+		Moved     func(childComplexity int) int
+	}
+
 	Query struct {
 		Album                      func(childComplexity int, id int, tokenCredentials *models.ShareTokenCredentials) int
 		FaceClusters               func(childComplexity int, limit *int, offset *int) int
@@ -456,6 +481,7 @@ type ComplexityRoot struct {
 		MyUser                     func(childComplexity int) int
 		MyUserPreferences          func(childComplexity int) int
 		PersonCollection           func(childComplexity int, id int) int
+		PersonPublishPlan          func(childComplexity int, faceGroupID int, targetFaceGroupID int) int
 		PersonView                 func(childComplexity int, id int) int
 		Search                     func(childComplexity int, query string, limitMedia *int, limitAlbums *int) int
 		ServerLog                  func(childComplexity int, limit *int, filter *string) int
@@ -617,6 +643,8 @@ type FaceGroupResolver interface {
 	LearnedModel(ctx context.Context, obj *models.FaceGroup) (*face_detection.LearnedModel, error)
 	Review(ctx context.Context, obj *models.FaceGroup, limit *int) (*models.FaceReview, error)
 	Hidden(ctx context.Context, obj *models.FaceGroup) (bool, error)
+	LinkedFaceGroups(ctx context.Context, obj *models.FaceGroup) ([]*models.FaceGroup, error)
+	LinkedTo(ctx context.Context, obj *models.FaceGroup) (*models.FaceGroup, error)
 	Pinned(ctx context.Context, obj *models.FaceGroup) (bool, error)
 }
 type ImageFaceResolver interface {
@@ -644,6 +672,7 @@ type MediaResolver interface {
 	FaceOwnerGroupName(ctx context.Context, obj *models.Media) (*string, error)
 	FaceAnalysis(ctx context.Context, obj *models.Media) (*face_detection.MediaAnalysis, error)
 	PersonCollections(ctx context.Context, obj *models.Media) ([]*models.PersonCollection, error)
+	Publication(ctx context.Context, obj *models.Media) (*models.MediaPublication, error)
 	CanShare(ctx context.Context, obj *models.Media) (bool, error)
 	SharedWith(ctx context.Context, obj *models.Media) ([]*models.MediaShare, error)
 	Tags(ctx context.Context, obj *models.Media) ([]string, error)
@@ -686,6 +715,10 @@ type MutationResolver interface {
 	AddToPersonCollection(ctx context.Context, id int, personIds []int, mediaIds []int) (*models.PersonCollection, error)
 	RemoveFromPersonCollection(ctx context.Context, id int, personIds []int, mediaIds []int) (*models.PersonCollection, error)
 	DeletePersonCollection(ctx context.Context, id int) (int, error)
+	PublishPersonMedia(ctx context.Context, faceGroupID int, targetFaceGroupID int, mediaIds []int) (*models.PublishResult, error)
+	UnpublishMedia(ctx context.Context, mediaIds []int) (*models.MoveMediaResult, error)
+	LinkFaceGroups(ctx context.Context, primaryFaceGroupID int, faceGroupIds []int) (*models.FaceGroup, error)
+	UnlinkFaceGroup(ctx context.Context, faceGroupID int) (*models.FaceGroup, error)
 	SavePersonView(ctx context.Context, id *int, name string, includePersonIds []int, excludePersonIds []int) (*models.PersonView, error)
 	DeletePersonView(ctx context.Context, id int) (int, error)
 	SetFaceGroupPinned(ctx context.Context, faceGroupID int, pinned bool) (*models.FaceGroup, error)
@@ -759,6 +792,7 @@ type QueryResolver interface {
 	MyFaceGroupOwners(ctx context.Context) ([]*models.UserGroup, error)
 	MyPersonCollections(ctx context.Context) ([]*models.PersonCollection, error)
 	PersonCollection(ctx context.Context, id int) (*models.PersonCollection, error)
+	PersonPublishPlan(ctx context.Context, faceGroupID int, targetFaceGroupID int) (*models.PublishPlan, error)
 	MyPersonViews(ctx context.Context) ([]*models.PersonView, error)
 	PersonView(ctx context.Context, id int) (*models.PersonView, error)
 	MyPinnedFaceGroups(ctx context.Context) ([]*models.FaceGroup, error)
@@ -1161,6 +1195,18 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.FaceGroup.LearnedModel(childComplexity), true
+	case "FaceGroup.linkedFaceGroups":
+		if e.ComplexityRoot.FaceGroup.LinkedFaceGroups == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceGroup.LinkedFaceGroups(childComplexity), true
+	case "FaceGroup.linkedTo":
+		if e.ComplexityRoot.FaceGroup.LinkedTo == nil {
+			break
+		}
+
+		return e.ComplexityRoot.FaceGroup.LinkedTo(childComplexity), true
 	case "FaceGroup.ownerGroupName":
 		if e.ComplexityRoot.FaceGroup.OwnerGroupName == nil {
 			break
@@ -1694,6 +1740,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Media.PersonCollections(childComplexity), true
+	case "Media.publication":
+		if e.ComplexityRoot.Media.Publication == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Media.Publication(childComplexity), true
 	case "Media.rotation":
 		if e.ComplexityRoot.Media.Rotation == nil {
 			break
@@ -1852,6 +1904,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.MediaEXIF.Media(childComplexity), true
+
+	case "MediaPublication.canUndo":
+		if e.ComplexityRoot.MediaPublication.CanUndo == nil {
+			break
+		}
+
+		return e.ComplexityRoot.MediaPublication.CanUndo(childComplexity), true
+	case "MediaPublication.originFolder":
+		if e.ComplexityRoot.MediaPublication.OriginFolder == nil {
+			break
+		}
+
+		return e.ComplexityRoot.MediaPublication.OriginFolder(childComplexity), true
+	case "MediaPublication.ownerName":
+		if e.ComplexityRoot.MediaPublication.OwnerName == nil {
+			break
+		}
+
+		return e.ComplexityRoot.MediaPublication.OwnerName(childComplexity), true
 
 	case "MediaSelectionInfo.canMove":
 		if e.ComplexityRoot.MediaSelectionInfo.CanMove == nil {
@@ -2236,6 +2307,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.InitialSetupWizard(childComplexity, args["username"].(string), args["password"].(string), args["rootPath"].(string)), true
+	case "Mutation.linkFaceGroups":
+		if e.ComplexityRoot.Mutation.LinkFaceGroups == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_linkFaceGroups_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.LinkFaceGroups(childComplexity, args["primaryFaceGroupId"].(int), args["faceGroupIds"].([]int)), true
 	case "Mutation.moveImageFaces":
 		if e.ComplexityRoot.Mutation.MoveImageFaces == nil {
 			break
@@ -2269,6 +2351,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.ProtectShareToken(childComplexity, args["token"].(string), args["password"].(*string)), true
+	case "Mutation.publishPersonMedia":
+		if e.ComplexityRoot.Mutation.PublishPersonMedia == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_publishPersonMedia_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.PublishPersonMedia(childComplexity, args["faceGroupId"].(int), args["targetFaceGroupId"].(int), args["mediaIds"].([]int)), true
 	case "Mutation.rebuildFaceRecognition":
 		if e.ComplexityRoot.Mutation.RebuildFaceRecognition == nil {
 			break
@@ -2618,6 +2711,28 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.UnassignImageFaces(childComplexity, args["imageFaceIDs"].([]int)), true
+	case "Mutation.unlinkFaceGroup":
+		if e.ComplexityRoot.Mutation.UnlinkFaceGroup == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_unlinkFaceGroup_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.UnlinkFaceGroup(childComplexity, args["faceGroupId"].(int)), true
+	case "Mutation.unpublishMedia":
+		if e.ComplexityRoot.Mutation.UnpublishMedia == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_unpublishMedia_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.UnpublishMedia(childComplexity, args["mediaIds"].([]int)), true
 	case "Mutation.unshareAlbumWith":
 		if e.ComplexityRoot.Mutation.UnshareAlbumWith == nil {
 			break
@@ -2880,6 +2995,44 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.PersonView.Years(childComplexity), true
 
+	case "PublishPlan.folder":
+		if e.ComplexityRoot.PublishPlan.Folder == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PublishPlan.Folder(childComplexity), true
+	case "PublishPlan.groupName":
+		if e.ComplexityRoot.PublishPlan.GroupName == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PublishPlan.GroupName(childComplexity), true
+	case "PublishPlan.media":
+		if e.ComplexityRoot.PublishPlan.Media == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PublishPlan.Media(childComplexity), true
+
+	case "PublishResult.faceGroup":
+		if e.ComplexityRoot.PublishResult.FaceGroup == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PublishResult.FaceGroup(childComplexity), true
+	case "PublishResult.failed":
+		if e.ComplexityRoot.PublishResult.Failed == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PublishResult.Failed(childComplexity), true
+	case "PublishResult.moved":
+		if e.ComplexityRoot.PublishResult.Moved == nil {
+			break
+		}
+
+		return e.ComplexityRoot.PublishResult.Moved(childComplexity), true
+
 	case "Query.album":
 		if e.ComplexityRoot.Query.Album == nil {
 			break
@@ -3112,6 +3265,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.PersonCollection(childComplexity, args["id"].(int)), true
+	case "Query.personPublishPlan":
+		if e.ComplexityRoot.Query.PersonPublishPlan == nil {
+			break
+		}
+
+		args, err := ec.field_Query_personPublishPlan_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.PersonPublishPlan(childComplexity, args["faceGroupId"].(int), args["targetFaceGroupId"].(int)), true
 	case "Query.personView":
 		if e.ComplexityRoot.Query.PersonView == nil {
 			break
@@ -3748,7 +3912,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/face_clusters.graphql" "resolvers/face_rebuild.graphql" "resolvers/face_review.graphql" "resolvers/face_service.graphql" "resolvers/faces.graphql" "resolvers/folders.graphql" "resolvers/guest.graphql" "resolvers/manual_faces.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/media_selection.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/people_view.graphql" "resolvers/person_collections.graphql" "resolvers/person_views.graphql" "resolvers/photo_order.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/server_log.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/tags.graphql" "resolvers/timeline.graphql" "resolvers/unassign_faces.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
+//go:embed "resolvers/album.graphql" "resolvers/album_info.graphql" "resolvers/duplicates.graphql" "resolvers/face_clusters.graphql" "resolvers/face_rebuild.graphql" "resolvers/face_review.graphql" "resolvers/face_service.graphql" "resolvers/faces.graphql" "resolvers/folders.graphql" "resolvers/guest.graphql" "resolvers/manual_faces.graphql" "resolvers/media.graphql" "resolvers/media_geo_json.graphql" "resolvers/media_selection.graphql" "resolvers/notification.graphql" "resolvers/password.graphql" "resolvers/people_view.graphql" "resolvers/person_collections.graphql" "resolvers/person_publish.graphql" "resolvers/person_views.graphql" "resolvers/photo_order.graphql" "resolvers/pinned_faces.graphql" "resolvers/root.graphql" "resolvers/scanner.graphql" "resolvers/search.graphql" "resolvers/server_log.graphql" "resolvers/share_token.graphql" "resolvers/sharing.graphql" "resolvers/site_info.graphql" "resolvers/tags.graphql" "resolvers/timeline.graphql" "resolvers/unassign_faces.graphql" "resolvers/upload.graphql" "resolvers/user.graphql" "resolvers/user_group.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -3778,6 +3942,7 @@ var sources = []*ast.Source{
 	{Name: "resolvers/password.graphql", Input: sourceData("resolvers/password.graphql"), BuiltIn: false},
 	{Name: "resolvers/people_view.graphql", Input: sourceData("resolvers/people_view.graphql"), BuiltIn: false},
 	{Name: "resolvers/person_collections.graphql", Input: sourceData("resolvers/person_collections.graphql"), BuiltIn: false},
+	{Name: "resolvers/person_publish.graphql", Input: sourceData("resolvers/person_publish.graphql"), BuiltIn: false},
 	{Name: "resolvers/person_views.graphql", Input: sourceData("resolvers/person_views.graphql"), BuiltIn: false},
 	{Name: "resolvers/photo_order.graphql", Input: sourceData("resolvers/photo_order.graphql"), BuiltIn: false},
 	{Name: "resolvers/pinned_faces.graphql", Input: sourceData("resolvers/pinned_faces.graphql"), BuiltIn: false},
@@ -3967,6 +4132,10 @@ func (ec *executionContext) childFields_FaceGroup(ctx context.Context, field gra
 		return ec.fieldContext_FaceGroup_review(ctx, field)
 	case "hidden":
 		return ec.fieldContext_FaceGroup_hidden(ctx, field)
+	case "linkedFaceGroups":
+		return ec.fieldContext_FaceGroup_linkedFaceGroups(ctx, field)
+	case "linkedTo":
+		return ec.fieldContext_FaceGroup_linkedTo(ctx, field)
 	case "pinned":
 		return ec.fieldContext_FaceGroup_pinned(ctx, field)
 	}
@@ -4215,6 +4384,8 @@ func (ec *executionContext) childFields_Media(ctx context.Context, field graphql
 		return ec.fieldContext_Media_faceAnalysis(ctx, field)
 	case "personCollections":
 		return ec.fieldContext_Media_personCollections(ctx, field)
+	case "publication":
+		return ec.fieldContext_Media_publication(ctx, field)
 	case "canShare":
 		return ec.fieldContext_Media_canShare(ctx, field)
 	case "sharedWith":
@@ -4271,6 +4442,18 @@ func (ec *executionContext) childFields_MediaEXIF(ctx context.Context, field gra
 		return ec.fieldContext_MediaEXIF_coordinates(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type MediaEXIF", field.Name)
+}
+
+func (ec *executionContext) childFields_MediaPublication(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "ownerName":
+		return ec.fieldContext_MediaPublication_ownerName(ctx, field)
+	case "originFolder":
+		return ec.fieldContext_MediaPublication_originFolder(ctx, field)
+	case "canUndo":
+		return ec.fieldContext_MediaPublication_canUndo(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type MediaPublication", field.Name)
 }
 
 func (ec *executionContext) childFields_MediaSelectionInfo(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -4399,6 +4582,30 @@ func (ec *executionContext) childFields_PersonView(ctx context.Context, field gr
 		return ec.fieldContext_PersonView_years(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PersonView", field.Name)
+}
+
+func (ec *executionContext) childFields_PublishPlan(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "groupName":
+		return ec.fieldContext_PublishPlan_groupName(ctx, field)
+	case "folder":
+		return ec.fieldContext_PublishPlan_folder(ctx, field)
+	case "media":
+		return ec.fieldContext_PublishPlan_media(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PublishPlan", field.Name)
+}
+
+func (ec *executionContext) childFields_PublishResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "moved":
+		return ec.fieldContext_PublishResult_moved(ctx, field)
+	case "failed":
+		return ec.fieldContext_PublishResult_failed(ctx, field)
+	case "faceGroup":
+		return ec.fieldContext_PublishResult_faceGroup(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type PublishResult", field.Name)
 }
 
 func (ec *executionContext) childFields_ReviewFace(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -5303,6 +5510,28 @@ func (ec *executionContext) field_Mutation_initialSetupWizard_args(ctx context.C
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_linkFaceGroups_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "primaryFaceGroupId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNID2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["primaryFaceGroupId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "faceGroupIds",
+		func(ctx context.Context, v any) ([]int, error) {
+			return ec.unmarshalNID2ᚕintᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["faceGroupIds"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_moveImageFaces_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -5366,6 +5595,36 @@ func (ec *executionContext) field_Mutation_protectShareToken_args(ctx context.Co
 		return nil, err
 	}
 	args["password"] = arg1
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_publishPersonMedia_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "faceGroupId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNID2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["faceGroupId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "targetFaceGroupId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNID2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["targetFaceGroupId"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "mediaIds",
+		func(ctx context.Context, v any) ([]int, error) {
+			return ec.unmarshalNID2ᚕintᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["mediaIds"] = arg2
 	return args, nil
 }
 
@@ -6012,6 +6271,34 @@ func (ec *executionContext) field_Mutation_unassignImageFaces_args(ctx context.C
 		return nil, err
 	}
 	args["imageFaceIDs"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_unlinkFaceGroup_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "faceGroupId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNID2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["faceGroupId"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_unpublishMedia_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "mediaIds",
+		func(ctx context.Context, v any) ([]int, error) {
+			return ec.unmarshalNID2ᚕintᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["mediaIds"] = arg0
 	return args, nil
 }
 
@@ -6676,6 +6963,28 @@ func (ec *executionContext) field_Query_personCollection_args(ctx context.Contex
 		return nil, err
 	}
 	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_personPublishPlan_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "faceGroupId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNID2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["faceGroupId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "targetFaceGroupId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNID2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["targetFaceGroupId"] = arg1
 	return args, nil
 }
 
@@ -8459,6 +8768,70 @@ func (ec *executionContext) _FaceGroup_hidden(ctx context.Context, field graphql
 }
 func (ec *executionContext) fieldContext_FaceGroup_hidden(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("FaceGroup", field, true, true, "Boolean")
+}
+
+func (ec *executionContext) _FaceGroup_linkedFaceGroups(ctx context.Context, field graphql.CollectedField, obj *models.FaceGroup) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceGroup_linkedFaceGroups(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.FaceGroup().LinkedFaceGroups(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*models.FaceGroup) graphql.Marshaler {
+			return ec.marshalNFaceGroup2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceGroupᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_FaceGroup_linkedFaceGroups(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "FaceGroup",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceGroup(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _FaceGroup_linkedTo(ctx context.Context, field graphql.CollectedField, obj *models.FaceGroup) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_FaceGroup_linkedTo(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.FaceGroup().LinkedTo(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.FaceGroup) graphql.Marshaler {
+			return ec.marshalOFaceGroup2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceGroup(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_FaceGroup_linkedTo(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "FaceGroup",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceGroup(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _FaceGroup_pinned(ctx context.Context, field graphql.CollectedField, obj *models.FaceGroup) (ret graphql.Marshaler) {
@@ -10647,6 +11020,38 @@ func (ec *executionContext) fieldContext_Media_personCollections(_ context.Conte
 	return fc, nil
 }
 
+func (ec *executionContext) _Media_publication(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Media_publication(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Media().Publication(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.MediaPublication) graphql.Marshaler {
+			return ec.marshalOMediaPublication2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMediaPublication(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Media_publication(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Media",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MediaPublication(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Media_canShare(ctx context.Context, field graphql.CollectedField, obj *models.Media) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -11164,6 +11569,75 @@ func (ec *executionContext) fieldContext_MediaEXIF_coordinates(_ context.Context
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _MediaPublication_ownerName(ctx context.Context, field graphql.CollectedField, obj *models.MediaPublication) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_MediaPublication_ownerName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.OwnerName, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_MediaPublication_ownerName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("MediaPublication", field, false, false, "String")
+}
+
+func (ec *executionContext) _MediaPublication_originFolder(ctx context.Context, field graphql.CollectedField, obj *models.MediaPublication) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_MediaPublication_originFolder(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.OriginFolder, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_MediaPublication_originFolder(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("MediaPublication", field, false, false, "String")
+}
+
+func (ec *executionContext) _MediaPublication_canUndo(ctx context.Context, field graphql.CollectedField, obj *models.MediaPublication) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_MediaPublication_canUndo(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CanUndo, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_MediaPublication_canUndo(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("MediaPublication", field, false, false, "Boolean")
 }
 
 func (ec *executionContext) _MediaSelectionInfo_count(ctx context.Context, field graphql.CollectedField, obj *models.MediaSelectionInfo) (ret graphql.Marshaler) {
@@ -13587,6 +14061,234 @@ func (ec *executionContext) fieldContext_Mutation_deletePersonCollection(ctx con
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Mutation_deletePersonCollection_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_publishPersonMedia(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_publishPersonMedia(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().PublishPersonMedia(ctx, fc.Args["faceGroupId"].(int), fc.Args["targetFaceGroupId"].(int), fc.Args["mediaIds"].([]int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal *models.PublishResult
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *models.PublishResult) graphql.Marshaler {
+			return ec.marshalNPublishResult2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐPublishResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_publishPersonMedia(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PublishResult(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_publishPersonMedia_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_unpublishMedia(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_unpublishMedia(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().UnpublishMedia(ctx, fc.Args["mediaIds"].([]int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal *models.MoveMediaResult
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *models.MoveMediaResult) graphql.Marshaler {
+			return ec.marshalNMoveMediaResult2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMoveMediaResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_unpublishMedia(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MoveMediaResult(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_unpublishMedia_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_linkFaceGroups(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_linkFaceGroups(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().LinkFaceGroups(ctx, fc.Args["primaryFaceGroupId"].(int), fc.Args["faceGroupIds"].([]int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal *models.FaceGroup
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *models.FaceGroup) graphql.Marshaler {
+			return ec.marshalNFaceGroup2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceGroup(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_linkFaceGroups(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceGroup(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_linkFaceGroups_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_unlinkFaceGroup(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_unlinkFaceGroup(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().UnlinkFaceGroup(ctx, fc.Args["faceGroupId"].(int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal *models.FaceGroup
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *models.FaceGroup) graphql.Marshaler {
+			return ec.marshalNFaceGroup2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceGroup(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_unlinkFaceGroup(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceGroup(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_unlinkFaceGroup_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -16214,6 +16916,162 @@ func (ec *executionContext) fieldContext_PersonView_years(_ context.Context, fie
 	return graphql.NewScalarFieldContext("PersonView", field, true, true, "Int")
 }
 
+func (ec *executionContext) _PublishPlan_groupName(ctx context.Context, field graphql.CollectedField, obj *models.PublishPlan) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PublishPlan_groupName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.GroupName, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PublishPlan_groupName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PublishPlan", field, false, false, "String")
+}
+
+func (ec *executionContext) _PublishPlan_folder(ctx context.Context, field graphql.CollectedField, obj *models.PublishPlan) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PublishPlan_folder(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Folder, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PublishPlan_folder(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PublishPlan", field, false, false, "String")
+}
+
+func (ec *executionContext) _PublishPlan_media(ctx context.Context, field graphql.CollectedField, obj *models.PublishPlan) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PublishPlan_media(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Media, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*models.Media) graphql.Marshaler {
+			return ec.marshalNMedia2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMediaᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PublishPlan_media(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PublishPlan",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Media(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PublishResult_moved(ctx context.Context, field graphql.CollectedField, obj *models.PublishResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PublishResult_moved(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Moved, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PublishResult_moved(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PublishResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _PublishResult_failed(ctx context.Context, field graphql.CollectedField, obj *models.PublishResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PublishResult_failed(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Failed, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PublishResult_failed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("PublishResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _PublishResult_faceGroup(ctx context.Context, field graphql.CollectedField, obj *models.PublishResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_PublishResult_faceGroup(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.FaceGroup, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.FaceGroup) graphql.Marshaler {
+			return ec.marshalNFaceGroup2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐFaceGroup(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_PublishResult_faceGroup(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PublishResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_FaceGroup(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_myAlbums(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -17194,6 +18052,63 @@ func (ec *executionContext) fieldContext_Query_personCollection(ctx context.Cont
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Query_personCollection_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_personPublishPlan(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_personPublishPlan(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().PersonPublishPlan(ctx, fc.Args["faceGroupId"].(int), fc.Args["targetFaceGroupId"].(int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal *models.PublishPlan
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *models.PublishPlan) graphql.Marshaler {
+			return ec.marshalNPublishPlan2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐPublishPlan(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_personPublishPlan(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_PublishPlan(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_personPublishPlan_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -21996,6 +22911,18 @@ func (ec *executionContext) _FaceGroup(ctx context.Context, sel ast.SelectionSet
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._FaceGroup_hidden(ctx, field, obj)
 				})
+		case "linkedFaceGroups":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._FaceGroup_linkedFaceGroups(ctx, field, obj)
+				})
+		case "linkedTo":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._FaceGroup_linkedTo(ctx, field, obj)
+				})
 		case "pinned":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -22790,6 +23717,12 @@ func (ec *executionContext) _Media(ctx context.Context, sel ast.SelectionSet, ob
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Media_personCollections(ctx, field, obj)
 				})
+		case "publication":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, false,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Media_publication(ctx, field, obj)
+				})
 		case "canShare":
 			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
 				true, true,
@@ -22954,6 +23887,49 @@ func (ec *executionContext) _MediaEXIF(ctx context.Context, sel ast.SelectionSet
 		case "coordinates":
 			out.Values[i] = ec._MediaEXIF_coordinates(ctx, field, obj)
 			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var mediaPublicationImplementors = []string{"MediaPublication"}
+
+func (ec *executionContext) _MediaPublication(ctx context.Context, sel ast.SelectionSet, obj *models.MediaPublication) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, mediaPublicationImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("MediaPublication")
+		case "ownerName":
+			out.Values[i] = ec._MediaPublication_ownerName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "originFolder":
+			out.Values[i] = ec._MediaPublication_originFolder(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "canUndo":
+			out.Values[i] = ec._MediaPublication_canUndo(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
 		default:
@@ -23449,6 +24425,34 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "publishPersonMedia":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_publishPersonMedia(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "unpublishMedia":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_unpublishMedia(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "linkFaceGroups":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_linkFaceGroups(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "unlinkFaceGroup":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_unlinkFaceGroup(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "savePersonView":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_savePersonView(ctx, field)
@@ -23928,6 +24932,92 @@ func (ec *executionContext) _PersonView(ctx context.Context, sel ast.SelectionSe
 	return out
 }
 
+var publishPlanImplementors = []string{"PublishPlan"}
+
+func (ec *executionContext) _PublishPlan(ctx context.Context, sel ast.SelectionSet, obj *models.PublishPlan) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, publishPlanImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PublishPlan")
+		case "groupName":
+			out.Values[i] = ec._PublishPlan_groupName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "folder":
+			out.Values[i] = ec._PublishPlan_folder(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "media":
+			out.Values[i] = ec._PublishPlan_media(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var publishResultImplementors = []string{"PublishResult"}
+
+func (ec *executionContext) _PublishResult(ctx context.Context, sel ast.SelectionSet, obj *models.PublishResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, publishResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PublishResult")
+		case "moved":
+			out.Values[i] = ec._PublishResult_moved(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "failed":
+			out.Values[i] = ec._PublishResult_failed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "faceGroup":
+			out.Values[i] = ec._PublishResult_faceGroup(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var queryImplementors = []string{"Query"}
 
 func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) graphql.Marshaler {
@@ -24066,6 +25156,12 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_personCollection(ctx, field)
+				})
+		case "personPublishPlan":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_personPublishPlan(ctx, field)
 				})
 		case "myPersonViews":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -25995,6 +27091,22 @@ func (ec *executionContext) marshalNPersonView2ᚖgithubᚗcomᚋphotoviewᚋpho
 	return ec._PersonView(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNPublishPlan2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐPublishPlan(ctx context.Context, sel ast.SelectionSet, v *models.PublishPlan) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PublishPlan!")
+		return graphql.Null
+	}
+	return ec._PublishPlan(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNPublishResult2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐPublishResult(ctx context.Context, sel ast.SelectionSet, v *models.PublishResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "PublishResult!")
+		return graphql.Null
+	}
+	return ec._PublishResult(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNReviewFace2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐReviewFaceᚄ(ctx context.Context, sel ast.SelectionSet, v []*models.ReviewFace) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
@@ -26653,6 +27765,13 @@ func (ec *executionContext) marshalOMediaEXIF2ᚖgithubᚗcomᚋphotoviewᚋphot
 		return graphql.Null
 	}
 	return ec._MediaEXIF(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOMediaPublication2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMediaPublication(ctx context.Context, sel ast.SelectionSet, v *models.MediaPublication) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._MediaPublication(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalOMediaURL2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMediaURL(ctx context.Context, sel ast.SelectionSet, v *models.MediaURL) graphql.Marshaler {

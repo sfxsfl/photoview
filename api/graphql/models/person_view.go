@@ -24,7 +24,7 @@ type PersonViewPerson struct {
 func (PersonViewPerson) TableName() string { return "person_view_persons" }
 
 // ForgetFaceGroups removes what refers to persons that are about to be
-// deleted: pins, hiding, rejections and their place in views and collections.
+// deleted: pins, hiding, links, rejections and their place in views and collections.
 func ForgetFaceGroups(tx *gorm.DB, faceGroupIDs []int) error {
 	if len(faceGroupIDs) == 0 {
 		return nil
@@ -34,7 +34,7 @@ func ForgetFaceGroups(tx *gorm.DB, faceGroupIDs []int) error {
 			return err
 		}
 	}
-	return nil
+	return tx.Where("face_group_id IN (?) OR primary_face_group_id IN (?)", faceGroupIDs, faceGroupIDs).Delete(&FaceGroupLink{}).Error
 }
 
 // MovePersonViewPersons makes views that use one of the source persons use

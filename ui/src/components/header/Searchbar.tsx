@@ -72,10 +72,26 @@ const SearchBar = () => {
     }
   }, [])
 
+  const location = useLocation()
+  const navigate = useNavigate()
+  // on the people page the field only filters the list of people
+  const peopleMode = /^\/people\/?$/.test(location.pathname)
+
   const fetchEvent = (e: React.ChangeEvent<HTMLInputElement>) => {
     e.persist()
 
     setQuery(e.target.value)
+    if (peopleMode) {
+      const params = new URLSearchParams(location.search)
+      if (e.target.value.trim() == '') params.delete('q')
+      else params.set('q', e.target.value)
+      const search = params.toString()
+      navigate(
+        { pathname: location.pathname, search: search ? `?${search}` : '' },
+        { replace: true }
+      )
+      return
+    }
     if (e.target.value.trim() != '' && debouncedFetch.current) {
       debouncedFetch.current(e.target.value.trim())
     } else {
@@ -83,11 +99,14 @@ const SearchBar = () => {
     }
   }
 
-  const location = useLocation()
   useEffect(() => {
     setExpanded(false)
-    setQuery('')
-  }, [location])
+    setFetched(false)
+    setQuery(
+      peopleMode ? new URLSearchParams(location.search).get('q') ?? '' : ''
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname])
 
   const [selectedItem, setSelectedItem] = useState<number | null>(null)
 
@@ -159,7 +178,7 @@ const SearchBar = () => {
   }, [searchData])
 
   let results = null
-  if (query.trim().length > 0 && fetched) {
+  if (!peopleMode && query.trim().length > 0 && fetched) {
     results = (
       <SearchResults
         tags={tags}
@@ -188,7 +207,12 @@ const SearchBar = () => {
         aria-expanded={expanded}
         className="w-full py-2 px-3 z-10 relative rounded-md bg-gray-50 focus:bg-white border border-gray-50 focus:border-blue-400 outline-none focus:ring-2 focus:ring-blue-400 focus:ring-opacity-50 dark:bg-dark-bg2 dark:border-dark-bg2 dark:focus:bg-[#2a2f35]"
         type="search"
-        placeholder={t('header.search.placeholder', 'Search')}
+        placeholder={
+          peopleMode
+            ? t('header.search.placeholder_people', 'Search people')
+            : t('header.search.placeholder', 'Search')
+        }
+        data-testid="header-search"
         onChange={fetchEvent}
         value={query}
       />

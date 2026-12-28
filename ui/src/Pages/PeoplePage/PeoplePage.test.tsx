@@ -15,6 +15,8 @@ import {
   SET_FACE_GROUPS_HIDDEN_MUTATION,
 } from './peopleQueries'
 
+import SearchBar from '../../components/header/Searchbar'
+
 vi.mock('../../hooks/useScrollPagination')
 
 describe('PeoplePage component', () => {
@@ -105,6 +107,46 @@ describe('PeoplePage component', () => {
         .getAllByRole('link')
         .some(x => x.getAttribute('href') == '/people/3')
     ).toBeTruthy()
+  })
+
+  test('the search field in the header only filters the people', async () => {
+    const all = graphqlMocks[0]
+    const searched = {
+      request: {
+        query: MY_FACES_QUERY,
+        variables: { ...all.request.variables, search: 'Person B' },
+      },
+      result: {
+        data: {
+          myFaceGroups: all.result.data.myFaceGroups.filter(
+            p => p.label === 'Person B'
+          ),
+        },
+      },
+    }
+    render(
+      <MemoryRouter initialEntries={['/people']}>
+        <MockedProvider mocks={[all, searched]} addTypename={false}>
+          <>
+            <SearchBar />
+            <PeoplePage />
+          </>
+        </MockedProvider>
+      </MemoryRouter>
+    )
+
+    await screen.findByText('Person A')
+    const input = screen.getByTestId('header-search')
+    expect(input).toHaveAttribute('placeholder', 'Search people')
+    fireEvent.change(input, { target: { value: 'Person B' } })
+
+    await waitFor(() => {
+      expect(screen.queryByText('Person A')).not.toBeInTheDocument()
+      expect(screen.getByText('Person B')).toBeInTheDocument()
+    })
+    expect(input).toHaveValue('Person B')
+    // no dropdown with albums and photos
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 
   const ownersMock = {

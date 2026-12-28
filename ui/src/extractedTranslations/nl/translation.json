@@ -154,6 +154,7 @@
       "loading": "Resultaten laden...",
       "no_results": "Geen resultaten gevonden",
       "placeholder": "Zoeken",
+      "placeholder_people": "",
       "result_type": {
         "albums": "Albums",
         "media": "Media",
@@ -240,6 +241,16 @@
       "summary": "",
       "title": ""
     },
+    "cross_merge": {
+      "choose_photos": "",
+      "description": "",
+      "link": "",
+      "link_description": "",
+      "link_title": "",
+      "publish_description": "",
+      "publish_title": "",
+      "title": ""
+    },
     "face_action": {
       "confirm": "",
       "cover": "",
@@ -271,6 +282,13 @@
       "owner_label": "",
       "owner_own": "",
       "unnamed": ""
+    },
+    "link": {
+      "done": "",
+      "includes_one": "",
+      "includes_other": "",
+      "part_of": "",
+      "unlink": ""
     },
     "marked": {
       "add_to_collection": "",
@@ -326,6 +344,24 @@
       "rename": "",
       "review": "",
       "review_hint": ""
+    },
+    "publish": {
+      "confirm_one": "",
+      "confirm_other": "",
+      "confirm_title": "",
+      "count_one": "",
+      "count_other": "",
+      "description": "",
+      "done_one": "",
+      "done_other": "",
+      "empty": "",
+      "heading": "",
+      "mark_all": "",
+      "mark_none": "",
+      "submit_one": "",
+      "submit_other": "",
+      "title": "",
+      "to_person": ""
     },
     "recognize_unlabeled_faces_button": "Herken onbekende gezichten",
     "remove_unnamed": {
@@ -904,6 +940,14 @@
       "other_group": "",
       "recognized": "",
       "title": "Personen"
+    },
+    "publication": {
+      "by": "",
+      "from": "",
+      "title": "",
+      "undo": "",
+      "undo_title": "",
+      "undone": ""
     },
     "shared_with": {
       "add": "",

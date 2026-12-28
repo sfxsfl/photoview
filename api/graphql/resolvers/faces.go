@@ -68,9 +68,13 @@ func (r *faceGroupResolver) Years(ctx context.Context, obj *models.FaceGroup) ([
 		return nil, errors.New("unauthorized")
 	}
 
+	personIDs, err := models.PersonFaceGroupIDs(db, user.ID, obj.ID)
+	if err != nil {
+		return nil, err
+	}
 	faceMediaIDs := db.Model(&models.ImageFace{}).
 		Select("media_id").
-		Where(faceGroupIDIsQuestion, obj.ID)
+		Where(faceGroupIDsInQuestion, personIDs)
 
 	yearColumn := database.DateExtract(db, database.DateCompYear, "media.date_shot")
 	years := []int{}
@@ -119,9 +123,13 @@ func (r *faceGroupResolver) ImageFaceCount(ctx context.Context, obj *models.Face
 		return obj.Preloaded.ImageFaceCount, nil
 	}
 
+	personIDs, err := models.PersonFaceGroupIDs(db, user.ID, obj.ID)
+	if err != nil {
+		return -1, err
+	}
 	query := visibleFacesQuery(db, user).
 		Model(&models.ImageFace{}).
-		Where(faceGroupIDIsQuestion, obj.ID)
+		Where(faceGroupIDsInQuestion, personIDs)
 
 	var count int64
 	if err := query.Count(&count).Error; err != nil {
@@ -543,6 +551,8 @@ func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagin
 		Joins("JOIN image_faces ON image_faces.face_group_id = face_groups.id").
 		Joins("JOIN media ON media.id = image_faces.media_id").
 		Where("face_groups.id IN (?)", models.VisibleFaceGroupIDs(db, user.ID)).
+		// a person the user shows as part of another one is listed in it
+		Where("face_groups.id NOT IN (?)", models.LinkedFaceGroupIDs(db, user.ID)).
 		Where("media.trashed = ?", false).
 		Where(mediaAlbumIDInQuestion, userAlbumIDs).
 		Group("image_faces.face_group_id").
