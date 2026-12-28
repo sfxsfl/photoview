@@ -44,6 +44,18 @@ func faceClusterPage(db *gorm.DB, user *models.User, state face_detection.FaceCl
 		for _, r := range rows {
 			named[r.ID] = r.Label != nil && *r.Label != ""
 		}
+		// the user hid these from their people page: they are not asked about
+		var hidden []int
+		if err := models.HiddenFaceGroupIDs(db, user.ID).
+			Where("face_group_id IN (?)", ids[start:min(start+chunk, len(ids))]).
+			Pluck("face_group_id", &hidden).Error; err != nil {
+			return nil, err
+		}
+		for _, id := range hidden {
+			if !named[id] {
+				delete(named, id)
+			}
+		}
 	}
 
 	type visibleCluster struct {

@@ -526,7 +526,7 @@ func (r *mutationResolver) DetachImageFaces(ctx context.Context, imageFaceIDs []
 }
 
 // MyFaceGroups is the resolver for the myFaceGroups field.
-func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagination, onlyNamed *bool, search *string) ([]*models.FaceGroup, error) {
+func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagination, onlyNamed *bool, search *string, filter *models.FaceGroupFilter, order *models.FaceGroupOrder) ([]*models.FaceGroup, error) {
 	db := r.DB(ctx)
 	user := auth.UserFromContext(ctx)
 	if user == nil {
@@ -547,10 +547,16 @@ func (r *queryResolver) MyFaceGroups(ctx context.Context, paginate *models.Pagin
 		Where(mediaAlbumIDInQuestion, userAlbumIDs).
 		Group("image_faces.face_group_id").
 		Group("face_groups.id").
-		Order("CASE WHEN label IS NULL THEN 1 ELSE 0 END").
-		Order("COUNT(image_faces.id) DESC")
+		Order("CASE WHEN label IS NULL THEN 1 ELSE 0 END")
+	if order != nil && *order == models.FaceGroupOrderName {
+		faceGroupQuery = faceGroupQuery.Order("LOWER(face_groups.label) ASC")
+	}
+	faceGroupQuery = faceGroupQuery.
+		Order("COUNT(image_faces.id) DESC").
+		Order("face_groups.id ASC")
 
 	faceGroupQuery = models.FormatSQL(faceGroupQuery, nil, paginate)
+	faceGroupQuery = filterFaceGroups(db, faceGroupQuery, user, filter)
 
 	if onlyNamed != nil && *onlyNamed {
 		faceGroupQuery = faceGroupQuery.Where("face_groups.label IS NOT NULL AND face_groups.label <> ''")

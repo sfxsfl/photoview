@@ -3,6 +3,8 @@
 // @generated
 // This file was automatically generated and should not be edited.
 
+import { FaceGroupFilter, FaceGroupOrder } from "./../../../__generated__/globalTypes";
+
 // ====================================================
 // GraphQL query operation: myFaces
 // ====================================================
@@ -70,6 +72,10 @@ export interface myFaces_myFaceGroups {
    */
   imageFaceCount: number;
   /**
+   * Whether the user hid the person from their people page
+   */
+  hidden: boolean;
+  /**
    * The face that shows the person: the one chosen for it, else the newest
    */
   coverFace: myFaces_myFaceGroups_coverFace | null;
@@ -87,4 +93,6 @@ export interface myFacesVariables {
   offset?: number | null;
   onlyNamed?: boolean | null;
   search?: string | null;
+  filter?: FaceGroupFilter | null;
+  order?: FaceGroupOrder | null;
 }

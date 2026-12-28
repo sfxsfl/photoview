@@ -198,7 +198,7 @@ const memoryCache = new InMemoryCache({
     Query: {
       fields: {
         myTimeline: paginateCache(['onlyFavorites', 'order', 'seed']),
-        myFaceGroups: paginateCache([]),
+        myFaceGroups: paginateCache(['onlyNamed', 'search', 'filter', 'order']),
         myDuplicateMedia: paginateCache(['match']),
         mediaWithTag: paginateCache(['tag']),
       },

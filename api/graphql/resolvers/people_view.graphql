@@ -1,0 +1,37 @@
+"How the people page orders persons"
+enum FaceGroupOrder {
+  "Named first, most photos first"
+  COUNT
+  "Named first, by name, then those without a name, most photos first"
+  NAME
+}
+
+"Which persons the people page shows; a field left out keeps all"
+input FaceGroupFilter {
+  "true: only those with a name, false: only those without"
+  named: Boolean
+  "true: only the persons of the user's own photos"
+  own: Boolean
+  "Only the persons of the photos of this group"
+  userGroupId: ID
+  "true: only the persons the user hid, false: only those not hidden"
+  hidden: Boolean
+}
+
+extend type FaceGroup {
+  "Whether the user hid the person from their people page"
+  hidden: Boolean!
+}
+
+extend type Query {
+  "The groups whose persons the user sees, to filter the people page by"
+  myFaceGroupOwners: [UserGroup!]! @isAuthorized
+}
+
+extend type Mutation {
+  """
+  Hide persons from the user's people page, or show them again. Only the user's people
+  page changes: photos, faces and names stay as they are. Returns how many persons changed
+  """
+  setFaceGroupsHidden(faceGroupIDs: [ID!]!, hidden: Boolean!): Int! @isAuthorized
+}

@@ -94,6 +94,24 @@ export enum SharedMediaOrder {
   DATE_SHOT = 'DATE_SHOT',
 }
 
+/**
+ * How the people page orders persons
+ */
+export enum FaceGroupOrder {
+  COUNT = 'COUNT',
+  NAME = 'NAME',
+}
+
+/**
+ * Which persons the people page shows; a field left out keeps all
+ */
+export interface FaceGroupFilter {
+  named?: boolean | null
+  own?: boolean | null
+  userGroupId?: string | null
+  hidden?: boolean | null
+}
+
 export interface FaceServiceSettingsInput {
   model?: string | null
   detThreshold?: number | null

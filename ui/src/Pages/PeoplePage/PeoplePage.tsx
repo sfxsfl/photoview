@@ -1,9 +1,15 @@
 import OwnerGroupBadge from './OwnerGroupBadge'
-import React, { createRef, useEffect, useState } from 'react'
+import React, {
+  createRef,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 import { gql, useMutation, useQuery } from '@apollo/client'
 import Layout from '../../components/layout/Layout'
 import styled from 'styled-components'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import SingleFaceGroup from './SingleFaceGroup/SingleFaceGroup'
 import PersonViewEditor from '../PersonViewPage/PersonViewEditor'
 import PersonCollectionEditor from '../PersonCollectionPage/PersonCollectionEditor'
@@ -29,6 +35,20 @@ import classNames from 'classnames'
 import MergeFaceGroupsModal, {
   MergeFaceGroupsModalState,
 } from './SingleFaceGroup/MergeFaceGroupsModal'
+import Dropdown from '../../primitives/form/Dropdown'
+import Checkbox from '../../primitives/form/Checkbox'
+import {
+  FaceGroupFilter,
+  FaceGroupOrder,
+} from '../../__generated__/globalTypes'
+import { FACE_GROUP_OWNERS_QUERY } from './peopleQueries'
+import { faceGroupOwners } from './__generated__/faceGroupOwners'
+import {
+  PeopleContextMenu,
+  PeopleSelectionBar,
+  usePeopleActions,
+  usePeopleSelection,
+} from './PeopleSelection'
 
 export const MY_FACES_QUERY = gql`
   query myFaces(
@@ -36,16 +56,21 @@ export const MY_FACES_QUERY = gql`
     $offset: Int
     $onlyNamed: Boolean
     $search: String
+    $filter: FaceGroupFilter
+    $order: FaceGroupOrder
   ) {
     myFaceGroups(
       paginate: { limit: $limit, offset: $offset }
       onlyNamed: $onlyNamed
       search: $search
+      filter: $filter
+      order: $order
     ) {
       id
       label
       ownerGroupName
       imageFaceCount
+      hidden
       coverFace {
         id
         rectangle {
@@ -233,17 +258,88 @@ const FaceImagesCount = styled.span.attrs({
 
 type FaceGroupProps = {
   group: myFaces_myFaceGroups
+  /** absent where persons can't be marked */
+  selection?: {
+    checked: boolean
+    /** some person is marked: a click marks instead of opening */
+    active: boolean
+    toggle(range: boolean): void
+    contextMenu(x: number, y: number): void
+  }
 }
 
-export const FaceGroup = ({ group }: FaceGroupProps) => {
+export const FaceGroup = ({ group, selection }: FaceGroupProps) => {
+  const { t } = useTranslation()
   const previewFace = group.coverFace
   const [editLabel, setEditLabel] = useState(false)
 
   return (
-    <div className="m-3">
-      <Link to={`/people/${group.id}`}>
+    <div
+      className="m-3 relative group"
+      data-testid="face-group"
+      data-checked={selection?.checked ? 'true' : undefined}
+      onContextMenu={
+        selection &&
+        (e => {
+          e.preventDefault()
+          selection.contextMenu(e.clientX, e.clientY)
+        })
+      }
+    >
+      <Link
+        to={`/people/${group.id}`}
+        className={classNames(
+          'block rounded-full',
+          selection?.checked && 'ring-4 ring-blue-500 ring-offset-2'
+        )}
+        onClick={
+          selection &&
+          (e => {
+            if (selection.active || e.ctrlKey || e.metaKey || e.shiftKey) {
+              e.preventDefault()
+              selection.toggle(e.shiftKey)
+            }
+          })
+        }
+      >
         <FaceCircleImage imageFace={previewFace} selectable />
       </Link>
+      {selection && (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={selection.checked}
+          aria-label={t('people_page.marked.mark', 'Mark')}
+          title={t('people_page.marked.mark', 'Mark')}
+          data-testid="face-group-check"
+          className={classNames(
+            'absolute top-1 left-1 rounded-full',
+            selection.checked || selection.active
+              ? 'opacity-100'
+              : 'opacity-0 group-hover:opacity-100 focus:opacity-100'
+          )}
+          onClick={e => selection.toggle(e.shiftKey)}
+        >
+          <svg width="28" height="28" viewBox="0 0 26 26">
+            <circle
+              cx="13"
+              cy="13"
+              r="11"
+              fill={selection.checked ? '#2185d0' : 'rgba(0,0,0,0.35)'}
+              stroke="white"
+              strokeWidth="2"
+            />
+            <path
+              d="M8 13.5l3.2 3.2L18 10"
+              fill="none"
+              stroke="white"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      )}
       <FaceDetails
         className="block cursor-pointer text-center w-full mt-3"
         textFieldClassName="w-[140px]"
@@ -266,6 +362,24 @@ const FaceGroupsWrapper = styled.div`
  */
 export const PeoplePage = () => {
   const { t } = useTranslation()
+  const [params, setParams] = useSearchParams()
+  const named = params.get('named') ?? 'all'
+  const owner = params.get('owner') ?? 'all'
+  const order =
+    params.get('order') === 'name' ? FaceGroupOrder.NAME : FaceGroupOrder.COUNT
+  const showingHidden = params.get('hidden') === '1'
+  const setParam = (key: string, value: string | null) => {
+    const next = new URLSearchParams(params)
+    if (value === null) next.delete(key)
+    else next.set(key, value)
+    setParams(next, { replace: true })
+  }
+
+  const filter: FaceGroupFilter = { hidden: showingHidden }
+  if (named !== 'all') filter.named = named === 'named'
+  if (owner === 'own') filter.own = true
+  else if (owner !== 'all') filter.userGroupId = owner
+
   const { data, error, loading, fetchMore } = useQuery<
     myFaces,
     myFacesVariables
@@ -273,8 +387,54 @@ export const PeoplePage = () => {
     variables: {
       limit: 50,
       offset: 0,
+      filter,
+      order,
     },
+    // hiding or merging elsewhere changes the list
+    fetchPolicy: 'cache-and-network',
   })
+  const { data: ownersData } = useQuery<faceGroupOwners>(
+    FACE_GROUP_OWNERS_QUERY
+  )
+  const owners = ownersData?.myFaceGroupOwners ?? []
+
+  const persons = data?.myFaceGroups ?? []
+  const personIDs = useMemo(() => persons.map(p => p.id), [persons])
+  const selection = usePeopleSelection(personIDs)
+  const marked = persons.filter(p => selection.selected.has(p.id))
+  const [menu, setMenu] = useState<{
+    x: number
+    y: number
+    id: string
+  } | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
+  const {
+    actions,
+    modals: actionModals,
+    message,
+  } = usePeopleActions({
+    persons: marked,
+    showingHidden,
+    onDone: selection.clear,
+  })
+
+  // Escape unmarks, Ctrl+A marks all shown
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+        return
+      if (document.querySelector('[role="dialog"]')) return
+      if (e.key === 'Escape' && selection.selected.size > 0) {
+        selection.clear()
+      } else if (e.key === 'a' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault()
+        selection.selectAll()
+      }
+    }
+    document.addEventListener('keydown', key)
+    return () => document.removeEventListener('keydown', key)
+  }, [selection])
 
   const [mergeModalState, setMergeModalState] = useState(
     MergeFaceGroupsModalState.Closed
@@ -301,9 +461,85 @@ export const PeoplePage = () => {
   let faces: JSX.Element[] | null = null
   if (data) {
     faces = data.myFaceGroups.map(faceGroup => (
-      <FaceGroup key={faceGroup.id} group={faceGroup} />
+      <FaceGroup
+        key={faceGroup.id}
+        group={faceGroup}
+        selection={{
+          checked: selection.selected.has(faceGroup.id),
+          active: selection.selected.size > 0,
+          toggle: range => selection.toggle(faceGroup.id, range),
+          contextMenu: (x, y) => {
+            if (!selection.selected.has(faceGroup.id))
+              selection.selectOnly(faceGroup.id)
+            setMenu({ x, y, id: faceGroup.id })
+          },
+        }}
+      />
     ))
   }
+
+  const filterBar = (
+    <div
+      className="flex flex-wrap items-center gap-3 mb-4"
+      data-testid="people-filter"
+    >
+      <Dropdown
+        aria-label={t('people_page.filter.named_label', 'Which people')}
+        data-testid="people-filter-named"
+        items={[
+          { value: 'all', label: t('people_page.filter.all', 'All people') },
+          { value: 'named', label: t('people_page.filter.named', 'With name') },
+          {
+            value: 'unnamed',
+            label: t('people_page.filter.unnamed', 'Without name'),
+          },
+        ]}
+        selected={named}
+        setSelected={v => setParam('named', v === 'all' ? null : v)}
+      />
+      {owners.length > 0 && (
+        <Dropdown
+          aria-label={t('people_page.filter.owner_label', 'From whose photos')}
+          data-testid="people-filter-owner"
+          items={[
+            {
+              value: 'all',
+              label: t('people_page.filter.owner_all', 'All photos'),
+            },
+            {
+              value: 'own',
+              label: t('people_page.filter.owner_own', 'My own photos'),
+            },
+            ...owners.map(o => ({ value: o.id, label: o.name })),
+          ]}
+          selected={owner}
+          setSelected={v => setParam('owner', v === 'all' ? null : v)}
+        />
+      )}
+      <Dropdown
+        aria-label={t('people_page.filter.order_label', 'Order')}
+        data-testid="people-filter-order"
+        items={[
+          {
+            value: 'count',
+            label: t('people_page.filter.order_count', 'Most photos first'),
+          },
+          {
+            value: 'name',
+            label: t('people_page.filter.order_name', 'By name'),
+          },
+        ]}
+        selected={order === FaceGroupOrder.NAME ? 'name' : 'count'}
+        setSelected={v => setParam('order', v === 'name' ? v : null)}
+      />
+      <Checkbox
+        data-testid="people-filter-hidden"
+        label={t('people_page.filter.hidden', 'Show only hidden people')}
+        checked={showingHidden}
+        onChange={e => setParam('hidden', e.target.checked ? '1' : null)}
+      />
+    </div>
+  )
 
   let modals = null
   modals = (
@@ -385,7 +621,37 @@ export const PeoplePage = () => {
 
       <PersonCollectionCards />
 
+      {filterBar}
+      {message}
+      <PeopleSelectionBar
+        count={marked.length}
+        actions={actions}
+        onSelectAll={selection.selectAll}
+        onClear={selection.clear}
+      />
+      {data && persons.length === 0 && (
+        <p className="text-gray-500 mt-6" data-testid="people-empty">
+          {showingHidden
+            ? t('people_page.filter.no_hidden', 'No hidden people')
+            : t('people_page.filter.none', 'No people match')}
+        </p>
+      )}
       <FaceGroupsWrapper ref={containerElem}>{faces}</FaceGroupsWrapper>
+      {menu && (
+        <PeopleContextMenu
+          x={menu.x}
+          y={menu.y}
+          count={marked.length}
+          actions={actions}
+          onOpen={
+            marked.length <= 1
+              ? () => navigate(`/people/${menu.id}`)
+              : undefined
+          }
+          onClose={closeMenu}
+        />
+      )}
+      {actionModals}
       <PaginateLoader
         active={!finishedLoadingMore && !loading}
         text={t('general.loading.paginate.faces', 'Loading more people')}

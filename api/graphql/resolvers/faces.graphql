@@ -45,10 +45,17 @@ type ImageFace {
 
 extend type Query {
   """
-  The persons the user sees, named first, most photos first; onlyNamed leaves out those
-  without a name, search keeps those whose name contains it, case ignored
+  The persons the user sees, named first, most photos first (or as order says); onlyNamed
+  leaves out those without a name, search keeps those whose name contains it, case ignored,
+  filter keeps those it describes
   """
-  myFaceGroups(paginate: Pagination, onlyNamed: Boolean, search: String): [FaceGroup!]! @isAuthorized
+  myFaceGroups(
+    paginate: Pagination
+    onlyNamed: Boolean
+    search: String
+    filter: FaceGroupFilter
+    order: FaceGroupOrder
+  ): [FaceGroup!]! @isAuthorized
 
   "Get a particular `FaceGroup` specified by its ID"
   faceGroup(id: ID!): FaceGroup! @isAuthorized

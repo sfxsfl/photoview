@@ -68,7 +68,7 @@ func TestFaceGroupsPerOwner(t *testing.T) {
 	r := &Resolver{database: db}
 	ctxOf := func(u *models.User) context.Context { return auth.AddUserToContext(context.Background(), u) }
 	names := func(u *models.User) []int {
-		groups, err := (&queryResolver{r}).MyFaceGroups(ctxOf(u), nil, nil, nil)
+		groups, err := (&queryResolver{r}).MyFaceGroups(ctxOf(u), nil, nil, nil, nil, nil)
 		require.NoError(t, err)
 		ids := []int{}
 		for _, g := range groups {

@@ -67,7 +67,7 @@ func TestPreloadFaceGroups(t *testing.T) {
 	q := &queryResolver{r}
 	fr := &faceGroupResolver{r}
 
-	groups, err := q.MyFaceGroups(ctx, nil, nil, nil)
+	groups, err := q.MyFaceGroups(ctx, nil, nil, nil, nil, nil)
 	require.NoError(t, err)
 	require.Len(t, groups, 3)
 	for _, g := range groups {
@@ -101,17 +101,29 @@ func TestPreloadFaceGroups(t *testing.T) {
 	assert.Equal(t, 3, byID[dagmar.ID].Preloaded.ImageFaceCount)
 	assert.Equal(t, chosen.ID, byID[dagmar.ID].Preloaded.CoverFace.ID)
 
-	named, err := q.MyFaceGroups(ctx, nil, func(b bool) *bool { return &b }(true), nil)
+	named, err := q.MyFaceGroups(ctx, nil, func(b bool) *bool { return &b }(true), nil, nil, nil)
 	require.NoError(t, err)
 	assert.Len(t, named, 2, "only persons with a name")
 
 	search := "DAG"
-	found, err := q.MyFaceGroups(ctx, nil, nil, &search)
+	found, err := q.MyFaceGroups(ctx, nil, nil, &search, nil, nil)
 	require.NoError(t, err)
 	require.Len(t, found, 1, "the name contains the search, case ignored")
 	assert.Equal(t, dagmar.ID, found[0].ID)
 	percent := "%"
-	none, err := q.MyFaceGroups(ctx, nil, nil, &percent)
+	none, err := q.MyFaceGroups(ctx, nil, nil, &percent, nil, nil)
 	require.NoError(t, err)
 	assert.Empty(t, none, "% is searched for, not a wildcard")
+
+	byName := models.FaceGroupOrderName
+	ordered, err := q.MyFaceGroups(ctx, nil, nil, nil, nil, &byName)
+	require.NoError(t, err)
+	require.Len(t, ordered, 3)
+	assert.Equal(t, []int{alicia.ID, dagmar.ID, unnamed.ID}, []int{ordered[0].ID, ordered[1].ID, ordered[2].ID}, "named by name, then the others")
+
+	no := false
+	unnamedOnly, err := q.MyFaceGroups(ctx, nil, nil, nil, &models.FaceGroupFilter{Named: &no}, nil)
+	require.NoError(t, err)
+	require.Len(t, unnamedOnly, 1)
+	assert.Equal(t, unnamed.ID, unnamedOnly[0].ID)
 }

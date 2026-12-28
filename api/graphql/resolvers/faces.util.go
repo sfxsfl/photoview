@@ -387,6 +387,15 @@ func preloadFaceGroupChunk(db *gorm.DB, user *models.User, groups []*models.Face
 		}
 	}
 
+	// whether the user hid them
+	var hidden []int
+	if err := models.HiddenFaceGroupIDs(db, user.ID).Where("face_group_id IN (?)", ids).Pluck("face_group_id", &hidden).Error; err != nil {
+		return err
+	}
+	for _, id := range hidden {
+		byID[id].Preloaded.Hidden = true
+	}
+
 	// the names of the groups the persons belong to
 	var groupIDs []int
 	for _, g := range groups {

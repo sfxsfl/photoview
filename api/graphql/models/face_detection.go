@@ -36,6 +36,8 @@ type FaceGroupPreload struct {
 	ImageFaceCount int
 	CoverFace      *ImageFace
 	OwnerGroupName *string
+	// Hidden says the user hid the person from their people page
+	Hidden bool
 }
 
 type ImageFace struct {

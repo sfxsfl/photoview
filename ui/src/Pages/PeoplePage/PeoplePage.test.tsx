@@ -10,6 +10,10 @@ import {
 import { MockedProvider } from '@apollo/client/testing'
 import { MemoryRouter } from 'react-router'
 import { myFaces_myFaceGroups } from './__generated__/myFaces'
+import {
+  FACE_GROUP_OWNERS_QUERY,
+  SET_FACE_GROUPS_HIDDEN_MUTATION,
+} from './peopleQueries'
 
 vi.mock('../../hooks/useScrollPagination')
 
@@ -21,6 +25,8 @@ describe('PeoplePage component', () => {
         variables: {
           limit: 50,
           offset: 0,
+          filter: { hidden: false },
+          order: 'COUNT',
         },
       },
       result: {
@@ -32,6 +38,7 @@ describe('PeoplePage component', () => {
               label: 'Person A',
               ownerGroupName: null,
               imageFaceCount: 2,
+              hidden: false,
               coverFace: {
                 __typename: 'ImageFace',
                 id: '3',
@@ -61,6 +68,7 @@ describe('PeoplePage component', () => {
               label: 'Person B',
               ownerGroupName: null,
               imageFaceCount: 1,
+              hidden: false,
               coverFace: null,
             },
           ],
@@ -98,6 +106,94 @@ describe('PeoplePage component', () => {
         .some(x => x.getAttribute('href') == '/people/3')
     ).toBeTruthy()
   })
+
+  const ownersMock = {
+    request: { query: FACE_GROUP_OWNERS_QUERY },
+    result: {
+      data: {
+        myFaceGroupOwners: [
+          { __typename: 'UserGroup', id: '5', name: 'Family' },
+        ],
+      },
+    },
+  }
+
+  test('marks people with Ctrl and Shift, and unmarks them', async () => {
+    render(
+      <MemoryRouter initialEntries={['/people']}>
+        <MockedProvider
+          mocks={[...graphqlMocks, ownersMock]}
+          addTypename={false}
+        >
+          <PeoplePage />
+        </MockedProvider>
+      </MemoryRouter>
+    )
+    await waitFor(() =>
+      expect(screen.getByText('Person A')).toBeInTheDocument()
+    )
+    expect(screen.queryByTestId('people-selection-bar')).not.toBeInTheDocument()
+
+    const links = screen
+      .getAllByRole('link')
+      .filter(x => x.getAttribute('href')?.startsWith('/people/'))
+    fireEvent.click(links[0], { ctrlKey: true })
+    expect(screen.getByTestId('people-selection-bar')).toHaveTextContent(
+      '1 people marked'
+    )
+    fireEvent.click(links[1], { shiftKey: true })
+    expect(screen.getByTestId('people-selection-bar')).toHaveTextContent(
+      '2 people marked'
+    )
+    expect(screen.getByTestId('people-action-merge')).not.toBeDisabled()
+
+    // a mark is undone by a click while marking
+    fireEvent.click(links[0])
+    expect(screen.getByTestId('people-selection-bar')).toHaveTextContent(
+      '1 people marked'
+    )
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByTestId('people-selection-bar')).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByTestId('people-filter-owner')).toBeInTheDocument()
+    )
+  })
+
+  test('hides a person by right-click', async () => {
+    const hideMock = {
+      request: {
+        query: SET_FACE_GROUPS_HIDDEN_MUTATION,
+        variables: { ids: ['3'], hidden: true },
+      },
+      result: vi.fn(() => ({ data: { setFaceGroupsHidden: 1 } })),
+    }
+    render(
+      <MemoryRouter initialEntries={['/people']}>
+        <MockedProvider
+          mocks={[...graphqlMocks, ownersMock, hideMock]}
+          addTypename={false}
+        >
+          <PeoplePage />
+        </MockedProvider>
+      </MemoryRouter>
+    )
+    await waitFor(() =>
+      expect(screen.getByText('Person A')).toBeInTheDocument()
+    )
+
+    fireEvent.contextMenu(screen.getAllByTestId('face-group')[0])
+    expect(screen.getByTestId('people-context-menu')).toBeInTheDocument()
+    expect(screen.getByTestId('people-menu-merge')).toBeDisabled()
+    fireEvent.click(screen.getByTestId('people-menu-hide'))
+
+    await waitFor(() => expect(hideMock.result).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(screen.getByTestId('people-notice')).toHaveTextContent(
+        '1 people hidden'
+      )
+    )
+    expect(screen.getByText('Undo')).toBeInTheDocument()
+  })
 })
 
 describe('FaceDetails component', () => {
@@ -106,6 +202,7 @@ describe('FaceDetails component', () => {
     label: null,
     ownerGroupName: null,
     imageFaceCount: 2,
+    hidden: false,
     coverFace: {
       id: '3',
       rectangle: {

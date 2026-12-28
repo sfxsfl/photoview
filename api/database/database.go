@@ -185,6 +185,7 @@ var database_models []interface{} = []interface{}{
 	&models.FaceGroup{},
 	&models.ImageFace{},
 	&models.PinnedFaceGroup{},
+	&models.HiddenFaceGroup{},
 	&models.FaceRejection{},
 	&models.DismissedFace{},
 	&models.FaceAnalysis{},

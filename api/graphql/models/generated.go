@@ -45,6 +45,18 @@ type DuplicateMediaSet struct {
 	Media []*Media `json:"media"`
 }
 
+// Which persons the people page shows; a field left out keeps all
+type FaceGroupFilter struct {
+	// true: only those with a name, false: only those without
+	Named *bool `json:"named,omitempty"`
+	// true: only the persons of the user's own photos
+	Own *bool `json:"own,omitempty"`
+	// Only the persons of the photos of this group
+	UserGroupID *int `json:"userGroupId,omitempty"`
+	// true: only the persons the user hid, false: only those not hidden
+	Hidden *bool `json:"hidden,omitempty"`
+}
+
 // How far rebuilding the face recognition got
 type FaceRebuildStatus struct {
 	Running bool `json:"running"`
@@ -385,6 +397,64 @@ func (e *FaceAnalysisState) UnmarshalJSON(b []byte) error {
 }
 
 func (e FaceAnalysisState) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+// How the people page orders persons
+type FaceGroupOrder string
+
+const (
+	// Named first, most photos first
+	FaceGroupOrderCount FaceGroupOrder = "COUNT"
+	// Named first, by name, then those without a name, most photos first
+	FaceGroupOrderName FaceGroupOrder = "NAME"
+)
+
+var AllFaceGroupOrder = []FaceGroupOrder{
+	FaceGroupOrderCount,
+	FaceGroupOrderName,
+}
+
+func (e FaceGroupOrder) IsValid() bool {
+	switch e {
+	case FaceGroupOrderCount, FaceGroupOrderName:
+		return true
+	}
+	return false
+}
+
+func (e FaceGroupOrder) String() string {
+	return string(e)
+}
+
+func (e *FaceGroupOrder) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = FaceGroupOrder(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid FaceGroupOrder", str)
+	}
+	return nil
+}
+
+func (e FaceGroupOrder) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *FaceGroupOrder) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e FaceGroupOrder) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

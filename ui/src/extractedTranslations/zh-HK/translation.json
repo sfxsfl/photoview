@@ -247,6 +247,43 @@
       "unlabeled": "未命名",
       "unlabeled_person": "未命名人物"
     },
+    "filter": {
+      "all": "",
+      "hidden": "",
+      "named": "",
+      "named_label": "",
+      "no_hidden": "",
+      "none": "",
+      "order_count": "",
+      "order_label": "",
+      "order_name": "",
+      "owner_all": "",
+      "owner_label": "",
+      "owner_own": "",
+      "unnamed": ""
+    },
+    "marked": {
+      "add_to_collection": "",
+      "added_done_other": "",
+      "clear": "",
+      "count_other": "",
+      "hidden_done_other": "",
+      "hide": "",
+      "hide_hint": "",
+      "mark": "",
+      "menu": "",
+      "merge": "",
+      "merge_description": "",
+      "merge_names_lost": "",
+      "merge_title": "",
+      "merged_done_other": "",
+      "mixed_owners": "",
+      "open": "",
+      "select_all": "",
+      "show": "",
+      "shown_done_other": "",
+      "undo": ""
+    },
     "modal": {
       "action": {
         "merge": "合併",
