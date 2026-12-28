@@ -337,6 +337,18 @@ export const PeoplePage = () => {
         </li>
         <li>
           <Button
+            data-testid="group-unknown-people"
+            title={t(
+              'people_page.clusters.button_title',
+              'Unnamed people that look alike, to name in one go'
+            )}
+            onClick={() => navigate('/people/clusters')}
+          >
+            {t('people_page.clusters.button', 'Group unknown people')}
+          </Button>
+        </li>
+        <li>
+          <Button
             aria-label="Merge people"
             onClick={() => {
               setMergeModalState(MergeFaceGroupsModalState.SelectDestination)

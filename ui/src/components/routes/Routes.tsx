@@ -67,6 +67,13 @@ const PersonPage = React.lazy(() =>
   }))
 )
 
+const FaceClustersPage = React.lazy(
+  () => import('../../Pages/PeoplePage/FaceClusters/FaceClustersPage')
+)
+const FaceReviewPage = React.lazy(
+  () => import('../../Pages/PeoplePage/FaceReview/FaceReviewPage')
+)
+
 const PersonViewPage = React.lazy(
   () => import('../../Pages/PersonViewPage/PersonViewPage')
 )
@@ -161,6 +168,14 @@ const Routes = () => {
         {
           path: ':person',
           element: <PersonPage />,
+        },
+        {
+          path: 'clusters',
+          element: <FaceClustersPage />,
+        },
+        {
+          path: ':person/review',
+          element: <FaceReviewPage />,
         },
         {
           index: true,

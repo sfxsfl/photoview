@@ -1,0 +1,21 @@
+"A face of a person to check, and how little it looks like the person's other faces"
+type ReviewFace {
+  imageFace: ImageFace!
+  "Mean distance to the person's closest reference faces: the higher, the more doubtful"
+  doubt: Float!
+}
+
+"The faces of a person not confirmed yet, to check"
+type FaceReview {
+  "Up to limit faces face recognition gave the person, the most doubtful first"
+  faces: [ReviewFace!]!
+  "How many faces of the person a user confirmed"
+  confirmed: Int!
+  "How many faces face recognition gave the person that nobody confirmed yet"
+  unconfirmed: Int!
+}
+
+extend type FaceGroup {
+  "The faces to check, for a user who may change the person"
+  review(limit: Int): FaceReview!
+}

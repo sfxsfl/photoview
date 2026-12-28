@@ -105,6 +105,8 @@ type faceQuery struct {
 	named map[int32]bool
 	// persons the user said this face isn't
 	rejected map[int32]bool
+	// the learned models of the persons, nil for none
+	learned map[learnedKey]*personModel
 }
 
 // personCandidate is how close a face is to a person: the mean distance to
@@ -112,6 +114,9 @@ type faceQuery struct {
 type personCandidate struct {
 	faceGroupID int32
 	distance    float32
+	// how sure the person's learned model is that the face is theirs, -1
+	// without a model
+	probability float32
 }
 
 // personCandidates returns the persons the face may be, the closest first.
@@ -157,7 +162,15 @@ func personCandidates(samples []faceSample, q faceQuery) []personCandidate {
 		for _, d := range distances {
 			sum += d
 		}
-		candidates = append(candidates, personCandidate{id, sum / float32(len(distances))})
+		probability := float32(-1)
+		if m := q.learned[learnedKey{id, q.model}]; m != nil {
+			probability = m.probability(q.descriptor)
+			// the model learned from what users said the person isn't
+			if probability < learnedReject {
+				continue
+			}
+		}
+		candidates = append(candidates, personCandidate{id, sum / float32(len(distances)), probability})
 	}
 	sort.Slice(candidates, func(i, j int) bool {
 		if candidates[i].distance != candidates[j].distance {
@@ -169,11 +182,14 @@ func personCandidates(samples []faceSample, q faceQuery) []personCandidate {
 }
 
 // distanceLimit is how close a face must be to the person to be theirs.
-func distanceLimit(q faceQuery, faceGroupID int32) float32 {
+func distanceLimit(q faceQuery, c personCandidate) float32 {
 	metric := metricFor(q.model)
 	limit := metric.unnamedMax
-	if q.named[faceGroupID] {
+	if q.named[c.faceGroupID] {
 		limit = metric.namedMax
+		if c.probability >= learnedAccept {
+			limit *= learnedLimitFactor
+		}
 	}
 	if q.small {
 		limit = min(limit, metric.smallMax)
@@ -193,7 +209,7 @@ func classifyFace(samples []faceSample, q faceQuery) int32 {
 	if len(candidates) > 1 {
 		second = candidates[1].distance
 	}
-	if best.distance > distanceLimit(q, best.faceGroupID) || best.distance > clearMatchRatio*second {
+	if best.distance > distanceLimit(q, best) || best.distance > clearMatchRatio*second {
 		return -1
 	}
 	return best.faceGroupID
@@ -216,7 +232,7 @@ func classifyFaces(samples []faceSample, queries []faceQuery) []int32 {
 		result[i] = -1
 		candidates[i] = personCandidates(samples, q)
 		for _, c := range candidates[i] {
-			if c.distance <= distanceLimit(q, c.faceGroupID) {
+			if c.distance <= distanceLimit(q, c) {
 				pairs = append(pairs, pair{i, c})
 			}
 		}

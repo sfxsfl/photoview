@@ -19,6 +19,7 @@ type faceDetector struct {
 	mutex   sync.Mutex
 	rec     *face.Recognizer
 	samples []faceSample
+	learned learnedState
 }
 
 // Each descriptor is the mean of the descriptors of this many slightly moved
@@ -230,6 +231,7 @@ func (fd *faceDetector) DetectFaces(db *gorm.DB, media *models.Media) error {
 }
 
 func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *models.Media, scope models.FaceScope, named map[int32]bool) error {
+	learned := fd.learnedModels(db)
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
@@ -240,6 +242,7 @@ func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *model
 		scope:      scope,
 		small:      found.small,
 		named:      named,
+		learned:    learned,
 	})
 
 	imageFace := models.ImageFace{
@@ -285,6 +288,7 @@ func (fd *faceDetector) classifyFace(db *gorm.DB, found *foundFace, media *model
 }
 
 func (fd *faceDetector) MergeCategories(sourceID int32, destID int32) {
+	fd.facesChanged()
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
@@ -296,6 +300,7 @@ func (fd *faceDetector) MergeCategories(sourceID int32, destID int32) {
 }
 
 func (fd *faceDetector) MergeImageFaces(imageFaceIDs []int, destFaceGroupID int32) {
+	fd.facesChanged()
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
@@ -312,6 +317,7 @@ func (fd *faceDetector) MergeImageFaces(imageFaceIDs []int, destFaceGroupID int3
 
 // ConfirmImageFaces records that a user gave the faces their person.
 func (fd *faceDetector) ConfirmImageFaces(imageFaceIDs []int) {
+	fd.facesChanged()
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
@@ -328,6 +334,7 @@ func (fd *faceDetector) ConfirmImageFaces(imageFaceIDs []int) {
 
 // RemoveImageFaces forgets the descriptors of deleted faces.
 func (fd *faceDetector) RemoveImageFaces(imageFaceIDs []int) {
+	fd.facesChanged()
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
@@ -359,22 +366,16 @@ func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) 
 		unlabeled[id] = true
 	}
 
-	rejected := map[int]map[int32]bool{}
-	var rejections []models.FaceRejection
-	if err := tx.Find(&rejections).Error; err != nil {
+	rejected, err := allRejections(tx)
+	if err != nil {
 		return nil, err
-	}
-	for _, r := range rejections {
-		if rejected[r.ImageFaceID] == nil {
-			rejected[r.ImageFaceID] = map[int32]bool{}
-		}
-		rejected[r.ImageFaceID][int32(r.FaceGroupID)] = true
 	}
 
 	named, err := namedFaceGroups(tx)
 	if err != nil {
 		return nil, err
 	}
+	learned := fd.learnedModels(tx)
 
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
@@ -399,6 +400,7 @@ func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) 
 			scope:      s.scope,
 			named:      named,
 			rejected:   rejected[s.imageFaceID],
+			learned:    learned,
 		})
 
 		if match >= 0 && match != s.faceGroupID {

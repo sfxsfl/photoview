@@ -206,6 +206,30 @@
       "search": "",
       "title": ""
     },
+    "clusters": {
+      "button": "",
+      "button_title": "",
+      "computing": "",
+      "description": "",
+      "done_merged_other": "",
+      "done_named_other": "",
+      "empty": "",
+      "faces_other": "",
+      "give_name": "",
+      "heading": "",
+      "info_other": "",
+      "is_suggestion": "",
+      "left_out": "",
+      "merge": "",
+      "merge_title": "",
+      "more": "",
+      "name": "",
+      "refresh": "",
+      "refresh_title": "",
+      "skip": "",
+      "summary": "",
+      "title": ""
+    },
     "face_action": {
       "confirm": "",
       "cover": "",
@@ -247,13 +271,29 @@
       "merge": "",
       "merge_hint": "",
       "pin": "",
-      "rename": ""
+      "rename": "",
+      "review": "",
+      "review_hint": ""
     },
     "recognize_unlabeled_faces_button": "未ラベルの顔を認識",
     "remove_unnamed": {
       "button_other": "",
       "confirm": "",
       "description_other": "",
+      "title": ""
+    },
+    "review": {
+      "description": "",
+      "done": "",
+      "empty": "",
+      "heading": "",
+      "hint": "",
+      "learned": "",
+      "not": "",
+      "not_learned": "",
+      "progress": "",
+      "submit_all_other": "",
+      "submit_mixed": "",
       "title": ""
     },
     "selection": {

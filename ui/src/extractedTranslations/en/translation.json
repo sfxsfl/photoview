@@ -212,6 +212,34 @@
       "search": "Name of the person",
       "title": "Assign to another person"
     },
+    "clusters": {
+      "button": "Group unknown people",
+      "button_title": "Unnamed people that look alike, to name in one go",
+      "computing": "Grouping the unnamed people… this takes up to a few minutes.",
+      "description": "Unnamed people whose faces look alike, the most faces first: probably one person each. Click a face that does not belong; then give the group a name, or confirm the suggested person.",
+      "done_merged_one": "{{count}} person merged",
+      "done_merged_other": "{{count}} people merged",
+      "done_named_one": "{{count}} face is {{name}}",
+      "done_named_other": "{{count}} faces are {{name}}",
+      "empty": "No unnamed people that look alike.",
+      "faces_one": "{{count}} face",
+      "faces_other": "{{count}} faces",
+      "give_name": "Give name",
+      "heading": "Who is this?",
+      "info_one": "{{count}} group, grouped {{time}}",
+      "info_other": "{{count}} groups, grouped {{time}}",
+      "is_suggestion": "This is {{name}}",
+      "left_out": "Left out",
+      "merge": "Only merge",
+      "merge_title": "One person without a name, to name later",
+      "more": "Load the next groups",
+      "name": "Name",
+      "refresh": "Group again",
+      "refresh_title": "Group again with the names given since",
+      "skip": "Skip",
+      "summary": "{{faces}} faces of {{people}} unnamed people",
+      "title": "Group unknown people"
+    },
     "face_action": {
       "confirm": "Yes, this is {{name}}",
       "cover": "Use as profile picture",
@@ -253,7 +281,9 @@
       "merge": "Same person as…",
       "merge_hint": "Combine this person with another one that shows the same person",
       "pin": "Show in menu",
-      "rename": "Change name"
+      "rename": "Change name",
+      "review": "Check faces",
+      "review_hint": "Check the faces face recognition gave this person, the most doubtful first"
     },
     "recognize_unlabeled_faces_button": "Recognize unlabeled faces",
     "remove_unnamed": {
@@ -263,6 +293,21 @@
       "description_one": "Take the {{count}} faces without a name off this photo? The {{named}} people with a name stay. The faces are not found on this photo again; other photos stay as they are.",
       "description_other": "Take the {{count}} faces without a name off this photo? The {{named}} people with a name stay. The faces are not found on this photo again; other photos stay as they are.",
       "title": "Remove faces without a name"
+    },
+    "review": {
+      "description": "These are the faces face recognition gave {{name}} that look the least like {{name}}. Click the ones that are not {{name}}; the others are confirmed. {{name}} is then recognized by the confirmed faces.",
+      "done": "{{right}} confirmed, {{wrong}} taken away from {{name}}",
+      "empty": "Nothing left to check: all faces of {{name}} are confirmed.",
+      "heading": "Is this {{name}}?",
+      "hint": "Click a face to mark it as wrong; click again to undo.",
+      "learned": "Learned recognition: learned from {{positives}} confirmed faces and {{negatives}} counter-examples, {{time}}",
+      "not": "Not {{name}}",
+      "not_learned": "No learned recognition yet: it needs at least 5 confirmed faces and 5 counter-examples, e.g. faces marked as not {{name}} or confirmed faces of other people. It is learned again about 5 minutes after changes.",
+      "progress": "{{confirmed}} confirmed, {{unconfirmed}} still to check",
+      "submit_all_one": "This is {{name}}",
+      "submit_all_other": "All {{count}} are {{name}}",
+      "submit_mixed": "{{wrong}} are not {{name}}, confirm the other {{right}}",
+      "title": "Check {{name}}"
     },
     "selection": {
       "clear": "Clear selection",

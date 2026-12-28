@@ -92,6 +92,16 @@ models:
         resolver: true
       years:
         resolver: true
+  ReviewFace:
+    model: github.com/photoview/photoview/api/graphql/models.ReviewFace
+  FaceReview:
+    model: github.com/photoview/photoview/api/graphql/models.FaceReview
+  FaceCluster:
+    model: github.com/photoview/photoview/api/graphql/models.FaceCluster
+  FaceClusterList:
+    model: github.com/photoview/photoview/api/graphql/models.FaceClusterList
+  LearnedModelInfo:
+    model: github.com/photoview/photoview/api/scanner/face_detection.LearnedModel
   LogEntry:
     model: github.com/photoview/photoview/api/log.Entry
   FaceAnalysisInfo:

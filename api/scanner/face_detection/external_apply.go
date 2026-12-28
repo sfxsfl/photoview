@@ -81,6 +81,8 @@ func (fd *faceDetector) applyExternal(db *gorm.DB, media *models.Media, model st
 	sort.SliceStable(found, func(i, j int) bool { return width(&found[i]) > width(&found[j]) })
 	faces := matchOldFaces(media.ID, scope, old, found)
 
+	learned := fd.learnedModels(db)
+
 	fd.mutex.Lock()
 	defer fd.mutex.Unlock()
 
@@ -152,6 +154,7 @@ func (fd *faceDetector) applyExternal(db *gorm.DB, media *models.Media, model st
 				small:      faces[i].found.small,
 				named:      named,
 				rejected:   notThese,
+				learned:    learned,
 			})
 			queried = append(queried, i)
 		}

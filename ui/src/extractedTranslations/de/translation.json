@@ -212,6 +212,34 @@
       "search": "Name der Person",
       "title": "Anderer Person zuordnen"
     },
+    "clusters": {
+      "button": "Unbekannte gruppieren",
+      "button_title": "Unbenannte Personen, die sich ähnlich sehen, auf einmal benennen",
+      "computing": "Die unbenannten Personen werden gruppiert … das dauert bis zu einigen Minuten.",
+      "description": "Unbenannte Personen, deren Gesichter sich ähneln, die mit den meisten Gesichtern zuerst: meist jeweils dieselbe Person. Klicke ein Gesicht an, das nicht dazugehört; dann gib der Gruppe einen Namen oder bestätige die vorgeschlagene Person.",
+      "done_merged_one": "{{count}} Person zusammengefasst",
+      "done_merged_other": "{{count}} Personen zusammengefasst",
+      "done_named_one": "{{count}} Gesicht ist {{name}}",
+      "done_named_other": "{{count}} Gesichter sind {{name}}",
+      "empty": "Keine unbenannten Personen, die sich ähnlich sehen.",
+      "faces_one": "{{count}} Gesicht",
+      "faces_other": "{{count}} Gesichter",
+      "give_name": "Benennen",
+      "heading": "Wer ist das?",
+      "info_one": "{{count}} Gruppe, gruppiert {{time}}",
+      "info_other": "{{count}} Gruppen, gruppiert {{time}}",
+      "is_suggestion": "Ist {{name}}",
+      "left_out": "Ausgelassen",
+      "merge": "Nur zusammenfassen",
+      "merge_title": "Eine Person ohne Namen, später benennen",
+      "more": "Nächste Gruppen laden",
+      "name": "Name",
+      "refresh": "Neu gruppieren",
+      "refresh_title": "Neu gruppieren, mit den seither vergebenen Namen",
+      "skip": "Überspringen",
+      "summary": "{{faces}} Gesichter von {{people}} unbenannten Personen",
+      "title": "Unbekannte gruppieren"
+    },
     "face_action": {
       "confirm": "Ja, ist {{name}}",
       "cover": "Als Profilbild verwenden",
@@ -253,7 +281,9 @@
       "merge": "Ist dieselbe Person wie…",
       "merge_hint": "Diese Person mit einer anderen vereinen, die dieselbe Person zeigt",
       "pin": "Im Menü anzeigen",
-      "rename": "Name ändern"
+      "rename": "Name ändern",
+      "review": "Gesichter prüfen",
+      "review_hint": "Die Gesichter prüfen, die die Gesichtserkennung dieser Person zugeordnet hat, die zweifelhaftesten zuerst"
     },
     "recognize_unlabeled_faces_button": "Nicht zugeordnete Gesichter erkennen",
     "remove_unnamed": {
@@ -263,6 +293,21 @@
       "description_one": "Das Gesicht ohne Namen von diesem Foto nehmen? Die {{named}} Personen mit Namen bleiben. Das Gesicht wird auf diesem Foto nicht wieder gefunden; andere Fotos bleiben, wie sie sind.",
       "description_other": "Die {{count}} Gesichter ohne Namen von diesem Foto nehmen? Die {{named}} Personen mit Namen bleiben. Die Gesichter werden auf diesem Foto nicht wieder gefunden; andere Fotos bleiben, wie sie sind.",
       "title": "Gesichter ohne Namen entfernen"
+    },
+    "review": {
+      "description": "Das sind die Gesichter, die die Gesichtserkennung {{name}} zugeordnet hat und die {{name}} am wenigsten ähnlich sehen. Klicke die an, die nicht {{name}} sind; die übrigen werden bestätigt. {{name}} wird danach an den bestätigten Gesichtern erkannt.",
+      "done": "{{right}} bestätigt, {{wrong}} von {{name}} entfernt",
+      "empty": "Nichts mehr zu prüfen: alle Gesichter von {{name}} sind bestätigt.",
+      "heading": "Ist das {{name}}?",
+      "hint": "Gesicht anklicken, um es als falsch zu markieren; nochmal klicken hebt es auf.",
+      "learned": "Lernende Erkennung: gelernt aus {{positives}} bestätigten Gesichtern und {{negatives}} Gegenbeispielen, {{time}}",
+      "not": "Nicht {{name}}",
+      "not_learned": "Noch keine lernende Erkennung: Sie braucht mindestens 5 bestätigte Gesichter und 5 Gegenbeispiele, z. B. als „nicht {{name}}“ markierte Gesichter oder bestätigte Gesichter anderer Personen. Nach Änderungen wird sie nach etwa 5 Minuten neu gelernt.",
+      "progress": "{{confirmed}} bestätigt, {{unconfirmed}} noch zu prüfen",
+      "submit_all_one": "Das ist {{name}}",
+      "submit_all_other": "Alle {{count}} sind {{name}}",
+      "submit_mixed": "{{wrong}} sind nicht {{name}}, die übrigen {{right}} bestätigen",
+      "title": "{{name}} prüfen"
     },
     "selection": {
       "clear": "Abwählen",

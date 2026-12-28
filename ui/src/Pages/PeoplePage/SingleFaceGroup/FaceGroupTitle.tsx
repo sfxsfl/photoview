@@ -6,6 +6,7 @@ import React, {
   KeyboardEventHandler,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
 import { isNil } from '../../../helpers/utils'
 import { Button, TextField } from '../../../primitives/form/Input'
 import { MY_FACES_QUERY, SET_GROUP_LABEL_MUTATION } from '../PeoplePage'
@@ -77,6 +78,7 @@ const FaceGroupTitle = ({
   controls,
 }: FaceGroupTitleProps) => {
   const { t } = useTranslation()
+  const navigate = useNavigate()
 
   const [editLabel, setEditLabel] = useState(false)
   const [inputValue, setInputValue] = useState(faceGroup?.label ?? '')
@@ -430,6 +432,20 @@ const FaceGroupTitle = ({
                 {t('people_page.person_action.merge', 'Same person as…')}
               </Button>
             </li>
+            {faceGroup?.label && (
+              <li>
+                <Button
+                  className="px-3"
+                  title={t(
+                    'people_page.person_action.review_hint',
+                    'Check the faces face recognition gave this person, the most doubtful first'
+                  )}
+                  onClick={() => navigate(`/people/${faceGroup.id}/review`)}
+                >
+                  {t('people_page.person_action.review', 'Check faces')}
+                </Button>
+              </li>
+            )}
             {faceGroup && (
               <li>
                 <Button
