@@ -170,7 +170,7 @@ type MediaSelectionInfo struct {
 	CanTrash bool `json:"canTrash"`
 	// Restore from the trash: the owners of the folders and admins
 	CanRestore bool `json:"canRestore"`
-	// Add and remove tags: the owners of the folders and admins
+	// Give tags: everybody signed in, as tags are their own
 	CanTag bool `json:"canTag"`
 	// The tags of the media the user can see, with how many of them have each
 	Tags []*TagCount `json:"tags"`
@@ -296,6 +296,8 @@ type Subscription struct {
 type TagCount struct {
 	Name  string `json:"name"`
 	Count int    `json:"count"`
+	// For marked photos: the user may take it away from some of them, their own and for admins those read from the files
+	CanRemove bool `json:"canRemove"`
 }
 
 // A group of media from the same album and the same day, that is grouped together in a timeline view

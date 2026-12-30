@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MediaType } from '../../../__generated__/globalTypes'
 import { MediaGalleryFields } from '../__generated__/MediaGalleryFields'
 import { SidebarContext } from '../../sidebar/Sidebar'
+import { MockedProvider } from '@apollo/client/testing'
 import PresentView from './PresentView'
 
 const makeMedia = (id: string): MediaGalleryFields => ({
@@ -29,6 +30,7 @@ const renderWithSidebar = (media: MediaGalleryFields) => {
   const setPinned = vi.fn()
   let content: React.ReactNode = null
 
+  // with the info panel open the photo shows the faces the panel loads
   const view = render(
     <SidebarContext.Provider
       value={{
@@ -39,7 +41,12 @@ const renderWithSidebar = (media: MediaGalleryFields) => {
       }}
     >
       <PresentView activeMedia={media} dispatchMedia={vi.fn()} />
-    </SidebarContext.Provider>
+    </SidebarContext.Provider>,
+    {
+      wrapper: ({ children }) => (
+        <MockedProvider mocks={[]}>{children}</MockedProvider>
+      ),
+    }
   )
 
   const rerender = (next: MediaGalleryFields, nextContent: React.ReactNode) => {

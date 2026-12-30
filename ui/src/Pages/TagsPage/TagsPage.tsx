@@ -1,0 +1,251 @@
+import React, { useState } from 'react'
+import { useMutation, useQuery } from '@apollo/client'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import Layout from '../../components/layout/Layout'
+import {
+  MY_TAGS_QUERY,
+  MY_USER_GROUPS_QUERY,
+  RECENT_TAGS_QUERY,
+  SHARE_TAG_MUTATION,
+} from '../../components/tags/tagQueries'
+import { tagLink } from '../../components/tags/TagInput'
+import { myTags } from '../../components/tags/__generated__/myTags'
+import {
+  recentTags,
+  recentTagsVariables,
+} from '../../components/tags/__generated__/recentTags'
+import { myUserGroups } from '../../components/tags/__generated__/myUserGroups'
+import {
+  shareTag,
+  shareTagVariables,
+} from '../../components/tags/__generated__/shareTag'
+import { TagInfoFields } from '../../components/tags/__generated__/TagInfoFields'
+
+/** How many tags the page shows as the ones given last */
+export const RECENT_TAGS = 10
+
+/**
+ * The tags matching the text: those starting with it first, then those
+ * containing it, each A to Z as given.
+ */
+export const filterTags = <T extends { name: string }>(
+  tags: T[],
+  text: string
+): T[] => {
+  const key = text.trim().toLowerCase()
+  if (key === '') return tags
+  const starting = tags.filter(tag => tag.name.toLowerCase().startsWith(key))
+  const containing = tags.filter(
+    tag =>
+      !tag.name.toLowerCase().startsWith(key) &&
+      tag.name.toLowerCase().includes(key)
+  )
+  return [...starting, ...containing]
+}
+
+/** Who sees the tag besides the user, in a few words */
+const TagVisibility = ({ tag }: { tag: TagInfoFields }) => {
+  const { t } = useTranslation()
+  const parts: string[] = []
+  if (tag.own) {
+    parts.push(
+      tag.sharedWith.length > 0
+        ? t('tags_page.shared_with', 'Shared with {{groups}}', {
+            groups: tag.sharedWith.map(group => group.name).join(', '),
+          })
+        : t('tags_page.private', 'Private')
+    )
+  }
+  if (tag.sharedBy.length > 0) {
+    parts.push(
+      t('tags_page.shared_by', 'From {{users}}', {
+        users: tag.sharedBy.join(', '),
+      })
+    )
+  }
+  if (tag.fromFile) {
+    parts.push(t('tags_page.from_file', 'From the files'))
+  }
+  return (
+    <span
+      className="text-sm text-gray-600 dark:text-gray-400"
+      data-testid="tag-visibility"
+    >
+      {parts.join(' · ')}
+    </span>
+  )
+}
+
+/** Share the user's tag with their groups, one checkbox each */
+const ShareTagGroups = ({ tag }: { tag: TagInfoFields }) => {
+  const { t } = useTranslation()
+  const { data } = useQuery<myUserGroups>(MY_USER_GROUPS_QUERY)
+  const [share, { loading, error }] = useMutation<shareTag, shareTagVariables>(
+    SHARE_TAG_MUTATION,
+    { refetchQueries: ['myTags', 'recentTags'] }
+  )
+  const groups = data?.myUserGroups ?? []
+  if (data && groups.length === 0) {
+    return (
+      <p className="text-sm text-gray-600 dark:text-gray-400">
+        {t('tags_page.no_groups', 'You are in no group to share it with.')}
+      </p>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      {groups.map(group => (
+        <label key={group.id} className="flex items-center gap-1 text-sm">
+          <input
+            type="checkbox"
+            disabled={loading}
+            checked={tag.sharedWith.some(shared => shared.id === group.id)}
+            onChange={event =>
+              share({
+                variables: {
+                  tag: tag.name,
+                  userGroupId: group.id,
+                  shared: event.target.checked,
+                },
+              }).catch(() => undefined)
+            }
+          />
+          {t('tags_page.share_with', 'Share with {{group}}', {
+            group: group.name,
+          })}
+        </label>
+      ))}
+      {error && (
+        <span role="alert" className="text-sm text-red-600">
+          {error.message}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** One tag: a link to its photos, who sees it, and sharing for the own ones */
+const TagRow = ({ tag }: { tag: TagInfoFields }) => {
+  const { t } = useTranslation()
+  const [sharing, setSharing] = useState(false)
+  return (
+    <li
+      className="py-2 border-b border-gray-100 dark:border-dark-border"
+      data-testid="tag-row"
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Link
+          to={tagLink(tag.name)}
+          className="rounded-full bg-blue-50 text-blue-900 dark:bg-[#1f2a37] dark:text-blue-100 px-3 py-0.5 hover:underline"
+        >
+          {tag.name}
+          <span className="ml-1 text-xs opacity-70">{tag.count}</span>
+        </Link>
+        <TagVisibility tag={tag} />
+        {tag.canShare && (
+          <button
+            type="button"
+            className="text-sm text-blue-700 dark:text-blue-300 hover:underline"
+            aria-expanded={sharing}
+            onClick={() => setSharing(!sharing)}
+          >
+            {t('tags_page.share', 'Share…')}
+          </button>
+        )}
+      </div>
+      {sharing && (
+        <div className="mt-2 ml-3">
+          <ShareTagGroups tag={tag} />
+        </div>
+      )}
+    </li>
+  )
+}
+
+/**
+ * The tags the user sees. The search field searches tags only: once it has
+ * the focus all of them are listed A to Z, and what is typed filters them.
+ * Before, the tags given last.
+ */
+const TagsPage = () => {
+  const { t } = useTranslation()
+  const [text, setText] = useState('')
+  const [listAll, setListAll] = useState(false)
+
+  const recent = useQuery<recentTags, recentTagsVariables>(RECENT_TAGS_QUERY, {
+    variables: { limit: RECENT_TAGS },
+  })
+  const all = useQuery<myTags>(MY_TAGS_QUERY, { skip: !listAll })
+
+  const showAll = listAll || text.trim() !== ''
+  const tags = showAll
+    ? filterTags(all.data?.myTags ?? [], text)
+    : recent.data?.recentTags ?? []
+  const loading = showAll ? all.loading : recent.loading
+
+  return (
+    <Layout title={t('tags_page.title', 'Tags')}>
+      <div className="max-w-3xl">
+        <input
+          type="search"
+          value={text}
+          onFocus={() => setListAll(true)}
+          onChange={e => {
+            setText(e.target.value)
+            setListAll(true)
+          }}
+          onKeyDown={e => {
+            if (e.key === 'Escape') {
+              setText('')
+              setListAll(false)
+              e.currentTarget.blur()
+            }
+          }}
+          placeholder={t('tags_page.search', 'Search tags')}
+          aria-label={t('tags_page.search', 'Search tags')}
+          data-testid="tags-search"
+          className="w-full px-3 py-2 rounded border border-gray-200 focus:outline-none focus:border-blue-300 dark:bg-dark-input-bg dark:border-dark-input-border dark:text-dark-input-text"
+        />
+        <div className="flex items-center justify-between mt-4 mb-1">
+          <h2 className="font-semibold text-lg">
+            {showAll
+              ? t('tags_page.all', 'All tags (A–Z)')
+              : t('tags_page.recent', 'Recently used')}
+          </h2>
+          {showAll && (
+            <button
+              type="button"
+              className="text-sm text-blue-700 dark:text-blue-300 hover:underline"
+              onClick={() => {
+                setText('')
+                setListAll(false)
+              }}
+            >
+              {t('tags_page.show_recent', 'Show recently used')}
+            </button>
+          )}
+        </div>
+        {!loading && tags.length === 0 && (
+          <p className="text-gray-600 dark:text-gray-400" role="status">
+            {showAll && text.trim() !== ''
+              ? t('tags_page.none_found', 'No tag matches "{{text}}".', {
+                  text: text.trim(),
+                })
+              : t(
+                  'tags_page.none',
+                  'No tags yet. Give photos tags in their info panel, or mark several photos and choose Tags.'
+                )}
+          </p>
+        )}
+        <ul data-testid={showAll ? 'all-tags' : 'recent-tags'}>
+          {tags.map(tag => (
+            <TagRow key={tag.name} tag={tag} />
+          ))}
+        </ul>
+      </div>
+    </Layout>
+  )
+}
+
+export default TagsPage

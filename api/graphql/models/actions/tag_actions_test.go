@@ -25,29 +25,59 @@ func TestNormalizeTags(t *testing.T) {
 	assert.Len(t, long, models.MaxTagLength)
 }
 
-func TestMediaTags(t *testing.T) {
-	f := newSelectionFixture(t)
-	a := f.media(t, &f.album, "a.jpg")
-	b := f.media(t, &f.subAlbum, "b.jpg")
-	foreign := f.media(t, &f.otherA, "foreign.jpg")
+// tagFixture: admin and owner are in the group Family, other is not. The
+// owner sees their folder and foreign.jpg of other, shared with them.
+type tagFixture struct {
+	*selectionFixture
+	family        *models.UserGroup
+	a, b, foreign *models.Media
+}
 
-	tagsOf := func(m *models.Media) []string {
-		tags, err := models.TagNamesOfMedia(f.db, []int{m.ID})
+func newTagFixture(t *testing.T) *tagFixture {
+	f := &tagFixture{selectionFixture: newSelectionFixture(t)}
+	f.a = f.media(t, &f.album, "a.jpg")
+	f.b = f.media(t, &f.subAlbum, "b.jpg")
+	f.foreign = f.media(t, &f.otherA, "foreign.jpg")
+	var err error
+	f.family, err = actions.CreateUserGroup(f.db, "Family")
+	require.NoError(t, err)
+	for _, user := range []*models.User{f.admin, f.owner} {
+		_, err = actions.UserGroupAddMember(f.db, f.family.ID, user.ID)
 		require.NoError(t, err)
-		return tags[m.ID]
 	}
+	_, err = actions.ShareMedia(f.db, f.other, f.foreign.ID, actions.ShareTarget{UserID: &f.owner.ID})
+	require.NoError(t, err)
+	return f
+}
 
-	t.Run("the owner tags several photos at once", func(t *testing.T) {
+// tagsOf are the tags the user sees on the photo
+func (f *tagFixture) tagsOf(t *testing.T, user *models.User, m *models.Media) []string {
+	tags, err := models.TagsOfMedia(f.db, user, []int{m.ID})
+	require.NoError(t, err)
+	names := []string{}
+	for _, tag := range tags[m.ID] {
+		names = append(names, tag.Name)
+	}
+	return names
+}
+
+func TestMediaTags(t *testing.T) {
+	f := newTagFixture(t)
+	a, b, foreign := f.a, f.b, f.foreign
+
+	t.Run("a user tags several photos at once, for themselves", func(t *testing.T) {
 		_, err := actions.AddMediaTags(f.db, f.owner, ids(a, b), []string{"Griechenland", "Urlaub 2018"})
 		require.NoError(t, err)
-		assert.Equal(t, []string{"Griechenland", "Urlaub 2018"}, tagsOf(a))
-		assert.Equal(t, []string{"Griechenland", "Urlaub 2018"}, tagsOf(b))
+		assert.Equal(t, []string{"Griechenland", "Urlaub 2018"}, f.tagsOf(t, f.owner, a))
+		assert.Equal(t, []string{"Griechenland", "Urlaub 2018"}, f.tagsOf(t, f.owner, b))
+		// private: not even the admin, who sees the photos, sees them
+		assert.Empty(t, f.tagsOf(t, f.admin, a))
 	})
 
 	t.Run("a tag in other case keeps the spelling it has, and is not added twice", func(t *testing.T) {
 		_, err := actions.AddMediaTags(f.db, f.owner, ids(a), []string{"griechenland", "  konfirmation "})
 		require.NoError(t, err)
-		assert.Equal(t, []string{"Griechenland", "konfirmation", "Urlaub 2018"}, tagsOf(a))
+		assert.Equal(t, []string{"Griechenland", "konfirmation", "Urlaub 2018"}, f.tagsOf(t, f.owner, a))
 	})
 
 	t.Run("an empty tag is refused", func(t *testing.T) {
@@ -55,51 +85,98 @@ func TestMediaTags(t *testing.T) {
 		assert.Error(t, err)
 	})
 
-	t.Run("others may not tag, and nothing changes", func(t *testing.T) {
-		_, err := actions.AddMediaTags(f.db, f.owner, ids(a, foreign), []string{"Frankreich"})
-		assert.Error(t, err)
-		assert.NotContains(t, tagsOf(a), "Frankreich")
-
-		_, err = actions.ShareMedia(f.db, f.other, foreign.ID, actions.ShareTarget{UserID: &f.owner.ID})
+	t.Run("everybody tags the photos they see, not others", func(t *testing.T) {
+		// foreign.jpg is shared with the owner
+		_, err := actions.AddMediaTags(f.db, f.owner, ids(foreign), []string{"Frankreich"})
 		require.NoError(t, err)
-		_, err = actions.AddMediaTags(f.db, f.owner, ids(foreign), []string{"Frankreich"})
-		assert.ErrorContains(t, err, "no tags were changed")
+		assert.Equal(t, []string{"Frankreich"}, f.tagsOf(t, f.owner, foreign))
+		assert.Empty(t, f.tagsOf(t, f.other, foreign))
+
+		// the other user does not see a.jpg
+		_, err = actions.AddMediaTags(f.db, f.other, ids(foreign, a), []string{"Paris"})
+		assert.Error(t, err)
+		assert.Empty(t, f.tagsOf(t, f.other, foreign))
 
 		canEdit, err := actions.CanEditTags(f.db, f.owner, foreign)
 		require.NoError(t, err)
-		assert.False(t, canEdit)
-		canEdit, err = actions.CanEditTags(f.db, f.owner, a)
-		require.NoError(t, err)
 		assert.True(t, canEdit)
-	})
-
-	t.Run("admins tag everywhere", func(t *testing.T) {
-		_, err := actions.AddMediaTags(f.db, f.admin, ids(foreign), []string{"Frankreich"})
+		canEdit, err = actions.CanEditTags(f.db, nil, foreign)
 		require.NoError(t, err)
-		assert.Equal(t, []string{"Frankreich"}, tagsOf(foreign))
+		assert.False(t, canEdit)
 	})
 
-	t.Run("suggestions: what the user can see, those starting with the text first", func(t *testing.T) {
-		// the owner sees foreign.jpg, shared with them
+	t.Run("the admin's tags are seen by the admin's groups, and only the admin removes them", func(t *testing.T) {
+		_, err := actions.AddMediaTags(f.db, f.admin, ids(a, foreign), []string{"Familienfest"})
+		require.NoError(t, err)
+		assert.Contains(t, f.tagsOf(t, f.owner, a), "Familienfest")
+		assert.Contains(t, f.tagsOf(t, f.owner, foreign), "Familienfest")
+		// not in Family
+		assert.Empty(t, f.tagsOf(t, f.other, foreign))
+
+		infos, err := models.TagsOfMedia(f.db, f.owner, ids(a))
+		require.NoError(t, err)
+		for _, info := range infos[a.ID] {
+			assert.Equal(t, info.Name != "Familienfest", info.CanRemove, info.Name)
+		}
+
+		_, err = actions.RemoveMediaTag(f.db, f.owner, ids(a), "familienfest")
+		require.NoError(t, err)
+		assert.Contains(t, f.tagsOf(t, f.owner, a), "Familienfest")
+	})
+
+	t.Run("a tag shared with a group is seen by its members", func(t *testing.T) {
+		info, err := actions.ShareTag(f.db, f.owner, "urlaub 2018", f.family.ID, true)
+		require.NoError(t, err)
+		assert.Equal(t, []int{f.family.ID}, info.SharedWithGroupIDs)
+		assert.Equal(t, []string{"Urlaub 2018"}, f.tagsOf(t, f.admin, b))
+		assert.NotContains(t, f.tagsOf(t, f.admin, a), "Griechenland")
+
+		// only their own tags, only with their groups
+		_, err = actions.ShareTag(f.db, f.owner, "Familienfest", f.family.ID, true)
+		assert.ErrorIs(t, err, actions.ErrTagNotOwn)
+		_, err = actions.ShareTag(f.db, f.other, "Urlaub 2018", f.family.ID, true)
+		assert.ErrorIs(t, err, actions.ErrTagNotOwn)
+		friends, err := actions.CreateUserGroup(f.db, "Friends")
+		require.NoError(t, err)
+		_, err = actions.ShareTag(f.db, f.owner, "Urlaub 2018", friends.ID, true)
+		assert.ErrorIs(t, err, actions.ErrTagShareGroup)
+
+		info, err = actions.ShareTag(f.db, f.owner, "Urlaub 2018", f.family.ID, false)
+		require.NoError(t, err)
+		assert.Empty(t, info.SharedWithGroupIDs)
+		assert.Empty(t, f.tagsOf(t, f.admin, b))
+	})
+
+	t.Run("tags read from the file are seen by everybody, only the admin removes them", func(t *testing.T) {
+		require.NoError(t, models.SetFileTags(f.db, foreign.ID, []string{"Eiffelturm"}))
+		assert.Contains(t, f.tagsOf(t, f.other, foreign), "Eiffelturm")
+		assert.Contains(t, f.tagsOf(t, f.owner, foreign), "Eiffelturm")
+		assert.Equal(t, []string{"Eiffelturm"}, f.tagsOf(t, nil, foreign))
+
+		_, err := actions.RemoveMediaTag(f.db, f.other, ids(foreign), "Eiffelturm")
+		require.NoError(t, err)
+		assert.Contains(t, f.tagsOf(t, f.other, foreign), "Eiffelturm")
+		_, err = actions.RemoveMediaTag(f.db, f.admin, ids(foreign), "Eiffelturm")
+		require.NoError(t, err)
+		assert.NotContains(t, f.tagsOf(t, f.other, foreign), "Eiffelturm")
+	})
+
+	t.Run("suggestions: what the user sees, those starting with the text first", func(t *testing.T) {
 		all, err := actions.TagSuggestions(f.db, f.owner, "", 0)
 		require.NoError(t, err)
-		assert.Equal(t, []string{"Griechenland", "Urlaub 2018", "Frankreich", "konfirmation"}, tagNames(all))
+		assert.Equal(t, []string{"Familienfest", "Griechenland", "Urlaub 2018", "Frankreich", "konfirmation"}, tagNames(all))
 		assert.Equal(t, 2, all[0].Count)
 
 		found, err := actions.TagSuggestions(f.db, f.owner, "REI", 0)
 		require.NoError(t, err)
 		assert.Equal(t, []string{"Frankreich"}, tagNames(found))
 
-		// konfirmation starts with k, Frankreich only has it
 		found, err = actions.TagSuggestions(f.db, f.owner, "k", 0)
 		require.NoError(t, err)
 		assert.Equal(t, []string{"konfirmation", "Frankreich"}, tagNames(found))
 
-		// a user who can see no photo gets no tag
-		password := "1234"
-		nobody, err := models.RegisterUser(f.db, "nobody", &password, false)
-		require.NoError(t, err)
-		none, err := actions.TagSuggestions(f.db, nobody, "", 0)
+		// the other user sees none of these
+		none, err := actions.TagSuggestions(f.db, f.other, "", 0)
 		require.NoError(t, err)
 		assert.Empty(t, none)
 
@@ -114,7 +191,8 @@ func TestMediaTags(t *testing.T) {
 		require.NoError(t, err)
 		assert.ElementsMatch(t, []string{"a.jpg", "b.jpg"}, mediaTitles(media))
 
-		media, err = actions.MediaWithTag(f.db, f.other, "Griechenland", nil)
+		// the admin sees the photos, not the owner's tag
+		media, err = actions.MediaWithTag(f.db, f.admin, "Griechenland", nil)
 		require.NoError(t, err)
 		assert.Empty(t, media)
 
@@ -125,32 +203,65 @@ func TestMediaTags(t *testing.T) {
 		assert.Equal(t, 2, result.Tags[0].Count)
 	})
 
-	t.Run("the selection tells its tags and whether they may be changed", func(t *testing.T) {
+	t.Run("the selection tells the tags the user sees; everybody may tag", func(t *testing.T) {
 		info, err := actions.MediaSelectionInfo(f.db, f.owner, ids(a, b))
 		require.NoError(t, err)
 		assert.True(t, info.CanTag)
-		assert.Equal(t, []string{"Griechenland", "Urlaub 2018", "konfirmation"}, tagNames(info.Tags))
-		assert.Equal(t, 1, info.Tags[2].Count)
+		assert.Equal(t, []string{"Griechenland", "Urlaub 2018", "Familienfest", "konfirmation"}, tagNames(info.Tags))
+		// the admin's Familienfest stays
+		for _, tag := range info.Tags {
+			assert.Equal(t, tag.Name != "Familienfest", tag.CanRemove, tag.Name)
+		}
 
 		info, err = actions.MediaSelectionInfo(f.db, f.owner, ids(a, foreign))
 		require.NoError(t, err)
-		assert.False(t, info.CanTag)
+		assert.True(t, info.CanTag)
 	})
 
-	t.Run("removes a tag from several photos", func(t *testing.T) {
+	t.Run("the tags page: all tags A to Z, the latest given first", func(t *testing.T) {
+		tags, err := actions.UserTags(f.db, f.owner)
+		require.NoError(t, err)
+		names := []string{}
+		for _, tag := range tags {
+			names = append(names, tag.Name)
+		}
+		assert.Equal(t, []string{"Familienfest", "Frankreich", "Griechenland", "konfirmation", "Urlaub 2018"}, names)
+		assert.False(t, tags[0].Own)
+		assert.False(t, tags[0].CanShare)
+		assert.Equal(t, []string{"admin"}, tags[0].SharedBy)
+		assert.True(t, tags[2].Own)
+		assert.True(t, tags[2].CanShare)
+		assert.Equal(t, 2, tags[2].Count)
+
+		// the admin's own tags are seen by their groups anyway
+		adminTags, err := actions.UserTags(f.db, f.admin)
+		require.NoError(t, err)
+		require.Len(t, adminTags, 1)
+		assert.Equal(t, []int{f.family.ID}, adminTags[0].SharedWithGroupIDs)
+		assert.False(t, adminTags[0].CanShare)
+
+		recent, err := actions.RecentTags(f.db, f.owner, 2)
+		require.NoError(t, err)
+		require.Len(t, recent, 2)
+		// own first, the latest given first: Frankreich after konfirmation
+		assert.Equal(t, "Frankreich", recent[0].Name)
+		assert.True(t, recent[0].Own && recent[1].Own)
+	})
+
+	t.Run("removes the user's tag from several photos", func(t *testing.T) {
 		_, err := actions.RemoveMediaTag(f.db, f.owner, ids(a, b), "urlaub 2018")
 		require.NoError(t, err)
-		assert.Equal(t, []string{"Griechenland", "konfirmation"}, tagsOf(a))
-		assert.Equal(t, []string{"Griechenland"}, tagsOf(b))
+		assert.Equal(t, []string{"Familienfest", "Griechenland", "konfirmation"}, f.tagsOf(t, f.owner, a))
+		assert.Equal(t, []string{"Griechenland"}, f.tagsOf(t, f.owner, b))
 	})
 
 	t.Run("reading the file replaces only the keywords of the file", func(t *testing.T) {
 		require.NoError(t, models.SetFileTags(f.db, b.ID, []string{"Kreta", "Griechenland"}))
-		assert.Equal(t, []string{"Griechenland", "Kreta"}, tagsOf(b))
+		assert.Equal(t, []string{"Griechenland", "Kreta"}, f.tagsOf(t, f.owner, b))
 
 		require.NoError(t, models.SetFileTags(f.db, b.ID, []string{"Rhodos"}))
 		// Griechenland was given in Photoview and stays
-		assert.Equal(t, []string{"Griechenland", "Rhodos"}, tagsOf(b))
+		assert.Equal(t, []string{"Griechenland", "Rhodos"}, f.tagsOf(t, f.owner, b))
 	})
 
 	t.Run("tags go with their photo", func(t *testing.T) {
@@ -159,6 +270,25 @@ func TestMediaTags(t *testing.T) {
 		require.NoError(t, f.db.Model(&models.MediaTag{}).Where("media_id = ?", b.ID).Count(&count).Error)
 		assert.Zero(t, count)
 	})
+}
+
+func TestMigrateTagOwners(t *testing.T) {
+	f := newTagFixture(t)
+	// given before tags had owners
+	require.NoError(t, f.db.Create(&models.MediaTag{MediaID: f.a.ID, Name: "Alt", NameKey: "alt"}).Error)
+	require.NoError(t, models.SetFileTags(f.db, f.a.ID, []string{"Datei"}))
+
+	require.NoError(t, models.MigrateTagOwners(f.db))
+	require.NoError(t, models.MigrateTagOwners(f.db))
+
+	var tags []models.MediaTag
+	require.NoError(t, f.db.Order("name").Find(&tags).Error)
+	require.Len(t, tags, 2)
+	require.NotNil(t, tags[0].OwnerUserID)
+	assert.Equal(t, f.admin.ID, *tags[0].OwnerUserID)
+	assert.Nil(t, tags[1].OwnerUserID)
+	// the admin's: seen by Family
+	assert.Equal(t, []string{"Alt", "Datei"}, f.tagsOf(t, f.owner, f.a))
 }
 
 func TestFolderAlbumID(t *testing.T) {

@@ -18,13 +18,19 @@ import {
 
 type TagSelectionDialogProps = {
   mediaIDs: string[]
-  /** the tags of the marked photos, with how many of them have each */
-  tags: { name: string; count: number }[]
+  /**
+   * the tags of the marked photos, with how many of them have each and
+   * whether the user may take them away
+   */
+  tags: { name: string; count: number; canRemove: boolean }[]
   open: boolean
   onClose(): void
 }
 
-/** Adds tags to all marked photos, or removes them from all */
+/**
+ * Adds the user's tags to all marked photos, or removes theirs from all; the
+ * tags of others only show.
+ */
 const TagSelectionDialog = ({
   mediaIDs,
   tags,
@@ -57,7 +63,7 @@ const TagSelectionDialog = ({
       title={t('tags.selection.title', 'Tags')}
       description={t(
         'tags.selection.description',
-        'Add a tag to the {{count}} marked photos, or remove one from all of them.',
+        'Add a tag to the {{count}} marked photos, or remove one of yours from all of them.',
         { count: mediaIDs.length }
       )}
       actions={[
@@ -95,8 +101,13 @@ const TagSelectionDialog = ({
                       })
                 }
                 disabled={busy}
-                onRemove={() =>
-                  remove({ variables: { mediaIds: mediaIDs, tag: tag.name } })
+                onRemove={
+                  tag.canRemove
+                    ? () =>
+                        remove({
+                          variables: { mediaIds: mediaIDs, tag: tag.name },
+                        })
+                    : undefined
                 }
               />
             ))}

@@ -139,9 +139,15 @@ const ExifDetails = ({ media }: ExifDetailsProps) => {
   }
 
   return (
-    <div>
-      <MetadataInfoContainer>{videoMetadataItems}</MetadataInfoContainer>
-      <MetadataInfoContainer>{exifItems}</MetadataInfoContainer>
+    // first in the info panel, under the title: lined up with the sections
+    // below it
+    <div className="px-4 pt-2" data-testid="sidebar-exif">
+      {videoMetadataItems.length > 0 && (
+        <MetadataInfoContainer>{videoMetadataItems}</MetadataInfoContainer>
+      )}
+      {exifItems.length > 0 && (
+        <MetadataInfoContainer>{exifItems}</MetadataInfoContainer>
+      )}
     </div>
   )
 }

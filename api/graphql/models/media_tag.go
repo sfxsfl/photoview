@@ -14,15 +14,76 @@ const MaxTagLength = 60
 
 // MediaTag is a short text given to a photo or video to find it by, like
 // "Griechenland" or "Konfirmation". Tags are compared without case: NameKey
-// is the lower case name. Tags read from the keywords in the file are marked
-// FromFile, so reading the file again replaces only them.
+// is the lower case name.
+//
+// A tag belongs to the user who gave it (OwnerUserID) and is theirs only,
+// unless they share it with a group (MediaTagShare); an admin's tags are seen
+// by the groups the admin is a member of. Tags read from the keywords in the
+// file have no owner and are marked FromFile: everybody who sees the photo
+// sees them, and reading the file again replaces only them.
 type MediaTag struct {
 	Model
-	MediaID  int    `gorm:"not null;uniqueIndex:idx_media_tags_media_key"`
-	Media    *Media `gorm:"constraint:OnDelete:CASCADE;"`
-	Name     string `gorm:"not null"`
-	NameKey  string `gorm:"not null;index;uniqueIndex:idx_media_tags_media_key"`
-	FromFile bool   `gorm:"not null;default:false"`
+	MediaID     int    `gorm:"not null;uniqueIndex:idx_media_tags_media_owner_key"`
+	Media       *Media `gorm:"constraint:OnDelete:CASCADE;"`
+	Name        string `gorm:"not null"`
+	NameKey     string `gorm:"not null;index;uniqueIndex:idx_media_tags_media_owner_key"`
+	FromFile    bool   `gorm:"not null;default:false"`
+	OwnerUserID *int   `gorm:"index;uniqueIndex:idx_media_tags_media_owner_key"`
+	OwnerUser   *User  `gorm:"constraint:OnDelete:CASCADE;"`
+}
+
+// MediaTagShare shows the owner's tag to the members of a group, on the
+// photos they can see themselves.
+type MediaTagShare struct {
+	Model
+	OwnerUserID int        `gorm:"not null;uniqueIndex:idx_media_tag_shares_owner_key_group"`
+	OwnerUser   *User      `gorm:"constraint:OnDelete:CASCADE;"`
+	NameKey     string     `gorm:"not null;uniqueIndex:idx_media_tag_shares_owner_key_group"`
+	UserGroupID int        `gorm:"not null;index;uniqueIndex:idx_media_tag_shares_owner_key_group"`
+	UserGroup   *UserGroup `gorm:"constraint:OnDelete:CASCADE;"`
+}
+
+// WhereTagVisible limits a query of media_tags to the tags the user sees:
+// those read from the files, their own, those of admins in a group with them
+// and those shared with one of their groups. Without a user, e.g. for a
+// shared link, only those read from the files.
+func WhereTagVisible(db *gorm.DB, query *gorm.DB, user *User) *gorm.DB {
+	if user == nil {
+		return query.Where("media_tags.from_file = ?", true)
+	}
+	myGroups := db.Table("user_group_members").Select("user_group_id").Where("user_id = ?", user.ID)
+	adminsWithMe := db.Table("users").Select("users.id").
+		Joins("JOIN user_group_members ON user_group_members.user_id = users.id").
+		Where("users.admin = ?", true).
+		Where("user_group_members.user_group_id IN (?)", myGroups)
+	sharedWithMe := db.Table("media_tag_shares").Select("1").
+		Where("media_tag_shares.owner_user_id = media_tags.owner_user_id").
+		Where("media_tag_shares.name_key = media_tags.name_key").
+		Where("media_tag_shares.user_group_id IN (?)", myGroups)
+	return query.Where(db.
+		Where("media_tags.from_file = ?", true).
+		Or("media_tags.owner_user_id = ?", user.ID).
+		Or("media_tags.owner_user_id IN (?)", adminsWithMe).
+		Or("EXISTS (?)", sharedWithMe))
+}
+
+// MigrateTagOwners gives the tags given before tags had owners to the first
+// admin, and drops the index that allowed a tag on a photo only once. It
+// does nothing once that is done.
+func MigrateTagOwners(db *gorm.DB) error {
+	if db.Migrator().HasIndex(&MediaTag{}, "idx_media_tags_media_key") {
+		if err := db.Migrator().DropIndex(&MediaTag{}, "idx_media_tags_media_key"); err != nil {
+			return err
+		}
+	}
+	var admin User
+	err := db.Where("admin = ?", true).Order("id").Limit(1).Find(&admin).Error
+	if err != nil || admin.ID == 0 {
+		return err
+	}
+	return db.Model(&MediaTag{}).
+		Where("owner_user_id IS NULL AND from_file = ?", false).
+		Update("owner_user_id", admin.ID).Error
 }
 
 // NormalizeTag trims a tag and joins its words with single spaces. It
@@ -56,25 +117,33 @@ func NormalizeTags(names []string) []string {
 	return tags
 }
 
-// existingTagNames returns for each key the spelling the tag already has,
-// so "griechenland" becomes "Griechenland" when that one exists.
-func existingTagNames(db *gorm.DB, keys []string) (map[string]string, error) {
+// existingTagNames returns for each key the spelling the tag already has
+// among the owner's tags and those read from files, so "griechenland"
+// becomes "Griechenland" when that one exists.
+func existingTagNames(db *gorm.DB, keys []string, ownerUserID *int) (map[string]string, error) {
 	names := map[string]string{}
 	if len(keys) == 0 {
 		return names, nil
 	}
+	query := db.Model(&MediaTag{}).Select("name_key, MIN(name) AS name").
+		Where("name_key IN ?", keys)
+	if ownerUserID != nil {
+		query = query.Where("owner_user_id = ? OR from_file = ?", *ownerUserID, true)
+	} else {
+		query = query.Where("from_file = ?", true)
+	}
 	var rows []struct{ NameKey, Name string }
-	err := db.Model(&MediaTag{}).Select("name_key, MIN(name) AS name").
-		Where("name_key IN ?", keys).Group("name_key").Scan(&rows).Error
+	err := query.Group("name_key").Scan(&rows).Error
 	for _, row := range rows {
 		names[row.NameKey] = row.Name
 	}
 	return names, err
 }
 
-// AddMediaTags gives the tags to every one of the media. A tag the media
-// has already stays as it is.
-func AddMediaTags(db *gorm.DB, mediaIDs []int, names []string, fromFile bool) error {
+// AddMediaTags gives the user's tags to every one of the media; without a
+// user they are tags read from the file. A tag the media has from the same
+// owner already stays as it is.
+func AddMediaTags(db *gorm.DB, mediaIDs []int, names []string, ownerUserID *int) error {
 	names = NormalizeTags(names)
 	if len(names) == 0 || len(mediaIDs) == 0 {
 		return nil
@@ -83,29 +152,59 @@ func AddMediaTags(db *gorm.DB, mediaIDs []int, names []string, fromFile bool) er
 	for i, name := range names {
 		keys[i] = strings.ToLower(name)
 	}
-	spelling, err := existingTagNames(db, keys)
+	spelling, err := existingTagNames(db, keys, ownerUserID)
 	if err != nil {
 		return err
+	}
+
+	// the unique index does not stop doubles without an owner, as NULLs
+	// differ: leave out those there are already
+	have := map[[2]any]bool{}
+	var existing []MediaTag
+	query := db.Select("media_id", "name_key").Where("media_id IN ? AND name_key IN ?", mediaIDs, keys)
+	if ownerUserID != nil {
+		query = query.Where("owner_user_id = ?", *ownerUserID)
+	} else {
+		query = query.Where("owner_user_id IS NULL")
+	}
+	if err := query.Find(&existing).Error; err != nil {
+		return err
+	}
+	for _, tag := range existing {
+		have[[2]any{tag.MediaID, tag.NameKey}] = true
 	}
 
 	tags := make([]MediaTag, 0, len(mediaIDs)*len(names))
 	for _, id := range mediaIDs {
 		for i, name := range names {
+			if have[[2]any{id, keys[i]}] {
+				continue
+			}
 			if existing, ok := spelling[keys[i]]; ok {
 				name = existing
 			}
-			tags = append(tags, MediaTag{MediaID: id, Name: name, NameKey: keys[i], FromFile: fromFile})
+			tags = append(tags, MediaTag{MediaID: id, Name: name, NameKey: keys[i], FromFile: ownerUserID == nil, OwnerUserID: ownerUserID})
 		}
+	}
+	if len(tags) == 0 {
+		return nil
 	}
 	return db.Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(tags, 500).Error
 }
 
-// RemoveMediaTag takes the tag from every one of the media.
-func RemoveMediaTag(db *gorm.DB, mediaIDs []int, name string) error {
+// RemoveMediaTag takes the user's tag from every one of the media; an admin
+// also takes it away where it was read from the file. Tags of others stay.
+func RemoveMediaTag(db *gorm.DB, user *User, mediaIDs []int, name string) error {
 	if len(mediaIDs) == 0 {
 		return nil
 	}
-	return db.Where("media_id IN ? AND name_key = ?", mediaIDs, TagKey(name)).Delete(&MediaTag{}).Error
+	query := db.Where("media_id IN ? AND name_key = ?", mediaIDs, TagKey(name))
+	if user.Admin {
+		query = query.Where("owner_user_id = ? OR from_file = ?", user.ID, true)
+	} else {
+		query = query.Where("owner_user_id = ?", user.ID)
+	}
+	return query.Delete(&MediaTag{}).Error
 }
 
 // SetFileTags replaces the tags of the media read from its file. Tags given
@@ -115,26 +214,55 @@ func SetFileTags(db *gorm.DB, mediaID int, keywords []string) error {
 		if err := tx.Where("media_id = ? AND from_file = ?", mediaID, true).Delete(&MediaTag{}).Error; err != nil {
 			return err
 		}
-		return AddMediaTags(tx, []int{mediaID}, keywords, true)
+		return AddMediaTags(tx, []int{mediaID}, keywords, nil)
 	})
 }
 
-// TagNamesOfMedia returns the tags of each media, sorted.
-func TagNamesOfMedia(db *gorm.DB, mediaIDs []int) (map[int][]string, error) {
-	result := map[int][]string{}
+// MediaTagInfo is a tag of a photo as the user sees it.
+type MediaTagInfo struct {
+	Name string
+	// Own: the user gave it
+	Own bool
+	// FromFile: read from the keywords in the file
+	FromFile bool
+	// CanRemove: the user may take it away, their own and, for an admin, those
+	// read from the file
+	CanRemove bool
+}
+
+// TagsOfMedia returns the tags the user sees on each media, sorted, each
+// name once.
+func TagsOfMedia(db *gorm.DB, user *User, mediaIDs []int) (map[int][]*MediaTagInfo, error) {
+	result := map[int][]*MediaTagInfo{}
 	if len(mediaIDs) == 0 {
 		return result, nil
 	}
 	var tags []MediaTag
-	if err := db.Select("media_id", "name").Where("media_id IN ?", mediaIDs).Find(&tags).Error; err != nil {
+	query := WhereTagVisible(db, db.Model(&MediaTag{}), user).
+		Select("media_tags.media_id", "media_tags.name", "media_tags.name_key", "media_tags.from_file", "media_tags.owner_user_id").
+		Where("media_tags.media_id IN ?", mediaIDs)
+	if err := query.Find(&tags).Error; err != nil {
 		return nil, err
 	}
+	byKey := map[int]map[string]*MediaTagInfo{}
 	for _, tag := range tags {
-		result[tag.MediaID] = append(result[tag.MediaID], tag.Name)
+		if byKey[tag.MediaID] == nil {
+			byKey[tag.MediaID] = map[string]*MediaTagInfo{}
+		}
+		info := byKey[tag.MediaID][tag.NameKey]
+		if info == nil {
+			info = &MediaTagInfo{Name: tag.Name}
+			byKey[tag.MediaID][tag.NameKey] = info
+			result[tag.MediaID] = append(result[tag.MediaID], info)
+		}
+		own := user != nil && tag.OwnerUserID != nil && *tag.OwnerUserID == user.ID
+		info.Own = info.Own || own
+		info.FromFile = info.FromFile || tag.FromFile
+		info.CanRemove = info.CanRemove || own || (tag.FromFile && user != nil && user.Admin)
 	}
 	for id := range result {
 		sort.Slice(result[id], func(i, j int) bool {
-			return strings.ToLower(result[id][i]) < strings.ToLower(result[id][j])
+			return strings.ToLower(result[id][i].Name) < strings.ToLower(result[id][j].Name)
 		})
 	}
 	return result, nil

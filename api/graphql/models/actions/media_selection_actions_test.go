@@ -102,7 +102,8 @@ func TestMediaSelectionInfo(t *testing.T) {
 
 		info, err := actions.MediaSelectionInfo(f.db, f.owner, ids(own, foreign))
 		require.NoError(t, err)
-		assert.Equal(t, &models.MediaSelectionInfo{Count: 2, Tags: []*models.TagCount{}}, info)
+		// tags are everybody's own: they tag what they see
+		assert.Equal(t, &models.MediaSelectionInfo{Count: 2, CanTag: true, Tags: []*models.TagCount{}}, info)
 	})
 
 	t.Run("trashed media may be restored, nothing else", func(t *testing.T) {

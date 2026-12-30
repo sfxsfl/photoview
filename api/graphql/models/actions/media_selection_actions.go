@@ -104,6 +104,7 @@ func MediaSelectionInfo(db *gorm.DB, user *models.User, mediaIDs []int) (*models
 	info.Tags = tags
 
 	info.CanMove, info.CanShare, info.CanTrash, info.CanRestore = true, true, true, true
+	// everybody gives their own tags to the photos they see
 	info.CanTag = true
 	rights := newAlbumRights(db, user)
 	for _, m := range media {
@@ -114,7 +115,6 @@ func MediaSelectionInfo(db *gorm.DB, user *models.User, mediaIDs []int) (*models
 		canChange := user.Admin || owns
 
 		info.CanMove = info.CanMove && canChange && !m.Trashed
-		info.CanTag = info.CanTag && canChange
 		// see CanManageMediaShares
 		info.CanShare = info.CanShare && canChange && !m.Trashed
 		// see TrashMedia: the owners of the folders and admins

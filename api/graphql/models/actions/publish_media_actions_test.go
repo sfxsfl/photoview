@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func reset(f *models.ImageFace) *models.ImageFace      { *f = models.ImageFace{}; return f }
-func resetMedia(m *models.Media) *models.Media         { *m = models.Media{}; return m }
+func reset(f *models.ImageFace) *models.ImageFace { *f = models.ImageFace{}; return f }
+func resetMedia(m *models.Media) *models.Media    { *m = models.Media{}; return m }
 
 // Stefan shares photos of himself from his own folder with the family: they
 // move into the family's Public folder, stay his to take back, and move back

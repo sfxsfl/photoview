@@ -103,7 +103,7 @@ const NavigationButton = styled(OverlayButton)<{ align: 'left' | 'right' }>`
 `
 
 type PresentNavigationOverlayProps = {
-  children?: React.ReactChild
+  children?: React.ReactNode
   dispatchMedia: React.Dispatch<GalleryAction>
   disableSaveCloseInHistory?: boolean
   onInfoClick?: () => void

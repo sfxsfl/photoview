@@ -8,6 +8,7 @@ package resolvers
 import (
 	"context"
 
+	api "github.com/photoview/photoview/api/graphql"
 	"github.com/photoview/photoview/api/graphql/auth"
 	"github.com/photoview/photoview/api/graphql/models"
 	"github.com/photoview/photoview/api/graphql/models/actions"
@@ -15,12 +16,25 @@ import (
 
 // Tags is the resolver for the tags field.
 func (r *mediaResolver) Tags(ctx context.Context, obj *models.Media) ([]string, error) {
-	tags, err := models.TagNamesOfMedia(r.DB(ctx), []int{obj.ID})
+	infos, err := r.TagInfos(ctx, obj)
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, len(infos))
+	for i, info := range infos {
+		names[i] = info.Name
+	}
+	return names, nil
+}
+
+// TagInfos is the resolver for the tagInfos field.
+func (r *mediaResolver) TagInfos(ctx context.Context, obj *models.Media) ([]*models.MediaTagInfo, error) {
+	tags, err := models.TagsOfMedia(r.DB(ctx), auth.UserFromContext(ctx), []int{obj.ID})
 	if err != nil {
 		return nil, err
 	}
 	if tags[obj.ID] == nil {
-		return []string{}, nil
+		return []*models.MediaTagInfo{}, nil
 	}
 	return tags[obj.ID], nil
 }
@@ -55,6 +69,15 @@ func (r *mutationResolver) RemoveMediaTag(ctx context.Context, mediaIds []int, t
 	return actions.RemoveMediaTag(r.DB(ctx), user, mediaIds, tag)
 }
 
+// ShareTag is the resolver for the shareTag field.
+func (r *mutationResolver) ShareTag(ctx context.Context, tag string, userGroupID int, shared bool) (*actions.TagInfo, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, auth.ErrUnauthorized
+	}
+	return actions.ShareTag(r.DB(ctx), user, tag, userGroupID, shared)
+}
+
 // TagSuggestions is the resolver for the tagSuggestions field.
 func (r *queryResolver) TagSuggestions(ctx context.Context, text *string, limit *int) ([]*models.TagCount, error) {
 	user := auth.UserFromContext(ctx)
@@ -81,3 +104,49 @@ func (r *queryResolver) MediaWithTag(ctx context.Context, tag string, paginate *
 
 	return actions.MediaWithTag(r.DB(ctx), user, tag, paginate)
 }
+
+// MyTags is the resolver for the myTags field.
+func (r *queryResolver) MyTags(ctx context.Context) ([]*actions.TagInfo, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, auth.ErrUnauthorized
+	}
+	return actions.UserTags(r.DB(ctx), user)
+}
+
+// RecentTags is the resolver for the recentTags field.
+func (r *queryResolver) RecentTags(ctx context.Context, limit *int) ([]*actions.TagInfo, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, auth.ErrUnauthorized
+	}
+	l := 10
+	if limit != nil {
+		l = *limit
+	}
+	return actions.RecentTags(r.DB(ctx), user, l)
+}
+
+// MyUserGroups is the resolver for the myUserGroups field.
+func (r *queryResolver) MyUserGroups(ctx context.Context) ([]*models.UserGroup, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, auth.ErrUnauthorized
+	}
+	return actions.UserGroupsOfUser(r.DB(ctx), user)
+}
+
+// SharedWith is the resolver for the sharedWith field.
+func (r *tagInfoResolver) SharedWith(ctx context.Context, obj *actions.TagInfo) ([]*models.UserGroup, error) {
+	groups := []*models.UserGroup{}
+	if len(obj.SharedWithGroupIDs) == 0 {
+		return groups, nil
+	}
+	err := r.DB(ctx).Where("id IN ?", obj.SharedWithGroupIDs).Order("name").Find(&groups).Error
+	return groups, err
+}
+
+// TagInfo returns api.TagInfoResolver implementation.
+func (r *Resolver) TagInfo() api.TagInfoResolver { return &tagInfoResolver{r} }
+
+type tagInfoResolver struct{ *Resolver }

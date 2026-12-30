@@ -18,7 +18,11 @@ import {
   removeMediaTagVariables,
 } from './__generated__/removeMediaTag'
 
-/** The tags of a photo in its sidebar: links to their photos, editable by the owners */
+/**
+ * The tags of a photo the user sees in its sidebar, links to their photos.
+ * Everybody adds their own; they take away only theirs, and an admin those
+ * read from the file.
+ */
 const MediaSidebarTags = ({ mediaID }: { mediaID: string }) => {
   const { t } = useTranslation()
   const [error, setError] = useState<string | null>(null)
@@ -33,7 +37,7 @@ const MediaSidebarTags = ({ mediaID }: { mediaID: string }) => {
   >(ADD_MEDIA_TAGS_MUTATION, {
     onError,
     onCompleted: () => setError(null),
-    refetchQueries: ['tagSuggestions'],
+    refetchQueries: ['tagSuggestions', 'myTags', 'recentTags'],
   })
   const [remove, { loading: removing }] = useMutation<
     removeMediaTag,
@@ -41,7 +45,7 @@ const MediaSidebarTags = ({ mediaID }: { mediaID: string }) => {
   >(REMOVE_MEDIA_TAG_MUTATION, {
     onError,
     onCompleted: () => setError(null),
-    refetchQueries: ['tagSuggestions'],
+    refetchQueries: ['tagSuggestions', 'myTags', 'recentTags'],
   })
 
   const media = data?.media
@@ -55,15 +59,18 @@ const MediaSidebarTags = ({ mediaID }: { mediaID: string }) => {
       </h2>
       {media.tags.length > 0 && (
         <ul className="flex flex-wrap gap-2 mb-2">
-          {media.tags.map(tag => (
+          {media.tagInfos.map(tag => (
             <TagChip
-              key={tag}
-              name={tag}
-              link={tagLink(tag)}
+              key={tag.name}
+              name={tag.name}
+              link={tagLink(tag.name)}
               disabled={busy}
               onRemove={
-                media.canEditTags
-                  ? () => remove({ variables: { mediaIds: [media.id], tag } })
+                tag.canRemove
+                  ? () =>
+                      remove({
+                        variables: { mediaIds: [media.id], tag: tag.name },
+                      })
                   : undefined
               }
             />

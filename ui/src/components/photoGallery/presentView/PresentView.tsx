@@ -8,6 +8,7 @@ import { closePresentModeAction, GalleryAction } from '../mediaGalleryReducer'
 import { MediaGalleryFields } from '../__generated__/MediaGalleryFields'
 import { SidebarContext } from '../../sidebar/Sidebar'
 import MediaSidebar from '../../sidebar/MediaSidebar/MediaSidebar'
+import { PresentMediaFaces } from '../../facesOverlay/PresentFacesOverlay'
 
 const StyledContainer = styled.div<{ $besidePanel: boolean }>`
   position: fixed;
@@ -205,6 +206,8 @@ const PresentView = ({
     infoOpenRef.current = infoOpen
   }, [infoOpen])
 
+  const infoShown = infoOpen && sidebarContent != null
+
   useEffect(
     () => () => {
       // Leaving the viewer with the info panel open would otherwise leave it
@@ -231,7 +234,7 @@ const PresentView = ({
     // was built from activeMedia at the moment the panel was opened, and
     // otherwise keeps showing that same image after navigating away.
     if (infoOpen) {
-      updateSidebar(<MediaSidebar media={activeMedia} />)
+      updateSidebar(<MediaSidebar media={activeMedia} hidePreview />)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMedia])
@@ -340,7 +343,7 @@ const PresentView = ({
         disableSaveCloseInHistory={disableSaveCloseInHistory}
         onInfoClick={() => {
           setInfoOpen(true)
-          updateSidebar(<MediaSidebar media={activeMedia} />)
+          updateSidebar(<MediaSidebar media={activeMedia} hidePreview />)
           // Pinned, so a wide screen lays the panel out beside the photo.
           // Unpinning it drops back to the panel overlaying the photo, and on
           // a phone, where pinning has no layout of its own, it overlays
@@ -349,6 +352,7 @@ const PresentView = ({
         }}
       >
         <PresentMedia media={activeMedia} imageLoaded={imageLoaded} />
+        {infoShown && <PresentMediaFaces media={activeMedia} />}
       </PresentNavigationOverlay>
     </StyledContainer>
   )

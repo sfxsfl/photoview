@@ -11,6 +11,10 @@ export interface mediaSelectionInfo_mediaSelectionInfo_tags {
   __typename: 'TagCount'
   name: string
   count: number
+  /**
+   * For marked photos: the user may take it away from some of them, their own and for admins those read from the files
+   */
+  canRemove: boolean
 }
 
 export interface mediaSelectionInfo_mediaSelectionInfo {

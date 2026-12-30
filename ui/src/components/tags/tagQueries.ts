@@ -14,6 +14,12 @@ export const ADD_MEDIA_TAGS_MUTATION = gql`
     addMediaTags(mediaIds: $mediaIds, tags: $tags) {
       id
       tags
+      tagInfos {
+        name
+        own
+        fromFile
+        canRemove
+      }
     }
   }
 `
@@ -23,6 +29,12 @@ export const REMOVE_MEDIA_TAG_MUTATION = gql`
     removeMediaTag(mediaIds: $mediaIds, tag: $tag) {
       id
       tags
+      tagInfos {
+        name
+        own
+        fromFile
+        canRemove
+      }
     }
   }
 `
@@ -32,6 +44,12 @@ export const MEDIA_TAGS_QUERY = gql`
     media(id: $id) {
       id
       tags
+      tagInfos {
+        name
+        own
+        fromFile
+        canRemove
+      }
       canEditTags
     }
   }
@@ -42,6 +60,58 @@ export const MEDIA_FOLDER_QUERY = gql`
     media(id: $id) {
       id
       folderAlbumId
+    }
+  }
+`
+
+/** A tag on the tags page */
+export const TAG_INFO_FRAGMENT = gql`
+  fragment TagInfoFields on TagInfo {
+    name
+    count
+    own
+    fromFile
+    canShare
+    sharedBy
+    sharedWith {
+      id
+      name
+    }
+  }
+`
+
+export const MY_TAGS_QUERY = gql`
+  ${TAG_INFO_FRAGMENT}
+  query myTags {
+    myTags {
+      ...TagInfoFields
+    }
+  }
+`
+
+export const RECENT_TAGS_QUERY = gql`
+  ${TAG_INFO_FRAGMENT}
+  query recentTags($limit: Int) {
+    recentTags(limit: $limit) {
+      ...TagInfoFields
+    }
+  }
+`
+
+export const MY_USER_GROUPS_QUERY = gql`
+  query myUserGroups {
+    myUserGroups {
+      id
+      name
+    }
+  }
+`
+
+export const SHARE_TAG_MUTATION = gql`
+  ${TAG_INFO_FRAGMENT}
+  mutation shareTag($tag: String!, $userGroupId: ID!, $shared: Boolean!) {
+    shareTag(tag: $tag, userGroupId: $userGroupId, shared: $shared) {
+      ...TagInfoFields
     }
   }
 `

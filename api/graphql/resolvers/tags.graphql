@@ -2,12 +2,44 @@
 type TagCount {
   name: String!
   count: Int!
+  "For marked photos: the user may take it away from some of them, their own and for admins those read from the files"
+  canRemove: Boolean!
+}
+
+"A tag of a photo as the user sees it"
+type MediaTagInfo {
+  name: String!
+  "The user gave it"
+  own: Boolean!
+  "Read from the keywords in the file"
+  fromFile: Boolean!
+  "The user may take it away: their own, and for admins those read from the file"
+  canRemove: Boolean!
+}
+
+"A tag the user sees, for the tags page"
+type TagInfo {
+  name: String!
+  "How many photos the user sees have it"
+  count: Int!
+  "The user gave it"
+  own: Boolean!
+  "Read from the keywords in files"
+  fromFile: Boolean!
+  "The groups that see the user's tag; for an admin all of their groups"
+  sharedWith: [UserGroup!]!
+  "The user may share it with their groups tag by tag: their own, unless they are an admin"
+  canShare: Boolean!
+  "The other users whose tag it is"
+  sharedBy: [String!]!
 }
 
 extend type Media {
-  "The tags of the media, like 'Griechenland' or 'Konfirmation', sorted"
+  "The tags the user sees on the media, like 'Griechenland' or 'Konfirmation', sorted"
   tags: [String!]!
-  "Whether the user may add and remove tags: the owners of its folder and admins"
+  "The tags the user sees on the media, with whether they may take them away"
+  tagInfos: [MediaTagInfo!]!
+  "Whether the user may give the media tags: everybody signed in who sees it"
   canEditTags: Boolean!
   """
   The album of the folder holding the media, if the user may open it; null
@@ -17,7 +49,7 @@ extend type Media {
 }
 
 extend type MediaSelectionInfo {
-  "Add and remove tags: the owners of the folders and admins"
+  "Give tags: everybody signed in, as tags are their own"
   canTag: Boolean!
   "The tags of the media the user can see, with how many of them have each"
   tags: [TagCount!]!
@@ -34,12 +66,24 @@ extend type Query {
 
   "The photos and videos the user can see that have the tag, the newest first"
   mediaWithTag(tag: String!, paginate: Pagination): [Media!]! @isAuthorized
+
+  "All tags the user sees, A to Z"
+  myTags: [TagInfo!]! @isAuthorized
+
+  "The tags given last, the user's own first"
+  recentTags(limit: Int): [TagInfo!]! @isAuthorized
+
+  "The groups the user is a member of, to share tags with"
+  myUserGroups: [UserGroup!]! @isAuthorized
 }
 
 extend type Mutation {
-  "Give the tags to all of the media. Nothing changes if the user may not tag one of them."
+  "Give the user's tags to all of the media. Nothing changes if the user does not see one of them."
   addMediaTags(mediaIds: [ID!]!, tags: [String!]!): [Media!]! @isAuthorized
 
-  "Take the tag from all of the media. Nothing changes if the user may not tag one of them."
+  "Take the user's tag from all of the media; admins also the tag read from the files. Tags of others stay."
   removeMediaTag(mediaIds: [ID!]!, tag: String!): [Media!]! @isAuthorized
+
+  "Show the user's tag to the members of one of their groups, or stop doing so"
+  shareTag(tag: String!, userGroupId: ID!, shared: Boolean!): TagInfo! @isAuthorized
 }

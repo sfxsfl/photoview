@@ -158,7 +158,7 @@
       "result_type": {
         "albums": "Alben",
         "media": "Medien",
-        "tags": "Stichwörter"
+        "tags": "Tags"
       }
     }
   },
@@ -528,7 +528,7 @@
       "rotate": "Drehen",
       "share": "Teilen",
       "slideshow": "Diashow",
-      "tags": "Stichwörter",
+      "tags": "Tags",
       "trash": "Papierkorb",
       "unfavorite": "Kein Favorit"
     },
@@ -991,6 +991,7 @@
     "settings": "Einstellungen",
     "shared_by_me": "Teilen →",
     "shared_with_me": "→ Geteilt",
+    "tags": "Tags",
     "trash": "Papierkorb"
   },
   "slideshow": {
@@ -1006,25 +1007,41 @@
   "tags": {
     "input": {
       "add": "Hinzufügen",
-      "label": "Neues Stichwort",
+      "label": "Neuer Tag",
       "placeholder": "z. B. Griechenland, Urlaub 2018"
     },
     "page": {
-      "empty": "Kein Foto hat dieses Stichwort.",
-      "kind": "Stichwort"
+      "empty": "Kein Foto hat diesen Tag.",
+      "kind": "Tag"
     },
-    "remove": "Stichwort {{name}} entfernen",
+    "remove": "Tag {{name}} entfernen",
     "selection": {
       "all": "alle",
-      "description_one": "Füge dem markierten Foto ein Stichwort hinzu oder entferne eines.",
-      "description_other": "Füge den {{count}} markierten Fotos ein Stichwort hinzu oder entferne eines von allen.",
+      "description_one": "Füge dem markierten Foto einen Tag hinzu oder entferne einen deiner Tags.",
+      "description_other": "Füge den {{count}} markierten Fotos einen Tag hinzu oder entferne einen deiner Tags von allen.",
       "done": "Fertig",
-      "none": "Die markierten Fotos haben noch keine Stichwörter.",
+      "none": "Die markierten Fotos haben noch keine Tags.",
       "some_one": "{{count}} von {{total}}",
       "some_other": "{{count}} von {{total}}",
-      "title": "Stichwörter"
+      "title": "Tags"
     },
-    "title": "Stichwörter"
+    "title": "Tags"
+  },
+  "tags_page": {
+    "all": "Alle Tags (A–Z)",
+    "from_file": "Aus den Dateien",
+    "no_groups": "Du bist in keiner Gruppe, mit der du ihn teilen könntest.",
+    "none": "Noch keine Tags. Vergib Tags im Info-Bereich eines Fotos, oder markiere mehrere Fotos und wähle Tags.",
+    "none_found": "Kein Tag passt zu „{{text}}“.",
+    "private": "Privat",
+    "recent": "Zuletzt verwendet",
+    "search": "Tags durchsuchen",
+    "share": "Teilen…",
+    "share_with": "Mit {{group}} teilen",
+    "shared_by": "Von {{users}}",
+    "shared_with": "Geteilt mit {{groups}}",
+    "show_recent": "Zuletzt verwendete zeigen",
+    "title": "Tags"
   },
   "timeline_filter": {
     "date": {

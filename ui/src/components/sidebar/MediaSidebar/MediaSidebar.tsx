@@ -254,8 +254,8 @@ const SidebarContent = ({ media, hidePreview }: SidebarContentProps) => {
           </div>
         )}
       </div>
-      <MediaSidebarRotate media={media} />
       <ExifDetails media={media} />
+      <MediaSidebarRotate media={media} />
       {albumPath}
       <MediaSidebarPeople media={media} />
       <MediaSidebarTags mediaID={media.id} />

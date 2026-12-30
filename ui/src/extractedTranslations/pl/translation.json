@@ -1101,6 +1101,7 @@
     "settings": "Ustawienia",
     "shared_by_me": "",
     "shared_with_me": "",
+    "tags": "",
     "trash": ""
   },
   "slideshow": {
@@ -1140,6 +1141,22 @@
       "some_other": "",
       "title": ""
     },
+    "title": ""
+  },
+  "tags_page": {
+    "all": "",
+    "from_file": "",
+    "no_groups": "",
+    "none": "",
+    "none_found": "",
+    "private": "",
+    "recent": "",
+    "search": "",
+    "share": "",
+    "share_with": "",
+    "shared_by": "",
+    "shared_with": "",
+    "show_recent": "",
     "title": ""
   },
   "timeline_filter": {

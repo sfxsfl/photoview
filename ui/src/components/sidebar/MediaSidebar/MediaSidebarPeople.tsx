@@ -14,6 +14,10 @@ import { Button } from '../../../primitives/form/Input'
 import { ArrowPopoverPanel } from '../Sharing'
 import { tailwindClassNames } from '../../../helpers/utils'
 import AssignFacesModal from '../../../Pages/PeoplePage/SingleFaceGroup/AssignFacesModal'
+import {
+  setHighlightedFace,
+  useHighlightedFace,
+} from '../../facesOverlay/faceHighlight'
 import AddPeopleModal from '../../../Pages/PeoplePage/SingleFaceGroup/AddPeopleModal'
 import {
   CONFIRM_IMAGE_FACES_MUTATION,
@@ -228,11 +232,19 @@ const MediaSidebarPerson = ({
 }: MediaSidebarFaceProps) => {
   const { t } = useTranslation()
   const link = `/people/${face.faceGroup.id}`
+  // pointed at here or on the big photo beside the panel
+  const marked = useHighlightedFace() === face.id
 
   return (
     <li
-      className="flex flex-col items-center min-w-0"
+      className={`flex flex-col items-center min-w-0 rounded-lg p-1 transition-colors ${
+        marked ? 'bg-blue-100 dark:bg-blue-900/50' : ''
+      }`}
       data-testid="sidebar-person"
+      data-face-id={face.id}
+      data-marked={marked || undefined}
+      onMouseEnter={() => setHighlightedFace(face.id)}
+      onMouseLeave={() => setHighlightedFace(null)}
     >
       <Link to={link}>
         <FaceCircleImage imageFace={face} selectable={true} size="92px" />
@@ -445,7 +457,6 @@ const MediaSidebarPersonCollections = ({
 const MediaSidebarPeople = ({ media }: MediaSidebarFacesProps) => {
   const { t } = useTranslation()
   const [adding, setAdding] = useState(false)
-  const client = useApolloClient()
 
   const faces = media.faces ?? []
   const canEdit = media.canEditFaces === true

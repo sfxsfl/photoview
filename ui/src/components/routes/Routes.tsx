@@ -86,6 +86,7 @@ const PersonCollectionPage = React.lazy(
 )
 
 const TagPage = React.lazy(() => import('../../Pages/TagPage/TagPage'))
+const TagsPage = React.lazy(() => import('../../Pages/TagsPage/TagsPage'))
 
 const Routes = () => {
   const { t } = useTranslation()
@@ -201,6 +202,10 @@ const Routes = () => {
     {
       path: '/tag/:name',
       element: authorized(<TagPage />),
+    },
+    {
+      path: '/tags',
+      element: authorized(<TagsPage />),
     },
     {
       // for backwards-compatibility

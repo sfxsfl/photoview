@@ -199,6 +199,7 @@ var database_models []interface{} = []interface{}{
 	&models.PersonCollectionMedia{},
 	&models.FolderSetting{},
 	&models.MediaTag{},
+	&models.MediaTagShare{},
 }
 
 func MigrateDatabase(db *gorm.DB) error {
@@ -261,6 +262,11 @@ func MigrateDatabase(db *gorm.DB) error {
 
 	// Thumbs.db and the like, which earlier scans took for photos
 	models.DeleteSystemFileMedia(db)
+
+	// tags given before tags had owners are the admin's
+	if err := models.MigrateTagOwners(db); err != nil {
+		log.Printf("Could not give the tags their owners: %v\n", err)
+	}
 
 	return nil
 }

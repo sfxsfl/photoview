@@ -991,6 +991,7 @@
     "settings": "Settings",
     "shared_by_me": "Sharing →",
     "shared_with_me": "→ Shared",
+    "tags": "Tags",
     "trash": "Trash"
   },
   "slideshow": {
@@ -1024,6 +1025,22 @@
       "some_other": "{{count}} of {{total}}",
       "title": "Tags"
     },
+    "title": "Tags"
+  },
+  "tags_page": {
+    "all": "All tags (A–Z)",
+    "from_file": "From the files",
+    "no_groups": "You are in no group to share it with.",
+    "none": "No tags yet. Give photos tags in their info panel, or mark several photos and choose Tags.",
+    "none_found": "No tag matches \"{{text}}\".",
+    "private": "Private",
+    "recent": "Recently used",
+    "search": "Search tags",
+    "share": "Share…",
+    "share_with": "Share with {{group}}",
+    "shared_by": "From {{users}}",
+    "shared_with": "Shared with {{groups}}",
+    "show_recent": "Show recently used",
     "title": "Tags"
   },
   "timeline_filter": {

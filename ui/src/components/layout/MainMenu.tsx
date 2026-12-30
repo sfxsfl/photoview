@@ -158,6 +158,20 @@ export const MainMenu = ({ footer }: MainMenuProps) => {
           />
         ) : null}
         <MenuButton
+          to="/tags"
+          exact={false}
+          label={t('sidemenu.tags', 'Tags')}
+          background="#f49ab8"
+          activeClasses="ring-[#fdeef3] bg-[#fdeef3] dark:ring-[#24161b] dark:bg-[#24161b]"
+          // the phone's tab bar has no room left for it
+          className="hidden lg:block focus:ring-pink-200 dark:focus:ring-[#8a3d57]"
+          icon={
+            <svg viewBox="0 0 24 24" fill="white">
+              <path d="M11.6,2 L20,2 C21.1,2 22,2.9 22,4 L22,12.4 C22,12.9 21.8,13.4 21.4,13.8 L13.8,21.4 C13,22.2 11.8,22.2 11,21.4 L2.6,13 C1.8,12.2 1.8,11 2.6,10.2 L10.2,2.6 C10.6,2.2 11.1,2 11.6,2 Z M17,5 C15.9,5 15,5.9 15,7 C15,8.1 15.9,9 17,9 C18.1,9 19,8.1 19,7 C19,5.9 18.1,5 17,5 Z"></path>
+            </svg>
+          }
+        />
+        <MenuButton
           to="/shared"
           exact
           label={t('sidemenu.shared_with_me', '→ Shared')}

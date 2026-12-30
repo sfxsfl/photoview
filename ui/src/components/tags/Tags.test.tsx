@@ -101,7 +101,19 @@ const renderGallery = (mocks: MockedResponse[]) =>
     </MockedProvider>
   )
 
-const info = (tags: { name: string; count: number }[]): MockedResponse => ({
+/** The tags of a photo as the user sees them, all their own unless told */
+const tagInfos = (names: string[], canRemove = true) =>
+  names.map(name => ({
+    __typename: 'MediaTagInfo',
+    name,
+    own: canRemove,
+    fromFile: false,
+    canRemove,
+  }))
+
+const info = (
+  tags: { name: string; count: number; canRemove?: boolean }[]
+): MockedResponse => ({
   request: {
     query: MEDIA_SELECTION_INFO_QUERY,
     variables: { mediaIds: ['1', '2'] },
@@ -116,7 +128,11 @@ const info = (tags: { name: string; count: number }[]): MockedResponse => ({
         canTrash: false,
         canRestore: false,
         canTag: true,
-        tags: tags.map(tag => ({ __typename: 'TagCount', ...tag })),
+        tags: tags.map(tag => ({
+          __typename: 'TagCount',
+          canRemove: true,
+          ...tag,
+        })),
       },
     },
   },
@@ -130,6 +146,7 @@ describe('tags of marked photos', () => {
           __typename: 'Media',
           id: m.id,
           tags: ['Griechenland', 'Urlaub 2018'],
+          tagInfos: tagInfos(['Griechenland', 'Urlaub 2018']),
         })),
       },
     }))
@@ -139,6 +156,7 @@ describe('tags of marked photos', () => {
           __typename: 'Media',
           id: m.id,
           tags: ['Griechenland'],
+          tagInfos: tagInfos(['Griechenland']),
         })),
       },
     }))
@@ -268,10 +286,22 @@ describe('right-click menu', () => {
 })
 
 describe('tags in the sidebar', () => {
-  const tagsOf = (canEditTags: boolean, tags: string[]): MockedResponse => ({
+  const tagsOf = (
+    canEditTags: boolean,
+    tags: string[],
+    infos = tagInfos(tags, canEditTags)
+  ): MockedResponse => ({
     request: { query: MEDIA_TAGS_QUERY, variables: { id: '5' } },
     result: {
-      data: { media: { __typename: 'Media', id: '5', tags, canEditTags } },
+      data: {
+        media: {
+          __typename: 'Media',
+          id: '5',
+          tags,
+          tagInfos: infos,
+          canEditTags,
+        },
+      },
     },
   })
   const renderSidebar = (mocks: MockedResponse[]) =>
@@ -291,11 +321,35 @@ describe('tags in the sidebar', () => {
     expect(screen.queryByRole('button', { name: /Remove tag/ })).toBeNull()
   })
 
-  test('adds a tag for the owner', async () => {
+  test('only the own tags can be taken away', async () => {
+    renderSidebar([
+      tagsOf(
+        true,
+        ['Familienfest', 'Urlaub 2018'],
+        [...tagInfos(['Familienfest'], false), ...tagInfos(['Urlaub 2018'])]
+      ),
+    ])
+    await screen.findByRole('link', { name: 'Familienfest' })
+    const chips = screen.getAllByTestId('tag-chip')
+    expect(
+      within(chips[0]).queryByRole('button', { name: /Remove tag/ })
+    ).toBeNull()
+    expect(
+      within(chips[1]).getByRole('button', { name: /Remove tag/ })
+    ).toBeInTheDocument()
+    expect(screen.getByLabelText('New tag')).toBeInTheDocument()
+  })
+
+  test('adds a tag for the user', async () => {
     const added = vi.fn(() => ({
       data: {
         addMediaTags: [
-          { __typename: 'Media', id: '5', tags: ['Konfirmation'] },
+          {
+            __typename: 'Media',
+            id: '5',
+            tags: ['Konfirmation'],
+            tagInfos: tagInfos(['Konfirmation']),
+          },
         ],
       },
     }))

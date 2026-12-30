@@ -1,6 +1,6 @@
 import React from 'react'
 import { MockedProvider } from '@apollo/client/testing'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { MediaType } from '../../../__generated__/globalTypes'
@@ -224,4 +224,23 @@ test('lists the groups of people the photo was added to', () => {
       name: 'Remove the photo from "KB 85"',
     })
   ).toBeInTheDocument()
+})
+
+test('pointing at a person marks their face on the photo beside the panel', async () => {
+  const { setHighlightedFace } = await import(
+    '../../facesOverlay/faceHighlight'
+  )
+  renderPeople(media([face('1', 'Stefan'), face('2', 'Dagmar')]))
+  const [stefan, dagmar] = screen.getAllByTestId('sidebar-person')
+
+  await userEvent.hover(stefan)
+  expect(stefan).toHaveAttribute('data-marked', 'true')
+  expect(dagmar).not.toHaveAttribute('data-marked')
+  await userEvent.unhover(stefan)
+  expect(stefan).not.toHaveAttribute('data-marked')
+
+  // pointed at on the photo
+  act(() => setHighlightedFace('2'))
+  expect(dagmar).toHaveAttribute('data-marked', 'true')
+  act(() => setHighlightedFace(null))
 })

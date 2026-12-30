@@ -1,7 +1,5 @@
 package models
 
-
-
 // PublishedMedia is a photo its owner moved from their own folder into the
 // Public folder of one of their groups, to share it with the group, e.g. the
 // photos of a person they also are in the group. It stays theirs: only they

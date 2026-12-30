@@ -12,6 +12,7 @@ export const MEDIA_SELECTION_INFO_QUERY = gql`
       tags {
         name
         count
+        canRemove
       }
     }
   }
