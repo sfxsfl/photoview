@@ -94,6 +94,10 @@ export interface singleFaceGroup_faceGroup {
    */
   pinned: boolean
   /**
+   * Whether the user may rename or merge the person: an admin, or who owns photos of them
+   */
+  canEdit: boolean
+  /**
    * The years the photos of this person were taken, newest first
    */
   years: number[]

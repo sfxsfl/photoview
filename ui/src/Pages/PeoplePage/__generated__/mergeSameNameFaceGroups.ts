@@ -13,5 +13,5 @@ export interface mergeSameNameFaceGroups {
    * one with the most faces; people of the same name from different owners stay
    * apart. Returns how many people were put into another one.
    */
-  mergeSameNameFaceGroups: number;
+  mergeSameNameFaceGroups: number
 }

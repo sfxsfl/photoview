@@ -18,11 +18,15 @@ func filterFaceGroups(db *gorm.DB, query *gorm.DB, user *models.User, filter *mo
 			query = query.Where("(face_groups.label IS NULL OR face_groups.label = '')")
 		}
 	}
+	// persons are ones for everybody: these keep those on the photos of the
+	// user's own folders, or of a group's folders
 	if filter.Own != nil && *filter.Own {
-		query = query.Where("face_groups.owner_user_id = ?", user.ID)
+		query = query.Where("face_groups.id IN (?)", facesOnAlbums(db,
+			db.Table("user_albums").Select("user_albums.album_id").Where("user_albums.user_id = ?", user.ID)))
 	}
 	if filter.UserGroupID != nil {
-		query = query.Where("face_groups.owner_user_group_id = ?", *filter.UserGroupID)
+		query = query.Where("face_groups.id IN (?)", facesOnAlbums(db,
+			db.Table("user_group_albums").Select("user_group_albums.album_id").Where("user_group_albums.user_group_id = ?", *filter.UserGroupID)))
 	}
 	if filter.Hidden != nil {
 		if *filter.Hidden {
@@ -32,6 +36,15 @@ func filterFaceGroups(db *gorm.DB, query *gorm.DB, user *models.User, filter *mo
 		}
 	}
 	return query
+}
+
+// facesOnAlbums is a subquery of the persons on photos of the albums, not in
+// the trash.
+func facesOnAlbums(db *gorm.DB, albumIDs *gorm.DB) *gorm.DB {
+	return db.Table("image_faces").Select("image_faces.face_group_id").
+		Joins("JOIN media ON media.id = image_faces.media_id").
+		Where("media.album_id IN (?)", albumIDs).
+		Where("media.trashed = ?", false)
 }
 
 // setFaceGroupsHidden hides the persons from the user's people page, or
@@ -62,9 +75,24 @@ func setFaceGroupsHidden(db *gorm.DB, user *models.User, faceGroupIDs []int, hid
 			if len(already) == 0 {
 				return nil
 			}
-			result := tx.Where("user_id = ? AND face_group_id IN (?)", user.ID, already).Delete(&models.HiddenFaceGroup{})
+			remove := tx.Where("face_group_id IN (?)", already)
+			if user.Admin {
+				// an admin shows them again for everybody
+				remove = remove.Where("(user_id = ? OR for_all = ?)", user.ID, true)
+			} else {
+				remove = remove.Where("user_id = ?", user.ID)
+			}
+			result := remove.Delete(&models.HiddenFaceGroup{})
 			changed = int(result.RowsAffected)
 			return result.Error
+		}
+		// what an admin hid only for themselves before is now for everybody
+		if user.Admin && len(already) > 0 {
+			if err := tx.Model(&models.HiddenFaceGroup{}).
+				Where("user_id = ? AND face_group_id IN (?) AND for_all = ?", user.ID, already, false).
+				Update("for_all", true).Error; err != nil {
+				return err
+			}
 		}
 		isHidden := make(map[int]bool, len(already))
 		for _, id := range already {
@@ -73,7 +101,8 @@ func setFaceGroupsHidden(db *gorm.DB, user *models.User, faceGroupIDs []int, hid
 		var rows []models.HiddenFaceGroup
 		for _, id := range visible {
 			if !isHidden[id] {
-				rows = append(rows, models.HiddenFaceGroup{UserID: user.ID, FaceGroupID: id})
+				// an admin hides strangers for everybody
+				rows = append(rows, models.HiddenFaceGroup{UserID: user.ID, FaceGroupID: id, ForAll: user.Admin})
 			}
 		}
 		if len(rows) == 0 {
@@ -93,7 +122,7 @@ func faceGroupOwners(db *gorm.DB, user *models.User) ([]*models.UserGroup, error
 	groups := []*models.UserGroup{}
 	err := db.Model(&models.UserGroup{}).
 		Where("id IN (?)", db.Table("user_group_members").Select("user_group_id").Where("user_id = ?", user.ID)).
-		Where("id IN (?)", db.Table("face_groups").Select("owner_user_group_id").Where("owner_user_group_id IS NOT NULL")).
+		Where("id IN (?)", db.Table("user_group_albums").Select("user_group_id")).
 		Order("name ASC").
 		Find(&groups).Error
 	return groups, err

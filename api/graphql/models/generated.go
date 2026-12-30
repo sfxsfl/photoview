@@ -240,7 +240,7 @@ type PublishResult struct {
 	Moved int `json:"moved"`
 	// Why photos could not be moved; moving stops at the first of them
 	Failed []string `json:"failed"`
-	// The group's person the photos now show
+	// The person the photos show
 	FaceGroup *FaceGroup `json:"faceGroup"`
 }
 

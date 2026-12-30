@@ -145,13 +145,10 @@ test('a confirmed person is not marked', () => {
   expect(screen.queryByTestId('face-unconfirmed')).toBeNull()
 })
 
-test('who is no member of the group managing the persons is told so', () => {
-  renderPeople({
-    ...media([face('1', 'Alicia')], false),
-    faceOwnerGroupName: 'Family',
-  })
+test('who does not own the photo is told who may change its persons', () => {
+  renderPeople(media([face('1', 'Alicia')], false))
   expect(screen.getByTestId('faces-other-group')).toHaveTextContent(
-    'managed by the group "Family"'
+    'Only an admin and the owner of this photo'
   )
   expect(screen.queryByRole('button', { name: 'Face actions' })).toBeNull()
 })

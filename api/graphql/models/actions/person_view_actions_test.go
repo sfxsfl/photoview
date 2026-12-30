@@ -110,6 +110,7 @@ func TestPersonViews(t *testing.T) {
 		require.NoError(t, err)
 
 		oma2 := person("Oma 2", stefan)
+		test_utils.FacesOnOwnPhotos(t, db, stefan, oma2.ID)
 		require.NoError(t, models.MovePersonViewPersons(db, []int{oma.ID}, oma2.ID))
 		included, err := actions.PersonViewPersons(db, stefan, view, false)
 		require.NoError(t, err)

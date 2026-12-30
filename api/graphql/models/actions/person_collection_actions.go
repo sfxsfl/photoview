@@ -50,10 +50,13 @@ func nameTaken(tx *gorm.DB, scope models.FaceScope, name string, exceptID int) (
 	query := tx.Model(&models.PersonCollection{}).
 		Where("LOWER(name) = LOWER(?)", name).
 		Where("id <> ?", exceptID)
-	if scope.UserGroupID != 0 {
+	switch {
+	case scope.UserGroupID != 0:
 		query = query.Where("owner_user_group_id = ?", scope.UserGroupID)
-	} else {
+	case scope.UserID != 0:
 		query = query.Where("owner_user_id = ? AND owner_user_group_id IS NULL", scope.UserID)
+	default:
+		query = query.Where("owner_user_id IS NULL AND owner_user_group_id IS NULL")
 	}
 	var count int64
 	err := query.Count(&count).Error
@@ -97,22 +100,9 @@ func visibleMedia(tx *gorm.DB, user *models.User, ids []int) ([]*models.Media, e
 	return media, nil
 }
 
-// collectionScope works out whose collection a new one is: that of its
-// persons, else that of the faces on its first photo, else the user's own.
+// collectionScope is whose a new collection is: everybody's, like persons.
 func collectionScope(tx *gorm.DB, user *models.User, persons []*models.FaceGroup, media []*models.Media) (models.FaceScope, error) {
-	if len(persons) > 0 {
-		return persons[0].Scope(), nil
-	}
-	if len(media) > 0 {
-		scope, err := models.MediaFaceScope(tx, media[0])
-		if err != nil {
-			return models.FaceScope{}, err
-		}
-		if !scope.IsZero() {
-			return scope, nil
-		}
-	}
-	return models.FaceScope{UserID: user.ID}, nil
+	return models.FaceScope{}, nil
 }
 
 // addToCollection adds persons and photos the collection does not hold yet.

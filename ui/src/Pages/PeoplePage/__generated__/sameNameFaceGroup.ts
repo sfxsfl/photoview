@@ -8,13 +8,13 @@
 // ====================================================
 
 export interface sameNameFaceGroup_sameNameFaceGroup {
-  __typename: "FaceGroup";
-  id: string;
+  __typename: 'FaceGroup'
+  id: string
   /**
    * The name of the person
    */
-  label: string | null;
-  imageFaceCount: number;
+  label: string | null
+  imageFaceCount: number
 }
 
 export interface sameNameFaceGroup {
@@ -23,10 +23,10 @@ export interface sameNameFaceGroup {
    * with the most faces: naming the person so offers to put the two together.
    * Null when there is none.
    */
-  sameNameFaceGroup: sameNameFaceGroup_sameNameFaceGroup | null;
+  sameNameFaceGroup: sameNameFaceGroup_sameNameFaceGroup | null
 }
 
 export interface sameNameFaceGroupVariables {
-  faceGroupID: string;
-  label: string;
+  faceGroupID: string
+  label: string
 }

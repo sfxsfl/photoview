@@ -241,16 +241,6 @@
       "summary": "{{faces}} Gesichter von {{people}} unbenannten Personen",
       "title": "Unbekannte gruppieren"
     },
-    "cross_merge": {
-      "choose_photos": "Fotos auswählen …",
-      "description": "Personen aus deinen eigenen Fotos bleiben privat: andere Mitglieder von {{group}} sehen sie nicht. Wähle, wie sie zusammenkommen sollen.",
-      "link": "Für mich verknüpfen",
-      "link_description": "Du siehst eine Person mit den Fotos beider. Keine Datei wird verschoben, für niemanden sonst ändert sich etwas.",
-      "link_title": "Nur für mich verknüpfen",
-      "publish_description": "Öffnet eine Seite mit deinen Fotos, auf denen {{name}} zu sehen ist, alle markiert. Die markierten werden in den Ordner Public von {{group}} verschoben und alle Mitglieder sehen sie. Sie bleiben deine Fotos: nur du kannst sie zurücknehmen.",
-      "publish_title": "Fotos mit {{group}} teilen",
-      "title": "{{own}} (eigene Fotos) und {{other}} ({{group}}) zusammenfassen"
-    },
     "face_action": {
       "confirm": "Ja, ist {{name}}",
       "cover": "Als Profilbild verwenden",
@@ -260,6 +250,7 @@
       "no_face": "Kein Gesicht",
       "not_person": "Ist nicht {{name}}",
       "other_person": "Ist jemand anderes…",
+      "read_only": "Nur der Admin und wer Fotos dieser Person besitzt, können ändern, wer das ist.",
       "remove_person": "Vom Foto entfernen",
       "who_is_it": "Wer ist das?…"
     },
@@ -283,13 +274,6 @@
       "owner_own": "Meine eigenen Fotos",
       "unnamed": "Ohne Namen"
     },
-    "link": {
-      "done": "{{name}} zeigt für dich jetzt die Fotos beider",
-      "includes_one": "Enthält nur für dich: {{name}} aus deinen eigenen Fotos ({{count}} Foto)",
-      "includes_other": "Enthält nur für dich: {{name}} aus deinen eigenen Fotos ({{count}} Fotos)",
-      "part_of": "Für dich angezeigt als Teil von",
-      "unlink": "Wieder getrennt anzeigen"
-    },
     "marked": {
       "add_to_collection": "Zu Personengruppe hinzufügen …",
       "added_done_one": "{{count}} Person zu {{name}} hinzugefügt",
@@ -301,6 +285,7 @@
       "hidden_done_other": "{{count}} Personen ausgeblendet",
       "hide": "Ausblenden",
       "hide_hint": "Nur aus deiner Personen-Ansicht: Fotos und Gesichter bleiben erhalten",
+      "hide_hint_admin": "Blendet sie für alle Benutzer in der Personen-Ansicht aus: Fotos und Gesichter bleiben",
       "mark": "Markieren",
       "menu": "Personen",
       "merge": "Zusammenfassen",
@@ -346,6 +331,8 @@
       "review_hint": "Die Gesichter prüfen, die die Gesichtserkennung dieser Person zugeordnet hat, die zweifelhaftesten zuerst"
     },
     "publish": {
+      "button": "Meine Fotos mit {{group}} teilen",
+      "button_hint": "Verschiebt deine eigenen Fotos dieser Person in den Ordner Public von {{group}}, damit alle Mitglieder sie sehen",
       "confirm_one": "{{count}} Foto wird nach {{folder}} verschoben und ist dann für alle Mitglieder von {{group}} sichtbar.",
       "confirm_other": "{{count}} Fotos werden nach {{folder}} verschoben und sind dann für alle Mitglieder von {{group}} sichtbar.",
       "confirm_title": "Fotos teilen?",
@@ -951,7 +938,7 @@
         "retry": "Erneut versuchen"
       },
       "collections": "Personengruppen",
-      "other_group": "Die Personen auf diesem Foto verwaltet die Gruppe „{{group}}“: nur ihre Mitglieder können sie ändern.",
+      "not_owner": "Nur der Admin und der Besitzer dieses Fotos können ändern, wer darauf zu sehen ist.",
       "recognized": "Automatisch erkannt: im Menü bestätigen oder jemand anderen wählen",
       "title": "Personen"
     },

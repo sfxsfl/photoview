@@ -9,6 +9,7 @@ const group = (id: string, label: string | null) => ({
   ownerGroupName: null,
   imageFaceCount: 1,
   hidden: false,
+  canEdit: true,
   coverFace: null,
 })
 

@@ -44,12 +44,6 @@ const planResult = (ids: string[]) => ({
       media: ids.map(media),
     },
     source: { __typename: 'FaceGroup', id: '1', label: 'Stefan' },
-    target: {
-      __typename: 'FaceGroup',
-      id: '2',
-      label: 'Stefan',
-      ownerGroupName: 'Family',
-    },
   },
 })
 
@@ -68,21 +62,21 @@ test('all photos are marked; the unmarked ones stay private', async () => {
     {
       request: {
         query: PUBLISH_PLAN_QUERY,
-        variables: { person: '1', target: '2' },
+        variables: { person: '1', group: '2' },
       },
       result: planResult(['10', '11', '12']),
     },
     {
       request: {
         query: PUBLISH_PERSON_MEDIA_MUTATION,
-        variables: { person: '1', target: '2', mediaIds: ['10', '12'] },
+        variables: { person: '1', group: '2', mediaIds: ['10', '12'] },
       },
       result: publish,
     },
     {
       request: {
         query: PUBLISH_PLAN_QUERY,
-        variables: { person: '1', target: '2' },
+        variables: { person: '1', group: '2' },
       },
       result: planResult(['11']),
     },
@@ -92,7 +86,7 @@ test('all photos are marked; the unmarked ones stay private', async () => {
       <MockedProvider mocks={mocks} addTypename={false}>
         <Routes>
           <Route
-            path="/people/:person/publish/:target"
+            path="/people/:person/publish/:group"
             element={<PublishPersonPage />}
           />
         </Routes>

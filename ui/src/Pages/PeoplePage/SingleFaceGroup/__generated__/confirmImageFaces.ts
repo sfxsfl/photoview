@@ -12,9 +12,9 @@ export interface confirmImageFaces {
    * Confirm that face recognition gave the faces the right person: the person is
    * recognized by its confirmed faces. Returns how many were confirmed
    */
-  confirmImageFaces: number;
+  confirmImageFaces: number
 }
 
 export interface confirmImageFacesVariables {
-  imageFaceIDs: string[];
+  imageFaceIDs: string[]
 }

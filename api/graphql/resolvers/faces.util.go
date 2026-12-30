@@ -3,6 +3,7 @@ package resolvers
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/photoview/photoview/api/graphql/auth"
 	"github.com/photoview/photoview/api/graphql/models"
@@ -35,9 +36,14 @@ func userAlbumIDsQuery(db *gorm.DB, user *models.User) *gorm.DB {
 // not change them.
 var ErrFacesGone = errors.New("none of the chosen faces could be changed: the photo may have been analyzed again meanwhile; please reload the page")
 
-// ErrFacesOfOtherGroup is returned for faces of the persons of a group the
-// user is no member of, e.g. an admin who owns the group's folder.
-var ErrFacesOfOtherGroup = errors.New("the persons on these photos belong to a group you are not a member of: only its members may change them")
+// ErrFacesOfOtherGroup is returned for faces on photos the user may look at
+// but not change: only an admin and who owns a photo change its persons, and
+// that for everybody.
+var ErrFacesOfOtherGroup = errors.New("only an admin and the owner of these photos may change who is on them")
+
+// ErrFaceGroupNotEditable is returned when the user may see a person but not
+// rename or merge them: they own none of the person's photos.
+var ErrFaceGroupNotEditable = errors.New("only an admin and who owns photos of this person may rename or merge them")
 
 // noFacesError tells why none of the faces could be changed: they belong to
 // persons the user may not change, or they are gone.
@@ -79,6 +85,26 @@ func userOwnedFaceGroup(db *gorm.DB, user *models.User, faceGroupID int) (*model
 	return &faceGroup, nil
 }
 
+// userEditableFaceGroup returns the person when the user may rename or merge
+// them, which changes them for everybody: see models.EditableFaceGroupIDs.
+func userEditableFaceGroup(db *gorm.DB, user *models.User, faceGroupID int) (*models.FaceGroup, error) {
+	faceGroup, err := userOwnedFaceGroup(db, user, faceGroupID)
+	if err != nil {
+		return nil, err
+	}
+	var count int64
+	if err := db.Model(&models.FaceGroup{}).
+		Where("id = ?", faceGroupID).
+		Where("id IN (?)", models.EditableFaceGroupIDs(db, user)).
+		Count(&count).Error; err != nil {
+		return nil, err
+	}
+	if count == 0 {
+		return nil, ErrFaceGroupNotEditable
+	}
+	return faceGroup, nil
+}
+
 // sameFaceOwner reports whether all persons belong to the same owner.
 func sameFaceOwner(groups ...*models.FaceGroup) bool {
 	for _, g := range groups[1:] {
@@ -109,8 +135,8 @@ func facesOwner(tx *gorm.DB, imageFaces []*models.ImageFace) (models.FaceScope, 
 	return groups[0].Scope(), nil
 }
 
-// getUserOwnedImageFaces returns the faces the user may change: faces of
-// persons they see, on photos of their own or their groups.
+// getUserOwnedImageFaces returns the faces the user may change: those on
+// photos of models.EditableAlbumIDs.
 func getUserOwnedImageFaces(tx *gorm.DB, user *models.User, imageFaceIDs []int) ([]*models.ImageFace, error) {
 
 	if len(imageFaceIDs) == 0 {
@@ -119,8 +145,7 @@ func getUserOwnedImageFaces(tx *gorm.DB, user *models.User, imageFaceIDs []int) 
 
 	query := tx.Model(&models.ImageFace{}).
 		Joins("JOIN media ON media.id = image_faces.media_id").
-		Where(mediaAlbumIDInQuestion, userAlbumIDsQuery(tx, user)).
-		Where("image_faces.face_group_id IN (?)", models.VisibleFaceGroupIDs(tx, user.ID))
+		Where(mediaAlbumIDInQuestion, models.EditableAlbumIDs(tx, user))
 
 	var userOwnedImageFaces []*models.ImageFace
 	if err := query.
@@ -262,12 +287,7 @@ func (r *faceGroupResolver) visibleImageFaces(ctx context.Context, faceGroup *mo
 		return nil, ErrFaceDetectorNotInitialized
 	}
 
-	// with the persons the user shows as part of this one
-	personIDs, err := models.PersonFaceGroupIDs(db, user.ID, faceGroup.ID)
-	if err != nil {
-		return nil, err
-	}
-	return visibleFacesQuery(db, user).Where("image_faces.face_group_id IN (?)", personIDs), nil
+	return visibleFacesQuery(db, user).Where("image_faces.face_group_id = ?", faceGroup.ID), nil
 }
 
 // visibleFacesQuery selects the faces on the photos of the user's own and
@@ -306,18 +326,6 @@ func preloadFaceGroupChunk(db *gorm.DB, user *models.User, groups []*models.Face
 	}
 	albumIDs := userAlbumIDsQuery(db, user)
 
-	// the persons the user shows as part of these, counted with them
-	var links []models.FaceGroupLink
-	if err := db.Where("user_id = ? AND primary_face_group_id IN (?)", user.ID, ids).Find(&links).Error; err != nil {
-		return err
-	}
-	partOf := map[int]int{}
-	countIDs := append([]int{}, ids...)
-	for _, l := range links {
-		partOf[l.FaceGroupID] = l.PrimaryFaceGroupID
-		countIDs = append(countIDs, l.FaceGroupID)
-	}
-
 	// the faces the user sees
 	var counts []struct {
 		FaceGroupID int
@@ -326,7 +334,7 @@ func preloadFaceGroupChunk(db *gorm.DB, user *models.User, groups []*models.Face
 	if err := db.Table("image_faces").
 		Select("image_faces.face_group_id, COUNT(*) AS n").
 		Joins("JOIN media ON media.id = image_faces.media_id").
-		Where("image_faces.face_group_id IN (?)", countIDs).
+		Where("image_faces.face_group_id IN (?)", ids).
 		Where("media.trashed = ?", false).
 		Where(mediaAlbumIDInQuestion, albumIDs).
 		Group("image_faces.face_group_id").
@@ -336,9 +344,6 @@ func preloadFaceGroupChunk(db *gorm.DB, user *models.User, groups []*models.Face
 	for _, c := range counts {
 		if g := byID[c.FaceGroupID]; g != nil {
 			g.Preloaded.ImageFaceCount += c.N
-		}
-		if primary, ok := partOf[c.FaceGroupID]; ok && byID[primary] != nil && primary != c.FaceGroupID {
-			byID[primary].Preloaded.ImageFaceCount += c.N
 		}
 	}
 
@@ -409,6 +414,18 @@ func preloadFaceGroupChunk(db *gorm.DB, user *models.User, groups []*models.Face
 		}
 	}
 
+	// whether the user may rename or merge them
+	var editable []int
+	if err := db.Model(&models.FaceGroup{}).
+		Where("id IN (?)", ids).
+		Where("id IN (?)", models.EditableFaceGroupIDs(db, user)).
+		Pluck("id", &editable).Error; err != nil {
+		return err
+	}
+	for _, id := range editable {
+		byID[id].Preloaded.CanEdit = true
+	}
+
 	// whether the user hid them
 	var hidden []int
 	if err := models.HiddenFaceGroupIDs(db, user.ID).Where("face_group_id IN (?)", ids).Pluck("face_group_id", &hidden).Error; err != nil {
@@ -451,21 +468,21 @@ func mediaDateShotColumn(db *gorm.DB) string {
 	return db.Statement.Quote(clause.Column{Table: "Media", Name: "date_shot"})
 }
 
-// labeledFaceGroup returns the person of the owner called label, ignoring
-// case, or a new one: a name is given to one person per owner.
+// labeledFaceGroup returns the person called label, ignoring case and spaces
+// around it, or a new one: a name is given to one person, for everybody.
 func labeledFaceGroup(tx *gorm.DB, user *models.User, owner models.FaceScope, label string) (*models.FaceGroup, error) {
+	label = strings.TrimSpace(label)
 	var candidates []*models.FaceGroup
 	if err := tx.
-		Where("LOWER(label) = LOWER(?)", label).
-		Where("id IN (?)", models.VisibleFaceGroupIDs(tx, user.ID)).
+		Where("label IS NOT NULL AND LOWER(TRIM(label)) = LOWER(?)", label).
+		Order("(SELECT COUNT(*) FROM image_faces WHERE image_faces.face_group_id = face_groups.id) DESC").
 		Order("id").
+		Limit(1).
 		Find(&candidates).Error; err != nil {
 		return nil, err
 	}
-	for _, g := range candidates {
-		if g.Scope() == owner {
-			return g, nil
-		}
+	if len(candidates) > 0 {
+		return candidates[0], nil
 	}
 
 	group := &models.FaceGroup{Label: &label}
@@ -477,29 +494,15 @@ func labeledFaceGroup(tx *gorm.DB, user *models.User, owner models.FaceScope, la
 }
 
 // canEditMediaFaces tells whether the user may change the persons on the
-// photo: it is in one of the user's own or their groups' albums, as for faces,
-// and its persons are the user's or those of a group they are a member of.
-// An admin who owns a group's folder but is no member sees the persons, and
-// may not change them.
+// photo, for everybody: see models.EditableAlbumIDs.
 func canEditMediaFaces(db *gorm.DB, user *models.User, media *models.Media) (bool, error) {
 	var count int64
 	if err := db.Model(&models.Media{}).
 		Where("id = ?", media.ID).
-		Where("album_id IN (?)", userAlbumIDsQuery(db, user)).
+		Where("album_id IN (?)", models.EditableAlbumIDs(db, user)).
 		Where("trashed = ?", false).
 		Count(&count).Error; err != nil {
 		return false, err
 	}
-	if count == 0 {
-		return false, nil
-	}
-
-	scope, err := models.MediaFaceScope(db, media)
-	if err != nil {
-		return false, err
-	}
-	if scope.IsZero() {
-		return true, nil
-	}
-	return models.UserInScope(db, user.ID, scope)
+	return count > 0, nil
 }

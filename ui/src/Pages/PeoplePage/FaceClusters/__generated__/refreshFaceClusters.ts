@@ -8,16 +8,16 @@
 // ====================================================
 
 export interface refreshFaceClusters_refreshFaceClusters {
-  __typename: "FaceClusterList";
+  __typename: 'FaceClusterList'
   /**
    * The groups are being computed: ask again in a moment
    */
-  computing: boolean;
+  computing: boolean
 }
 
 export interface refreshFaceClusters {
   /**
    * Groups the unnamed persons anew, in the background
    */
-  refreshFaceClusters: refreshFaceClusters_refreshFaceClusters;
+  refreshFaceClusters: refreshFaceClusters_refreshFaceClusters
 }

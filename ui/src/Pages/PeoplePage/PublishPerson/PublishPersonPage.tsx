@@ -6,7 +6,6 @@ import Layout from '../../../components/layout/Layout'
 import { ProtectedImage } from '../../../components/photoGallery/ProtectedMedia'
 import Modal from '../../../primitives/Modal'
 import { Button } from '../../../primitives/form/Input'
-import OwnerGroupBadge from '../OwnerGroupBadge'
 import {
   PUBLISH_PERSON_MEDIA_MUTATION,
   PUBLISH_PLAN_QUERY,
@@ -21,19 +20,18 @@ import {
 } from '../__generated__/publishPersonMedia'
 
 /**
- * Shares the photos of a person of the user's own photos with the group of
- * another person: all photos that show the person are marked, the user
- * unmarks those to keep private, and the rest move into the group's Public
- * folder.
+ * Shares the user's own photos of a person with a group: all of them are
+ * marked, the user unmarks those to keep private, and the rest move into the
+ * group's Public folder. The person stays the same, one for everybody.
  */
 const PublishPersonPage = () => {
   const { t } = useTranslation()
-  const { person = '', target = '' } = useParams()
+  const { person = '', group = '' } = useParams()
   const { data, error, loading, refetch } = useQuery<
     personPublishPlan,
     personPublishPlanVariables
   >(PUBLISH_PLAN_QUERY, {
-    variables: { person, target },
+    variables: { person, group },
     fetchPolicy: 'network-only',
   })
   const [publish, { loading: publishing }] = useMutation<
@@ -50,7 +48,7 @@ const PublishPersonPage = () => {
   } | null>(null)
   const [publishError, setPublishError] = useState<string | null>(null)
 
-  useEffect(() => setUnmarked(new Set()), [person, target])
+  useEffect(() => setUnmarked(new Set()), [person, group])
 
   const marked = media.filter(m => !unmarked.has(m.id))
   const plan = data?.personPublishPlan
@@ -72,7 +70,7 @@ const PublishPersonPage = () => {
     setPublishError(null)
     try {
       const res = await publish({
-        variables: { person, target, mediaIds: marked.map(m => m.id) },
+        variables: { person, group, mediaIds: marked.map(m => m.id) },
         update: cache => {
           ;[
             'myMedia',
@@ -100,9 +98,6 @@ const PublishPersonPage = () => {
         {t('people_page.publish.heading', 'Share photos of {{name}}', {
           name,
         })}
-        {data?.target.ownerGroupName && (
-          <OwnerGroupBadge name={data.target.ownerGroupName} />
-        )}
       </h1>
       {error && (
         <p className="text-red-600 mb-4" data-testid="publish-error">
@@ -120,9 +115,9 @@ const PublishPersonPage = () => {
             '{{count}} photos moved to {{folder}}: all members of {{group}} see them now.',
             { count: result.moved, folder, group: groupName }
           )}{' '}
-          <Link className="underline" to={`/people/${target}`}>
+          <Link className="underline" to={`/people/${person}`}>
             {t('people_page.publish.to_person', 'Show {{name}}', {
-              name: data?.target.label ?? unnamed,
+              name,
             })}
           </Link>
           {result.failed.length > 0 && (

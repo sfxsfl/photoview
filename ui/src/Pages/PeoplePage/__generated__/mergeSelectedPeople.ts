@@ -8,26 +8,26 @@
 // ====================================================
 
 export interface mergeSelectedPeople_combineFaceGroups {
-  __typename: "FaceGroup";
-  id: string;
+  __typename: 'FaceGroup'
+  id: string
   /**
    * The name of the person
    */
-  label: string | null;
+  label: string | null
   /**
    * The total number of images in this collection
    */
-  imageFaceCount: number;
+  imageFaceCount: number
 }
 
 export interface mergeSelectedPeople {
   /**
    * Merge two face groups into a single one, all ImageFaces from source will be moved to destination
    */
-  combineFaceGroups: mergeSelectedPeople_combineFaceGroups;
+  combineFaceGroups: mergeSelectedPeople_combineFaceGroups
 }
 
 export interface mergeSelectedPeopleVariables {
-  destID: string;
-  srcIDs: string[];
+  destID: string
+  srcIDs: string[]
 }

@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// People of the same name are put together only within one owner: Samuel
-// of the family and the user's own Samuel stay apart.
+// People of the same name are offered to be put together, and are, as far as
+// the user sees and may change them.
 func TestSameNameFaceGroups(t *testing.T) {
 	db := test_utils.DatabaseTest(t)
 
@@ -19,51 +19,45 @@ func TestSameNameFaceGroups(t *testing.T) {
 	require.NoError(t, err)
 	mama, err := models.RegisterUser(db, "mama", &pass, false)
 	require.NoError(t, err)
-	family := &models.UserGroup{Name: "Family"}
-	require.NoError(t, db.Create(family).Error)
-	require.NoError(t, db.Model(family).Association("Members").Append(stefan, mama))
 
-	person := func(scope models.FaceScope, label string) int {
+	person := func(label string, owner *models.User) int {
 		g := &models.FaceGroup{}
 		if label != "" {
 			g.Label = &label
 		}
-		g.SetScope(scope)
 		require.NoError(t, db.Create(g).Error)
+		test_utils.FacesOnOwnPhotos(t, db, owner, g.ID)
 		return g.ID
 	}
-	own := models.FaceScope{UserID: stefan.ID}
-	group := models.FaceScope{UserGroupID: family.ID}
-	samuel := person(group, "Samuel")
-	samuel2 := person(group, "samuel ")
-	unnamed := person(group, "")
-	mySamuel := person(own, "Samuel")
-	mamasSamuel := person(models.FaceScope{UserID: mama.ID}, "Samuel")
-	mySamuel2 := person(own, "Samuel")
-	person(own, "Paula")
+	samuel := person("Samuel", stefan)
+	test_utils.FacesOnOwnPhotos(t, db, stefan, samuel)
+	samuel2 := person("samuel ", stefan)
+	unnamed := person("", stefan)
+	mamasSamuel := person("Samuel", mama)
+	person("Paula", stefan)
 
 	found, err := sameNameFaceGroup(db, stefan, unnamed, " SAMUEL")
 	require.NoError(t, err)
 	require.NotNil(t, found)
-	assert.Equal(t, samuel, found.ID, "of the family, not stefan's own")
+	assert.Equal(t, samuel, found.ID, "the one with the most faces")
 
 	found, err = sameNameFaceGroup(db, stefan, samuel, "Samuel")
 	require.NoError(t, err)
 	require.NotNil(t, found)
 	assert.Equal(t, samuel2, found.ID, "not the person itself")
 
-	found, err = sameNameFaceGroup(db, stefan, mySamuel, "Paul")
+	found, err = sameNameFaceGroup(db, stefan, unnamed, "Paul")
 	require.NoError(t, err)
 	assert.Nil(t, found)
 
 	_, err = sameNameFaceGroup(db, stefan, mamasSamuel, "Samuel")
-	assert.Error(t, err, "mama's own person is not stefan's")
+	assert.Error(t, err, "mama's person is only on her own photos")
 
 	merges, err := sameNameMerges(db, stefan)
 	require.NoError(t, err)
-	assert.ElementsMatch(t, [][]int{{samuel, samuel2}, {mySamuel, mySamuel2}}, merges)
+	assert.Equal(t, [][]int{{samuel, samuel2}}, merges, "not mama's Samuel, stefan may not change her")
 
 	merges, err = sameNameMerges(db, mama)
 	require.NoError(t, err)
-	assert.Equal(t, [][]int{{samuel, samuel2}}, merges, "mama's only Samuel stays")
+	assert.Empty(t, merges)
 }

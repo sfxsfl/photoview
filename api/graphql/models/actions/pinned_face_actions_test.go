@@ -26,6 +26,7 @@ func TestPinnedFaceGroups(t *testing.T) {
 		{Label: &merged, OwnerUserID: &julian.ID},
 	}
 	require.NoError(t, db.Create(&groups).Error)
+	test_utils.FacesOnOwnPhotos(t, db, julian, groups[0].ID, groups[1].ID, groups[2].ID)
 
 	labels := func(user *models.User) []string {
 		pinned, err := actions.MyPinnedFaceGroups(db, user)

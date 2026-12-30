@@ -38,6 +38,8 @@ type FaceGroupPreload struct {
 	OwnerGroupName *string
 	// Hidden says the user hid the person from their people page
 	Hidden bool
+	// CanEdit says the user may rename or merge the person
+	CanEdit bool
 }
 
 type ImageFace struct {

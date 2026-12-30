@@ -34,18 +34,15 @@ func TestPersonCollections(t *testing.T) {
 	require.NoError(t, db.Create(&privateAlbum).Error)
 	require.NoError(t, db.Model(stefan).Association("Albums").Append(&privateAlbum))
 
-	familyScope := models.FaceScope{UserGroupID: family.ID}
-	person := func(name string, scope models.FaceScope) *models.FaceGroup {
+	person := func(name string) *models.FaceGroup {
 		g := &models.FaceGroup{Label: &name}
-		g.SetScope(scope)
 		require.NoError(t, db.Create(g).Error)
 		return g
 	}
-	jens, tom, ute := person("Jens", familyScope), person("Tom", familyScope), person("Ute", familyScope)
+	jens, tom, ute := person("Jens"), person("Tom"), person("Ute")
 	unnamed := &models.FaceGroup{}
-	unnamed.SetScope(familyScope)
 	require.NoError(t, db.Create(unnamed).Error)
-	stefansOwn := person("Privat", models.FaceScope{UserID: stefan.ID})
+	stefansOwn := person("Privat")
 
 	photo := func(album *models.Album, name string, year int, persons ...*models.FaceGroup) *models.Media {
 		m := &models.Media{Title: name, Path: album.Path + "/" + name, AlbumID: album.ID, Type: models.MediaTypePhoto,
@@ -61,6 +58,7 @@ func TestPersonCollections(t *testing.T) {
 	photo(&familyAlbum, "ute.jpg", 2014, ute)
 	crowd := photo(&familyAlbum, "crowd.jpg", 2016, unnamed, unnamed)
 	private := photo(&privateAlbum, "private.jpg", 2018)
+	photo(&privateAlbum, "privat.jpg", 2019, stefansOwn)
 
 	titles := func(user *models.User, collection *models.PersonCollection) []string {
 		var media []*models.Media
@@ -75,7 +73,7 @@ func TestPersonCollections(t *testing.T) {
 	kb, err := actions.CreatePersonCollection(db, stefan, " KB 85 ", []int{jens.ID, tom.ID}, []int{crowd.ID})
 	require.NoError(t, err)
 	assert.Equal(t, "KB 85", kb.Name)
-	assert.Equal(t, familyScope, kb.Scope(), "it belongs to the owner of its persons")
+	assert.True(t, kb.Scope().IsZero(), "like persons, for everybody")
 
 	t.Run("photos of its persons and those added by hand", func(t *testing.T) {
 		assert.Equal(t, []string{"crowd.jpg", "tom.jpg", "jens.jpg"}, titles(stefan, kb))
@@ -110,11 +108,18 @@ func TestPersonCollections(t *testing.T) {
 		assert.Len(t, collections, 1)
 	})
 
-	t.Run("persons of one owner only", func(t *testing.T) {
-		_, err := actions.AddToPersonCollection(db, stefan, kb.ID, []int{stefansOwn.ID}, nil)
-		assert.ErrorIs(t, err, actions.ErrPersonCollectionOwner)
-		_, err = actions.CreatePersonCollection(db, stefan, "mixed", []int{jens.ID, stefansOwn.ID}, nil)
-		assert.ErrorIs(t, err, actions.ErrPersonCollectionOwner)
+	t.Run("persons of private and family photos together", func(t *testing.T) {
+		mixed, err := actions.CreatePersonCollection(db, stefan, "mixed", []int{jens.ID, stefansOwn.ID}, nil)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"privat.jpg", "jens.jpg"}, titles(stefan, mixed))
+		assert.Equal(t, []string{"jens.jpg"}, titles(dagmar, mixed), "dagmar sees only the family photos")
+		require.NoError(t, actions.DeletePersonCollection(db, stefan, mixed.ID))
+
+		privateOnly, err := actions.CreatePersonCollection(db, stefan, "nur privat", []int{stefansOwn.ID}, nil)
+		require.NoError(t, err)
+		_, err = actions.GetPersonCollection(db, dagmar, privateOnly.ID)
+		assert.ErrorIs(t, err, actions.ErrPersonCollectionNotFound, "with no photo dagmar may see")
+		require.NoError(t, actions.DeletePersonCollection(db, stefan, privateOnly.ID))
 	})
 
 	t.Run("rules", func(t *testing.T) {
@@ -125,19 +130,14 @@ func TestPersonCollections(t *testing.T) {
 		_, err = actions.CreatePersonCollection(db, gast, "fremd", []int{jens.ID}, nil)
 		assert.ErrorIs(t, err, actions.ErrPersonCollectionPersonGone)
 		_, err = actions.CreatePersonCollection(db, dagmar, "kb 85", nil, []int{crowd.ID})
-		assert.ErrorIs(t, err, actions.ErrPersonCollectionNameTaken, "one name per owner, ignoring case")
-		other, err := actions.CreatePersonCollection(db, stefan, "KB 85", []int{stefansOwn.ID}, nil)
-		require.NoError(t, err, "another owner may use the name")
-		_, err = actions.RenamePersonCollection(db, stefan, other.ID, "Andere")
-		require.NoError(t, err)
-		require.NoError(t, actions.DeletePersonCollection(db, stefan, other.ID))
+		assert.ErrorIs(t, err, actions.ErrPersonCollectionNameTaken, "one name for everybody, ignoring case")
 	})
 
-	t.Run("a collection of photos only is its first photo's owner's", func(t *testing.T) {
+	t.Run("a collection of photos only", func(t *testing.T) {
 		c, err := actions.CreatePersonCollection(db, dagmar, "Gruppenfotos", nil, []int{crowd.ID})
 		require.NoError(t, err)
-		assert.Equal(t, familyScope, c.Scope())
-		require.NoError(t, actions.DeletePersonCollection(db, stefan, c.ID), "group members may delete it")
+		assert.True(t, c.Scope().IsZero())
+		require.NoError(t, actions.DeletePersonCollection(db, stefan, c.ID), "who sees it may delete it")
 	})
 
 	t.Run("add twice, remove, rename", func(t *testing.T) {

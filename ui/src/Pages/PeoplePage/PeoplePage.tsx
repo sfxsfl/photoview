@@ -69,6 +69,7 @@ export const MY_FACES_QUERY = gql`
       ownerGroupName
       imageFaceCount
       hidden
+      canEdit
       coverFace {
         id
         rectangle {
@@ -147,6 +148,8 @@ type FaceDetailsProps = {
     label: string | null
     imageFaceCount: number
     ownerGroupName?: string | null
+    // whether the user may rename the person; unknown counts as yes
+    canEdit?: boolean
   }
   className?: string
   textFieldClassName?: string
@@ -203,7 +206,8 @@ export const FaceDetails = ({
           'whitespace-nowrap inline-block overflow-hidden overflow-clip'
         )}
         labeled={!!group.label}
-        onClick={() => setEditLabel(true)}
+        // only who may rename the person, for everybody, gets the field
+        onClick={() => group.canEdit !== false && setEditLabel(true)}
       >
         <FaceImagesCount>{group.imageFaceCount}</FaceImagesCount>
         <button className="">

@@ -352,11 +352,11 @@ func (fd *faceDetector) RemoveImageFaces(imageFaceIDs []int) {
 }
 
 func (fd *faceDetector) RecognizeUnlabeledFaces(tx *gorm.DB, user *models.User) ([]*models.ImageFace, error) {
-	// the unnamed persons the user sees
+	// the unnamed persons the user may change, which changes them for everybody
 	var unlabeledFaceGroupIDs []int32
 	err := tx.Model(&models.FaceGroup{}).
 		Where("face_groups.label IS NULL").
-		Where("face_groups.id IN (?)", models.VisibleFaceGroupIDs(tx, user.ID)).
+		Where("face_groups.id IN (?)", models.EditableFaceGroupIDs(tx, user)).
 		Pluck("face_groups.id", &unlabeledFaceGroupIDs).Error
 	if err != nil {
 		return nil, err

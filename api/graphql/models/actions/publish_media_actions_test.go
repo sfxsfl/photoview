@@ -15,7 +15,6 @@ import (
 )
 
 func reset(f *models.ImageFace) *models.ImageFace      { *f = models.ImageFace{}; return f }
-func resetGroup(g *models.FaceGroup) *models.FaceGroup { *g = models.FaceGroup{}; return g }
 func resetMedia(m *models.Media) *models.Media         { *m = models.Media{}; return m }
 
 // Stefan shares photos of himself from his own folder with the family: they
@@ -58,9 +57,8 @@ func TestPublishPersonMedia(t *testing.T) {
 		require.NoError(t, db.Create(m).Error)
 		return m
 	}
-	person := func(scope models.FaceScope, label string) *models.FaceGroup {
+	person := func(label string) *models.FaceGroup {
 		g := &models.FaceGroup{Label: &label}
-		g.SetScope(scope)
 		require.NoError(t, db.Create(g).Error)
 		return g
 	}
@@ -69,37 +67,47 @@ func TestPublishPersonMedia(t *testing.T) {
 		require.NoError(t, db.Create(f).Error)
 		return f
 	}
-	privateStefan := person(models.FaceScope{UserID: stefan.ID}, "Stefan")
-	familyStefan := person(models.FaceScope{UserGroupID: family.ID}, "Stefan")
-	anna := person(models.FaceScope{UserID: stefan.ID}, "Anna")
+	// one Stefan for everybody, on a family photo and on his own
+	stefanPerson := person("Stefan")
+	anna := person("Anna")
 	p1, p2, p3 := photo("p1.jpg"), photo("p2.jpg"), photo("p3.jpg")
 	familyPhoto := &models.Media{Title: "f.jpg", Path: path.Join(familyDir, "f.jpg"), AlbumID: familyAlbum.ID, Type: models.MediaTypePhoto, DateShot: time.Now()}
 	require.NoError(t, db.Create(familyPhoto).Error)
-	face(familyPhoto, familyStefan)
-	stefanOnP1 := face(p1, privateStefan)
-	annaOnP1 := face(p1, anna)
-	face(p2, privateStefan)
+	face(familyPhoto, stefanPerson)
+	stefanOnP1 := face(p1, stefanPerson)
+	face(p1, anna)
+	face(p2, stefanPerson)
 	face(p3, anna)
 
-	t.Run("only the owner of the photos may share them", func(t *testing.T) {
-		for _, u := range []*models.User{admin, mama} {
-			_, _, _, err := actions.PublishPersons(db, u, privateStefan.ID, familyStefan.ID)
-			assert.ErrorIs(t, err, actions.ErrPublishNotOwnPerson, u.Username)
-		}
-		_, _, _, err := actions.PublishPersons(db, stefan, privateStefan.ID, anna.ID)
-		assert.ErrorIs(t, err, actions.ErrPublishNotGroupPerson)
+	t.Run("only a member shares only their own photos", func(t *testing.T) {
+		_, _, err := actions.PublishPersons(db, admin, stefanPerson.ID, family.ID)
+		assert.ErrorIs(t, err, actions.ErrPublishNotGroupPerson, "the admin is no member")
+		person, group, err := actions.PublishPersons(db, mama, stefanPerson.ID, family.ID)
+		require.NoError(t, err)
+		candidates, err := actions.PublishCandidates(db, mama, person, group)
+		require.NoError(t, err)
+		assert.Empty(t, candidates, "mama owns none of the photos")
+		groups, err := actions.ShareGroups(db, mama, person)
+		require.NoError(t, err)
+		assert.Empty(t, groups)
+		_, err = actions.PublishPersonMedia(db, mama, stefanPerson.ID, family.ID, []int{p1.ID})
+		assert.ErrorIs(t, err, actions.ErrPublishNotPersonPhoto)
 	})
 
-	source, _, _, err := actions.PublishPersons(db, stefan, privateStefan.ID, familyStefan.ID)
+	stefans, group, err := actions.PublishPersons(db, stefan, stefanPerson.ID, family.ID)
 	require.NoError(t, err)
-	candidates, err := actions.PublishCandidates(db, stefan, source)
+	candidates, err := actions.PublishCandidates(db, stefan, stefans, group)
 	require.NoError(t, err)
-	assert.ElementsMatch(t, []int{p1.ID, p2.ID}, ids(candidates...), "only the photos with Stefan")
+	assert.ElementsMatch(t, []int{p1.ID, p2.ID}, ids(candidates...), "only his own photos with Stefan")
+	groups, err := actions.ShareGroups(db, stefan, stefans)
+	require.NoError(t, err)
+	require.Len(t, groups, 1)
+	assert.Equal(t, "Family", groups[0].Name)
 
-	_, err = actions.PublishPersonMedia(db, stefan, privateStefan.ID, familyStefan.ID, []int{p3.ID})
+	_, err = actions.PublishPersonMedia(db, stefan, stefanPerson.ID, family.ID, []int{p3.ID})
 	assert.ErrorIs(t, err, actions.ErrPublishNotPersonPhoto)
 
-	outcome, err := actions.PublishPersonMedia(db, stefan, privateStefan.ID, familyStefan.ID, []int{p1.ID})
+	outcome, err := actions.PublishPersonMedia(db, stefan, stefanPerson.ID, family.ID, []int{p1.ID})
 	require.NoError(t, err)
 	assert.Equal(t, 1, outcome.Moved)
 	assert.Empty(t, outcome.Failed)
@@ -121,12 +129,10 @@ func TestPublishPersonMedia(t *testing.T) {
 
 	var f models.ImageFace
 	require.NoError(t, db.First(reset(&f), stefanOnP1.ID).Error)
-	assert.Equal(t, familyStefan.ID, f.FaceGroupID, "Stefan's face is the family's Stefan")
-	require.NoError(t, db.First(reset(&f), annaOnP1.ID).Error)
-	var annaNow models.FaceGroup
-	require.NoError(t, db.First(resetGroup(&annaNow), f.FaceGroupID).Error)
-	assert.Equal(t, models.FaceScope{UserGroupID: family.ID}, annaNow.Scope(), "other faces on the photo go with it")
-	assert.Equal(t, "Anna", *annaNow.Label)
+	assert.Equal(t, stefanPerson.ID, f.FaceGroupID, "still the one Stefan")
+	candidates, err = actions.PublishCandidates(db, stefan, stefans, group)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []int{p2.ID}, ids(candidates...), "a shared photo is not offered again")
 
 	t.Run("only Stefan can take it back", func(t *testing.T) {
 		_, err := actions.UnpublishMedia(db, mama, []int{p1.ID})
@@ -146,23 +152,8 @@ func TestPublishPersonMedia(t *testing.T) {
 	require.NoError(t, db.First(resetMedia(&moved), p1.ID).Error)
 	assert.Equal(t, own.ID, moved.AlbumID)
 	require.NoError(t, db.First(reset(&f), stefanOnP1.ID).Error)
-	assert.Equal(t, privateStefan.ID, f.FaceGroupID, "the face is the own Stefan again")
-	require.NoError(t, db.First(reset(&f), annaOnP1.ID).Error)
-	require.NoError(t, db.First(resetGroup(&annaNow), f.FaceGroupID).Error)
-	assert.Equal(t, models.FaceScope{UserID: stefan.ID}, annaNow.Scope())
+	assert.Equal(t, stefanPerson.ID, f.FaceGroupID)
 	var pubs int64
 	require.NoError(t, db.Model(&models.PublishedMedia{}).Count(&pubs).Error)
 	assert.Zero(t, pubs)
-
-	t.Run("link the own person to the family's, for Stefan only", func(t *testing.T) {
-		require.NoError(t, actions.LinkFaceGroups(db, stefan, familyStefan.ID, []int{privateStefan.ID}))
-		personIDs, err := models.PersonFaceGroupIDs(db, stefan.ID, familyStefan.ID)
-		require.NoError(t, err)
-		assert.Equal(t, []int{familyStefan.ID, privateStefan.ID}, personIDs)
-		personIDs, err = models.PersonFaceGroupIDs(db, mama.ID, familyStefan.ID)
-		require.NoError(t, err)
-		assert.Equal(t, []int{familyStefan.ID}, personIDs, "mama's view is unchanged")
-
-		assert.Error(t, actions.LinkFaceGroups(db, mama, familyStefan.ID, []int{privateStefan.ID}), "mama doesn't see Stefan's own person")
-	})
 }

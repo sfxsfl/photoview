@@ -5,9 +5,10 @@ import "gorm.io/gorm"
 // PersonCollection puts people and photos together by hand under one name,
 // e.g. "KB 85" for a club: its photos are those that show one of its persons
 // and those added one by one, such as group photos of people without a name.
-// Nothing about the persons or faces changes. Like a person it belongs to one
-// user or to one group (see FaceScope): whoever sees the persons of that
-// scope sees the collection, but only the photos they may see anyway.
+// Nothing about the persons or faces changes. Like a person it is one for
+// everybody: whoever may see one of its photos sees the collection, with only
+// the photos they may see anyway. Owner columns are from the time it belonged
+// to one user or group.
 type PersonCollection struct {
 	Model
 	Name             string                   `gorm:"not null"`
@@ -62,10 +63,17 @@ func (c *PersonCollection) SetScope(s FaceScope) {
 }
 
 // VisiblePersonCollectionIDs is a subquery of the collections the user sees:
-// their own and those of their groups, as for persons.
+// like persons they are ones for everybody, and a user sees those with at
+// least one photo the user may see, of one of its persons or added by hand.
 func VisiblePersonCollectionIDs(db *gorm.DB, userID int) *gorm.DB {
 	return db.Table("person_collections").Select("person_collections.id").
-		Where("person_collections.owner_user_id = ? OR person_collections.owner_user_group_id IN (?)", userID, userGroupIDs(db, userID))
+		Where("person_collections.id IN (?) OR person_collections.id IN (?)",
+			db.Table("person_collection_persons").Select("person_collection_persons.person_collection_id").
+				Where("person_collection_persons.face_group_id IN (?)", VisibleFaceGroupIDs(db, userID)),
+			db.Table("person_collection_media").Select("person_collection_media.person_collection_id").
+				Joins("JOIN media ON media.id = person_collection_media.media_id").
+				Where("media.album_id IN (?)", BrowsableAlbumIDs(db, userID)).
+				Where("media.trashed = ?", false))
 }
 
 // MovePersonCollectionPersons makes collections that hold one of the source

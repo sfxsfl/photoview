@@ -59,6 +59,7 @@ test('pins the person to the menu', async () => {
             label: 'Samuel',
             ownerGroupName: null,
             pinned: false,
+            canEdit: true,
             years: [],
             imageFaces: [],
           }}
@@ -82,6 +83,7 @@ test('offers to remove a pinned person from the menu', () => {
             label: 'Samuel',
             ownerGroupName: null,
             pinned: true,
+            canEdit: true,
             years: [],
             imageFaces: [],
           }}
@@ -122,6 +124,7 @@ test('offers to take this person off the marked photos', async () => {
               label: 'Alicia',
               ownerGroupName: null,
               pinned: false,
+              canEdit: true,
               years: [],
               imageFaces: [],
             }}
@@ -167,6 +170,7 @@ test('marks a person of the group photos with the group', () => {
             label: 'Alicia',
             ownerGroupName: 'Family',
             pinned: false,
+            canEdit: true,
             years: [],
             imageFaces: [],
           }}
@@ -176,4 +180,35 @@ test('marks a person of the group photos with the group', () => {
   )
 
   expect(screen.getByTestId('owner-group-badge')).toHaveTextContent('Family')
+})
+
+test('who may not change the person sees no buttons to', () => {
+  render(
+    <MockedProvider mocks={[]}>
+      <MemoryRouter>
+        <FaceGroupTitle
+          faceGroup={{
+            __typename: 'FaceGroup',
+            id: '5',
+            label: 'Samuel',
+            ownerGroupName: null,
+            pinned: false,
+            canEdit: false,
+            years: [],
+            imageFaces: [],
+          }}
+        />
+      </MemoryRouter>
+    </MockedProvider>
+  )
+
+  expect(screen.queryByRole('button', { name: 'Change name' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Same person as…' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Check faces' })).toBeNull()
+  expect(
+    screen.getByText(/Only an admin and who owns photos/)
+  ).toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'Show in menu' })
+  ).toBeInTheDocument()
 })

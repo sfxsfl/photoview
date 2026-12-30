@@ -8,23 +8,23 @@
 // ====================================================
 
 export interface publishPersonMedia_publishPersonMedia_faceGroup {
-  __typename: "FaceGroup";
-  id: string;
+  __typename: 'FaceGroup'
+  id: string
 }
 
 export interface publishPersonMedia_publishPersonMedia {
-  __typename: "PublishResult";
-  moved: number;
-  failed: string[];
-  faceGroup: publishPersonMedia_publishPersonMedia_faceGroup;
+  __typename: 'PublishResult'
+  moved: number
+  failed: string[]
+  faceGroup: publishPersonMedia_publishPersonMedia_faceGroup
 }
 
 export interface publishPersonMedia {
-  publishPersonMedia: publishPersonMedia_publishPersonMedia;
+  publishPersonMedia: publishPersonMedia_publishPersonMedia
 }
 
 export interface publishPersonMediaVariables {
-  person: string;
-  target: string;
-  mediaIds: string[];
+  person: string
+  group: string
+  mediaIds: string[]
 }

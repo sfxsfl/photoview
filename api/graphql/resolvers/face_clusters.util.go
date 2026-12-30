@@ -27,7 +27,8 @@ func faceClusterPage(db *gorm.DB, user *models.User, state face_detection.FaceCl
 			ids = append(ids, c.SuggestionID)
 		}
 	}
-	// whether each person is the user's, and has a name
+	// whether the user may name or merge each person, and whether it has a
+	// name: naming changes a person for everybody
 	named := map[int]bool{}
 	const chunk = 500
 	for start := 0; start < len(ids); start += chunk {
@@ -37,7 +38,7 @@ func faceClusterPage(db *gorm.DB, user *models.User, state face_detection.FaceCl
 		}
 		if err := db.Model(&models.FaceGroup{}).Select("id", "label").
 			Where("id IN (?)", ids[start:min(start+chunk, len(ids))]).
-			Where("id IN (?)", models.VisibleFaceGroupIDs(db, user.ID)).
+			Where("id IN (?)", models.EditableFaceGroupIDs(db, user)).
 			Scan(&rows).Error; err != nil {
 			return nil, err
 		}

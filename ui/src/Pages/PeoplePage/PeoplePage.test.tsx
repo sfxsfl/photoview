@@ -63,6 +63,7 @@ describe('PeoplePage component', () => {
               ownerGroupName: null,
               imageFaceCount: 2,
               hidden: false,
+              canEdit: true,
               coverFace: {
                 __typename: 'ImageFace',
                 id: '3',
@@ -93,6 +94,7 @@ describe('PeoplePage component', () => {
               ownerGroupName: null,
               imageFaceCount: 1,
               hidden: false,
+              canEdit: true,
               coverFace: null,
             },
           ],
@@ -299,6 +301,7 @@ describe('FaceDetails component', () => {
     ownerGroupName: null,
     imageFaceCount: 2,
     hidden: false,
+    canEdit: true,
     coverFace: {
       id: '3',
       rectangle: {
@@ -469,6 +472,18 @@ describe('FaceDetails component', () => {
     ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Put together' }))
     await waitFor(() => expect(combined).toHaveBeenCalled())
+  })
+
+  test('who may not rename the person gets no field to', () => {
+    render(
+      <MockedProvider mocks={[]} addTypename={false}>
+        <MemoryRouter>
+          <FaceGroup group={{ ...faceGroup, canEdit: false }} />
+        </MemoryRouter>
+      </MockedProvider>
+    )
+    fireEvent.click(screen.getByRole('button'))
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
   test('cancel add label to face group', () => {

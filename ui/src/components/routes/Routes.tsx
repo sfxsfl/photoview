@@ -181,7 +181,7 @@ const Routes = () => {
           element: <FaceReviewPage />,
         },
         {
-          path: ':person/publish/:target',
+          path: ':person/publish/:group',
           element: <PublishPersonPage />,
         },
         {

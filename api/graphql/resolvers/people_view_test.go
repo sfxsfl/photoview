@@ -1,6 +1,7 @@
 package resolvers
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -25,17 +26,31 @@ func TestSetFaceGroupsHidden(t *testing.T) {
 	require.NoError(t, db.Create(family).Error)
 	require.NoError(t, db.Model(family).Association("Members").Append(stefan, mama))
 
+	familyAlbum := &models.Album{Title: "Family", Path: "/Bilder/Family"}
+	require.NoError(t, db.Create(familyAlbum).Error)
+	require.NoError(t, db.Model(family).Association("Albums").Append(familyAlbum))
+
+	// persons are ones for everybody: whose they seem is whose photos show them
+	own := models.FaceScope{UserID: stefan.ID}
+	group := models.FaceScope{UserGroupID: family.ID}
 	person := func(scope models.FaceScope, label string) int {
 		g := &models.FaceGroup{}
 		if label != "" {
 			g.Label = &label
 		}
-		g.SetScope(scope)
 		require.NoError(t, db.Create(g).Error)
+		switch {
+		case scope.UserGroupID != 0:
+			m := &models.Media{Title: label, Path: fmt.Sprintf("/Bilder/Family/%d.jpg", g.ID), AlbumID: familyAlbum.ID, Type: models.MediaTypePhoto}
+			require.NoError(t, db.Create(m).Error)
+			require.NoError(t, db.Create(&models.ImageFace{FaceGroupID: g.ID, MediaID: m.ID}).Error)
+		case scope.UserID == stefan.ID:
+			test_utils.FacesOnOwnPhotos(t, db, stefan, g.ID)
+		default:
+			test_utils.FacesOnOwnPhotos(t, db, mama, g.ID)
+		}
 		return g.ID
 	}
-	own := models.FaceScope{UserID: stefan.ID}
-	group := models.FaceScope{UserGroupID: family.ID}
 	stranger := person(group, "")
 	alicia := person(group, "Alicia")
 	mine := person(own, "")
@@ -93,6 +108,24 @@ func TestSetFaceGroupsHidden(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 2, n)
 	assert.Equal(t, []int{alicia}, ids(stefan, &models.FaceGroupFilter{Hidden: &yes}))
+
+	t.Run("an admin hides for everybody", func(t *testing.T) {
+		admin, err := models.RegisterUser(db, "admin", &pass, true)
+		require.NoError(t, err)
+		require.NoError(t, db.Model(family).Association("Members").Append(admin))
+		n, err := setFaceGroupsHidden(db, admin, []int{stranger}, true)
+		require.NoError(t, err)
+		assert.Equal(t, 1, n)
+		assert.Contains(t, ids(mama, &models.FaceGroupFilter{Hidden: &yes}), stranger, "hidden for mama too")
+
+		n, err = setFaceGroupsHidden(db, mama, []int{stranger}, false)
+		require.NoError(t, err)
+		assert.Zero(t, n, "mama can't show what the admin hid")
+		n, err = setFaceGroupsHidden(db, admin, []int{stranger}, false)
+		require.NoError(t, err)
+		assert.Equal(t, 1, n)
+		assert.NotContains(t, ids(mama, &models.FaceGroupFilter{Hidden: &yes}), stranger)
+	})
 
 	// a deleted person leaves no hiding behind
 	require.NoError(t, models.ForgetFaceGroups(db, []int{alicia}))

@@ -66,99 +66,115 @@ func (s familySetup) photo(t *testing.T, db *gorm.DB, album *models.Album, name 
 	return media
 }
 
-func TestLoadFaceScopes(t *testing.T) {
-	db := test_utils.DatabaseTest(t)
-	s := newFamilySetup(t, db)
-
-	scopes, err := models.LoadFaceScopes(db)
-	require.NoError(t, err)
-
-	assert.Equal(t, models.FaceScope{UserID: s.admin.ID}, scopes.ForAlbum(s.root.ID))
-	assert.Equal(t, models.FaceScope{UserGroupID: s.family.ID}, scopes.ForAlbum(s.familyAlbum.ID),
-		"a group's folder belongs to the group")
-	assert.Equal(t, models.FaceScope{UserID: s.stefan.ID}, scopes.ForAlbum(s.stefanAlbum.ID),
-		"of admin and stefan, stefan's own folder is closer")
-	assert.Equal(t, models.FaceScope{UserID: s.stefan.ID}, scopes.ForAlbum(s.whatsapp.ID))
-	assert.Equal(t, models.FaceScope{UserID: s.dagmar.ID}, scopes.ForAlbum(s.dagmarAlbum.ID))
+func (s familySetup) face(t *testing.T, db *gorm.DB, group *models.FaceGroup, media *models.Media) *models.ImageFace {
+	f := &models.ImageFace{FaceGroupID: group.ID, MediaID: media.ID}
+	require.NoError(t, db.Create(f).Error)
+	return f
 }
 
+func visibleIDs(t *testing.T, db *gorm.DB, query *gorm.DB) []int {
+	var ids []int
+	require.NoError(t, db.Model(&models.FaceGroup{}).Where("id IN (?)", query).Order("id").Pluck("id", &ids).Error)
+	return ids
+}
+
+// A person is one for everybody: who sees them depends only on the photos
+// the user may see.
+func TestVisibleFaceGroups(t *testing.T) {
+	db := test_utils.DatabaseTest(t)
+	s := newFamilySetup(t, db)
+	label := func(l string) *string { return &l }
+
+	dagmar := &models.FaceGroup{Label: label("Dagmar")}
+	friend := &models.FaceGroup{Label: label("Freund")}
+	trashed := &models.FaceGroup{}
+	for _, g := range []*models.FaceGroup{dagmar, friend, trashed} {
+		require.NoError(t, db.Create(g).Error)
+	}
+	s.face(t, db, dagmar, s.photo(t, db, &s.familyAlbum, "d1.jpg"))
+	s.face(t, db, dagmar, s.photo(t, db, &s.whatsapp, "d2.jpg"))
+	s.face(t, db, friend, s.photo(t, db, &s.whatsapp, "f1.jpg"))
+	gone := s.photo(t, db, &s.familyAlbum, "x.jpg")
+	require.NoError(t, db.Model(gone).Update("trashed", true).Error)
+	s.face(t, db, trashed, gone)
+
+	assert.Equal(t, []int{dagmar.ID, friend.ID}, visibleIDs(t, db, models.VisibleFaceGroupIDs(db, s.stefan.ID)))
+	assert.Equal(t, []int{dagmar.ID}, visibleIDs(t, db, models.VisibleFaceGroupIDs(db, s.dagmar.ID)),
+		"stefan's private friend is not dagmar's to see")
+	assert.Equal(t, []int{dagmar.ID, friend.ID}, visibleIDs(t, db, models.VisibleFaceGroupIDs(db, s.admin.ID)),
+		"the admin owns all folders")
+
+	// changing: the admin everywhere, others on photos they own
+	assert.Equal(t, []int{dagmar.ID, friend.ID}, visibleIDs(t, db, models.EditableFaceGroupIDs(db, s.admin)))
+	assert.Equal(t, []int{dagmar.ID, friend.ID}, visibleIDs(t, db, models.EditableFaceGroupIDs(db, s.stefan)))
+	s.dagmar.Admin = false
+	assert.Empty(t, visibleIDs(t, db, models.EditableFaceGroupIDs(db, s.dagmar)),
+		"a member of Family only looks at the family photos")
+}
+
+// Persons of the time they belonged to one owner become one person per name.
 func TestSyncFaceGroupOwners(t *testing.T) {
 	db := test_utils.DatabaseTest(t)
 	s := newFamilySetup(t, db)
-
-	face := func(group *models.FaceGroup, media *models.Media) *models.ImageFace {
-		f := &models.ImageFace{FaceGroupID: group.ID, MediaID: media.ID}
-		require.NoError(t, db.Create(f).Error)
-		return f
-	}
 	label := func(l string) *string { return &l }
+	person := func(name *string, scope models.FaceScope) *models.FaceGroup {
+		g := &models.FaceGroup{Label: name}
+		g.SetScope(scope)
+		require.NoError(t, db.Create(g).Error)
+		return g
+	}
+	family := models.FaceScope{UserGroupID: s.family.ID}
+	own := models.FaceScope{UserID: s.stefan.ID}
 
-	// persons from before owners existed, with faces of several owners
-	alicia := &models.FaceGroup{Label: label("Alicia")}
-	tante := &models.FaceGroup{Label: label("Tante")}
-	unnamed := &models.FaceGroup{}
-	require.NoError(t, db.Create(alicia).Error)
-	require.NoError(t, db.Create(tante).Error)
-	require.NoError(t, db.Create(unnamed).Error)
+	familyStefan := person(label("Stefan"), family)
+	ownStefan := person(label("stefan "), own)
+	unnamed := person(nil, own)
+	s.face(t, db, familyStefan, s.photo(t, db, &s.familyAlbum, "s1.jpg"))
+	s.face(t, db, ownStefan, s.photo(t, db, &s.whatsapp, "s2.jpg"))
+	s.face(t, db, ownStefan, s.photo(t, db, &s.whatsapp, "s3.jpg"))
+	unnamedFace := s.face(t, db, unnamed, s.photo(t, db, &s.whatsapp, "u.jpg"))
 
-	face(alicia, s.photo(t, db, &s.familyAlbum, "a1.jpg"))
-	face(alicia, s.photo(t, db, &s.familyAlbum, "a2.jpg"))
-	aliciaWhatsApp := face(alicia, s.photo(t, db, &s.whatsapp, "a3.jpg"))
-	face(tante, s.photo(t, db, &s.dagmarAlbum, "t1.jpg"))
-	face(tante, s.photo(t, db, &s.dagmarAlbum, "t2.jpg"))
-	tanteWhatsApp := face(tante, s.photo(t, db, &s.whatsapp, "t3.jpg"))
-	face(unnamed, s.photo(t, db, &s.root, "u1.jpg"))
-
-	// dagmar pinned alicia, stefan pinned tante
-	require.NoError(t, db.Create(&models.PinnedFaceGroup{UserID: s.dagmar.ID, FaceGroupID: alicia.ID}).Error)
-	require.NoError(t, db.Create(&models.PinnedFaceGroup{UserID: s.stefan.ID, FaceGroupID: tante.ID}).Error)
-	// stefan said his whatsapp alicia isn't tante
-	require.NoError(t, models.RejectFaces(db, []int{aliciaWhatsApp.ID}, tante.ID))
+	// both pinned by stefan, the family one hidden by dagmar; a link
+	require.NoError(t, db.Create(&models.PinnedFaceGroup{UserID: s.stefan.ID, FaceGroupID: familyStefan.ID}).Error)
+	require.NoError(t, db.Create(&models.PinnedFaceGroup{UserID: s.stefan.ID, FaceGroupID: ownStefan.ID}).Error)
+	require.NoError(t, db.Create(&models.HiddenFaceGroup{UserID: s.dagmar.ID, FaceGroupID: familyStefan.ID}).Error)
+	require.NoError(t, db.Create(&models.FaceGroupLink{UserID: s.stefan.ID, FaceGroupID: familyStefan.ID, PrimaryFaceGroupID: ownStefan.ID}).Error)
+	require.NoError(t, models.RejectFaces(db, []int{unnamedFace.ID}, familyStefan.ID))
 
 	moved, err := models.SyncFaceGroupOwners(db)
 	require.NoError(t, err)
-	assert.Equal(t, 2, moved, "the two whatsapp faces move")
+	assert.Equal(t, 1, moved, "the family Stefan joins the Stefan with the most faces")
 
-	reload := func(g *models.FaceGroup) {
-		require.NoError(t, db.First(g, g.ID).Error)
+	var groups []models.FaceGroup
+	require.NoError(t, db.Order("id").Find(&groups).Error)
+	require.Len(t, groups, 2)
+	assert.Equal(t, ownStefan.ID, groups[0].ID)
+	assert.Equal(t, unnamed.ID, groups[1].ID)
+	for _, g := range groups {
+		assert.True(t, g.Scope().IsZero(), "for everybody")
 	}
-	reload(alicia)
-	reload(tante)
-	reload(unnamed)
-	assert.Equal(t, models.FaceScope{UserGroupID: s.family.ID}, alicia.Scope(), "most of alicia is on family photos")
-	assert.Equal(t, models.FaceScope{UserID: s.dagmar.ID}, tante.Scope())
-	assert.Equal(t, models.FaceScope{UserID: s.admin.ID}, unnamed.Scope())
 
-	personOf := func(f *models.ImageFace) models.FaceGroup {
-		var current models.ImageFace
-		require.NoError(t, db.First(&current, f.ID).Error)
-		var g models.FaceGroup
-		require.NoError(t, db.First(&g, current.FaceGroupID).Error)
-		return g
-	}
-	stefansAlicia := personOf(aliciaWhatsApp)
-	assert.Equal(t, "Alicia", *stefansAlicia.Label, "the name goes with the faces")
-	assert.Equal(t, models.FaceScope{UserID: s.stefan.ID}, stefansAlicia.Scope())
-	stefansTante := personOf(tanteWhatsApp)
-	assert.Equal(t, "Tante", *stefansTante.Label)
-	assert.Equal(t, models.FaceScope{UserID: s.stefan.ID}, stefansTante.Scope())
+	var count int64
+	db.Model(&models.ImageFace{}).Where("face_group_id = ?", ownStefan.ID).Count(&count)
+	assert.EqualValues(t, 3, count)
 
 	var pins []models.PinnedFaceGroup
-	require.NoError(t, db.Order("user_id").Find(&pins).Error)
-	require.Len(t, pins, 2)
-	for _, p := range pins {
-		switch p.UserID {
-		case s.dagmar.ID:
-			assert.Equal(t, alicia.ID, p.FaceGroupID, "dagmar sees the family alicia")
-		case s.stefan.ID:
-			assert.Equal(t, stefansTante.ID, p.FaceGroupID, "stefan's pin goes to his tante")
-		}
-	}
+	require.NoError(t, db.Find(&pins).Error)
+	require.Len(t, pins, 1, "stefan's two pins are one")
+	assert.Equal(t, ownStefan.ID, pins[0].FaceGroupID)
+
+	var hidden []models.HiddenFaceGroup
+	require.NoError(t, db.Find(&hidden).Error)
+	require.Len(t, hidden, 1)
+	assert.Equal(t, ownStefan.ID, hidden[0].FaceGroupID, "dagmar still has Stefan hidden")
 
 	var rejections []models.FaceRejection
 	require.NoError(t, db.Find(&rejections).Error)
 	require.Len(t, rejections, 1)
-	assert.Equal(t, stefansTante.ID, rejections[0].FaceGroupID, "the rejection holds for stefan's tante")
+	assert.Equal(t, ownStefan.ID, rejections[0].FaceGroupID)
+
+	db.Model(&models.FaceGroupLink{}).Count(&count)
+	assert.Zero(t, count, "links are not needed any more")
 
 	again, err := models.SyncFaceGroupOwners(db)
 	require.NoError(t, err)

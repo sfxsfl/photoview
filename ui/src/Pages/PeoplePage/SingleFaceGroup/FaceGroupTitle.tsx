@@ -11,6 +11,7 @@ import { isNil } from '../../../helpers/utils'
 import { Button, TextField } from '../../../primitives/form/Input'
 import { MY_FACES_QUERY } from '../PeoplePage'
 import { useSaveFaceGroupLabel } from '../sameName'
+import SharePersonButtons from './SharePersonButtons'
 import MergeFaceGroupsModal, {
   MergeFaceGroupsModalState,
 } from './MergeFaceGroupsModal'
@@ -317,6 +318,9 @@ const FaceGroupTitle = ({
     }
   }
 
+  // only an admin and who owns photos of the person change it, for everybody
+  const canEdit = faceGroup?.canEdit !== false
+
   let title
   if (!editLabel) {
     title = (
@@ -331,7 +335,7 @@ const FaceGroupTitle = ({
           {faceGroup?.ownerGroupName && (
             <OwnerGroupBadge name={faceGroup.ownerGroupName} />
           )}
-          {faceGroup && (
+          {faceGroup && canEdit && (
             <button
               type="button"
               className="ml-2 align-middle p-1 rounded text-gray-500 hover:text-[#2683ca] hover:bg-gray-100 dark:hover:bg-dark-bg2"
@@ -411,23 +415,26 @@ const FaceGroupTitle = ({
         <div className="mb-2">{title}</div>
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <ul className="flex gap-2 flex-wrap">
-            <li>
-              <Button
-                className="px-3"
-                title={t(
-                  'people_page.person_action.merge_hint',
-                  'Combine this person with another one that shows the same person'
-                )}
-                onClick={() =>
-                  setMergeModalState(
-                    MergeFaceGroupsModalState.SelectDestination
-                  )
-                }
-              >
-                {t('people_page.person_action.merge', 'Same person as…')}
-              </Button>
-            </li>
-            {faceGroup?.label && (
+            {canEdit && (
+              <li>
+                <Button
+                  className="px-3"
+                  title={t(
+                    'people_page.person_action.merge_hint',
+                    'Combine this person with another one that shows the same person'
+                  )}
+                  onClick={() =>
+                    setMergeModalState(
+                      MergeFaceGroupsModalState.SelectDestination
+                    )
+                  }
+                >
+                  {t('people_page.person_action.merge', 'Same person as…')}
+                </Button>
+              </li>
+            )}
+            {faceGroup && <SharePersonButtons faceGroupID={faceGroup.id} />}
+            {faceGroup?.label && canEdit && (
               <li>
                 <Button
                   className="px-3"
@@ -502,10 +509,15 @@ const FaceGroupTitle = ({
           )}
         </div>
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-          {t(
-            'people_page.face_action.hint',
-            'Wrong face? Mark the photos, or right-click one.'
-          )}
+          {canEdit
+            ? t(
+                'people_page.face_action.hint',
+                'Wrong face? Mark the photos, or right-click one.'
+              )
+            : t(
+                'people_page.face_action.read_only',
+                'Only an admin and who owns photos of this person can change who it is.'
+              )}
         </p>
         {status && (
           <p role="status" className="mt-2 text-green-700 dark:text-green-400">

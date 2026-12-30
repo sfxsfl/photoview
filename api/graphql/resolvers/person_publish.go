@@ -14,40 +14,33 @@ import (
 	"github.com/photoview/photoview/api/graphql/models/actions"
 )
 
-// LinkedFaceGroups is the resolver for the linkedFaceGroups field.
-func (r *faceGroupResolver) LinkedFaceGroups(ctx context.Context, obj *models.FaceGroup) ([]*models.FaceGroup, error) {
+// CanEdit is the resolver for the canEdit field.
+func (r *faceGroupResolver) CanEdit(ctx context.Context, obj *models.FaceGroup) (bool, error) {
+	if obj.Preloaded != nil {
+		return obj.Preloaded.CanEdit, nil
+	}
 	user := auth.UserFromContext(ctx)
 	if user == nil {
-		return nil, errors.New("unauthorized")
+		return false, errors.New("unauthorized")
 	}
 	db := r.DB(ctx)
-	groups := []*models.FaceGroup{}
-	if err := db.Where("id IN (?)", db.Model(&models.FaceGroupLink{}).Select("face_group_id").
-		Where("user_id = ? AND primary_face_group_id = ?", user.ID, obj.ID)).
-		Where("id IN (?)", models.VisibleFaceGroupIDs(db, user.ID)).
-		Order("id").Find(&groups).Error; err != nil {
-		return nil, err
+	var count int64
+	if err := db.Model(&models.FaceGroup{}).
+		Where("id = ?", obj.ID).
+		Where("id IN (?)", models.EditableFaceGroupIDs(db, user)).
+		Count(&count).Error; err != nil {
+		return false, err
 	}
-	return groups, preloadFaceGroups(db, user, groups)
+	return count > 0, nil
 }
 
-// LinkedTo is the resolver for the linkedTo field.
-func (r *faceGroupResolver) LinkedTo(ctx context.Context, obj *models.FaceGroup) (*models.FaceGroup, error) {
+// ShareGroups is the resolver for the shareGroups field.
+func (r *faceGroupResolver) ShareGroups(ctx context.Context, obj *models.FaceGroup) ([]*models.UserGroup, error) {
 	user := auth.UserFromContext(ctx)
 	if user == nil {
 		return nil, errors.New("unauthorized")
 	}
-	db := r.DB(ctx)
-	var groups []*models.FaceGroup
-	if err := db.Where("id IN (?)", db.Model(&models.FaceGroupLink{}).Select("primary_face_group_id").
-		Where("user_id = ? AND face_group_id = ?", user.ID, obj.ID)).
-		Find(&groups).Error; err != nil {
-		return nil, err
-	}
-	if len(groups) == 0 {
-		return nil, nil
-	}
-	return groups[0], nil
+	return actions.ShareGroups(r.DB(ctx), user, obj)
 }
 
 // Publication is the resolver for the publication field.
@@ -60,13 +53,13 @@ func (r *mediaResolver) Publication(ctx context.Context, obj *models.Media) (*mo
 }
 
 // PublishPersonMedia is the resolver for the publishPersonMedia field.
-func (r *mutationResolver) PublishPersonMedia(ctx context.Context, faceGroupID int, targetFaceGroupID int, mediaIds []int) (*models.PublishResult, error) {
+func (r *mutationResolver) PublishPersonMedia(ctx context.Context, faceGroupID int, userGroupID int, mediaIds []int) (*models.PublishResult, error) {
 	user := auth.UserFromContext(ctx)
 	if user == nil {
 		return nil, errors.New("unauthorized")
 	}
 	db := r.DB(ctx)
-	outcome, err := actions.PublishPersonMedia(db, user, faceGroupID, targetFaceGroupID, mediaIds)
+	outcome, err := actions.PublishPersonMedia(db, user, faceGroupID, userGroupID, mediaIds)
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +67,7 @@ func (r *mutationResolver) PublishPersonMedia(ctx context.Context, faceGroupID i
 		reloadFaceDetector(ctx, r.database)
 	}
 	var target models.FaceGroup
-	if err := db.First(&target, targetFaceGroupID).Error; err != nil {
+	if err := db.First(&target, faceGroupID).Error; err != nil {
 		return nil, err
 	}
 	return &models.PublishResult{Moved: outcome.Moved, Failed: outcome.Failed, FaceGroup: &target}, nil
@@ -96,45 +89,11 @@ func (r *mutationResolver) UnpublishMedia(ctx context.Context, mediaIds []int) (
 	return result, nil
 }
 
-// LinkFaceGroups is the resolver for the linkFaceGroups field.
-func (r *mutationResolver) LinkFaceGroups(ctx context.Context, primaryFaceGroupID int, faceGroupIds []int) (*models.FaceGroup, error) {
-	user := auth.UserFromContext(ctx)
-	if user == nil {
-		return nil, errors.New("unauthorized")
-	}
-	db := r.DB(ctx)
-	if err := actions.LinkFaceGroups(db, user, primaryFaceGroupID, faceGroupIds); err != nil {
-		return nil, err
-	}
-	var primary models.FaceGroup
-	if err := db.First(&primary, primaryFaceGroupID).Error; err != nil {
-		return nil, err
-	}
-	return &primary, nil
-}
-
-// UnlinkFaceGroup is the resolver for the unlinkFaceGroup field.
-func (r *mutationResolver) UnlinkFaceGroup(ctx context.Context, faceGroupID int) (*models.FaceGroup, error) {
-	user := auth.UserFromContext(ctx)
-	if user == nil {
-		return nil, errors.New("unauthorized")
-	}
-	db := r.DB(ctx)
-	if err := db.Where("user_id = ? AND face_group_id = ?", user.ID, faceGroupID).Delete(&models.FaceGroupLink{}).Error; err != nil {
-		return nil, err
-	}
-	var group models.FaceGroup
-	if err := db.First(&group, faceGroupID).Error; err != nil {
-		return nil, err
-	}
-	return &group, nil
-}
-
 // PersonPublishPlan is the resolver for the personPublishPlan field.
-func (r *queryResolver) PersonPublishPlan(ctx context.Context, faceGroupID int, targetFaceGroupID int) (*models.PublishPlan, error) {
+func (r *queryResolver) PersonPublishPlan(ctx context.Context, faceGroupID int, userGroupID int) (*models.PublishPlan, error) {
 	user := auth.UserFromContext(ctx)
 	if user == nil {
 		return nil, errors.New("unauthorized")
 	}
-	return publishPlan(r.DB(ctx), user, faceGroupID, targetFaceGroupID)
+	return publishPlan(r.DB(ctx), user, faceGroupID, userGroupID)
 }

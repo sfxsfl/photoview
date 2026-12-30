@@ -1,5 +1,4 @@
 import { gql, useQuery } from '@apollo/client'
-import PersonLinks from './PersonLinks'
 import React, { useEffect, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -35,6 +34,7 @@ export const SINGLE_FACE_GROUP = gql`
       label
       pinned
       ownerGroupName
+      canEdit
       years
       imageFaces(
         paginate: { limit: $limit, offset: $offset }
@@ -176,7 +176,6 @@ const SingleFaceGroup = ({ faceGroupID }: SingleFaceGroupProps) => {
           refetch()
         }}
       />
-      <PersonLinks faceGroupID={faceGroupID} />
       <div>
         <MediaGallery
           loading={loading}

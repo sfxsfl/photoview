@@ -29,6 +29,7 @@ test('single face group', async () => {
             label: 'Face Group Name',
             ownerGroupName: null,
             pinned: false,
+            canEdit: true,
             years: [2024, 2012],
             imageFaces: [
               {

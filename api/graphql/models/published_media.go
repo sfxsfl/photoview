@@ -1,6 +1,6 @@
 package models
 
-import "gorm.io/gorm"
+
 
 // PublishedMedia is a photo its owner moved from their own folder into the
 // Public folder of one of their groups, to share it with the group, e.g. the
@@ -26,10 +26,10 @@ type PublishedMedia struct {
 // TableName keeps a plain plural (gorm would say "published_media").
 func (PublishedMedia) TableName() string { return "published_media" }
 
-// FaceGroupLink shows a person of another scope as part of a person, for
-// one user only: e.g. Stefan of the user's own photos as part of Stefan of
-// the family's photos. Nothing else changes: the faces, the face recognition
-// and what other users see stay as they are.
+// FaceGroupLink is from the time persons belonged to one user or group: it
+// showed a person of another user or group as part of a person, for one user.
+// Persons are ones for everybody now; SyncFaceGroupOwners empties the table,
+// which stays for databases that have it.
 type FaceGroupLink struct {
 	Model
 	UserID             int       `gorm:"not null;uniqueIndex:idx_face_group_link"`
@@ -38,23 +38,4 @@ type FaceGroupLink struct {
 	FaceGroup          FaceGroup `gorm:"constraint:OnDelete:CASCADE;"`
 	PrimaryFaceGroupID int       `gorm:"not null;index"`
 	PrimaryFaceGroup   FaceGroup `gorm:"constraint:OnDelete:CASCADE;"`
-}
-
-// LinkedFaceGroupIDs is a subquery of the persons the user shows as part of
-// another person.
-func LinkedFaceGroupIDs(db *gorm.DB, userID int) *gorm.DB {
-	return db.Table("face_group_links").Select("face_group_id").Where("user_id = ?", userID)
-}
-
-// PersonFaceGroupIDs returns the person and the persons the user shows as
-// part of them.
-func PersonFaceGroupIDs(db *gorm.DB, userID, faceGroupID int) ([]int, error) {
-	var linked []int
-	if err := db.Model(&FaceGroupLink{}).
-		Where("user_id = ? AND primary_face_group_id = ?", userID, faceGroupID).
-		Order("face_group_id").
-		Pluck("face_group_id", &linked).Error; err != nil {
-		return nil, err
-	}
-	return append([]int{faceGroupID}, linked...), nil
 }

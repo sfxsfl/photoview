@@ -107,17 +107,13 @@ func (r *mutationResolver) AddPersonToMedia(ctx context.Context, mediaID int, fa
 		if media.ID == 0 {
 			return errors.New("photo not found")
 		}
-		owner, err := models.MediaFaceScope(tx, &media)
-		if err != nil {
+		// only an admin and who owns the photo change its persons
+		if ok, err := canEditMediaFaces(tx, user, &media); err != nil {
 			return err
+		} else if !ok {
+			return ErrFacesOfOtherGroup
 		}
-		if !owner.IsZero() {
-			if in, err := models.UserInScope(tx, user.ID, owner); err != nil {
-				return err
-			} else if !in {
-				return ErrFacesOfOtherGroup
-			}
-		}
+		owner := models.FaceScope{}
 
 		if faceGroupID != nil {
 			group, err := userOwnedFaceGroup(tx, user, *faceGroupID)

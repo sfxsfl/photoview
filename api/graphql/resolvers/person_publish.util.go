@@ -8,10 +8,10 @@ import (
 	"gorm.io/gorm"
 )
 
-// publishPlan lists the photos of the user's own person they may share with
-// the group of the target person.
-func publishPlan(db *gorm.DB, user *models.User, sourceID, targetID int) (*models.PublishPlan, error) {
-	source, _, group, err := actions.PublishPersons(db, user, sourceID, targetID)
+// publishPlan lists the user's own photos of the person they may share with
+// the group.
+func publishPlan(db *gorm.DB, user *models.User, personID, groupID int) (*models.PublishPlan, error) {
+	person, group, err := actions.PublishPersons(db, user, personID, groupID)
 	if err != nil {
 		return nil, err
 	}
@@ -19,7 +19,7 @@ func publishPlan(db *gorm.DB, user *models.User, sourceID, targetID int) (*model
 	if err != nil {
 		return nil, err
 	}
-	media, err := actions.PublishCandidates(db, user, source)
+	media, err := actions.PublishCandidates(db, user, person, group)
 	if err != nil {
 		return nil, err
 	}

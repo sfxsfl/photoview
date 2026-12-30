@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Persons of private photos stay private; the persons of a group's photos
-// are seen, and may be changed, by all members.
-func TestFaceGroupsPerOwner(t *testing.T) {
+// A person is one for everybody: each user sees them with the photos they
+// may see, and only an admin and who owns photos of them change them.
+func TestFaceGroupsForEverybody(t *testing.T) {
 	test_utils.FilesystemTest(t)
 	db := test_utils.DatabaseTest(t)
 	face_detection.InitializeFaceDetector(db)
@@ -23,7 +23,7 @@ func TestFaceGroupsPerOwner(t *testing.T) {
 	pass := "secret"
 	admin, err := models.RegisterUser(db, "admin", &pass, true)
 	require.NoError(t, err)
-	stefan, err := models.RegisterUser(db, "stefan", &pass, true)
+	stefan, err := models.RegisterUser(db, "stefan", &pass, false)
 	require.NoError(t, err)
 	dagmar, err := models.RegisterUser(db, "dagmar", &pass, false)
 	require.NoError(t, err)
@@ -40,13 +40,12 @@ func TestFaceGroupsPerOwner(t *testing.T) {
 
 	family := &models.UserGroup{Name: "Family"}
 	require.NoError(t, db.Create(family).Error)
-	require.NoError(t, db.Model(family).Association("Members").Append(stefan, dagmar))
+	require.NoError(t, db.Model(family).Association("Members").Append(admin, stefan, dagmar))
 	require.NoError(t, db.Model(family).Association("Albums").Append(familyAlbum))
 
 	label := func(l string) *string { return &l }
-	person := func(name string, scope models.FaceScope) *models.FaceGroup {
+	person := func(name string) *models.FaceGroup {
 		g := &models.FaceGroup{Label: label(name)}
-		g.SetScope(scope)
 		require.NoError(t, db.Create(g).Error)
 		return g
 	}
@@ -58,12 +57,13 @@ func TestFaceGroupsPerOwner(t *testing.T) {
 		return f
 	}
 
-	familyAlicia := person("Alicia", models.FaceScope{UserGroupID: family.ID})
-	stefansAlicia := person("Alicia", models.FaceScope{UserID: stefan.ID})
-	dagmarsTante := person("Tante", models.FaceScope{UserID: dagmar.ID})
-	face(familyAlicia, familyAlbum, "a1.jpg")
-	privateFace := face(stefansAlicia, whatsapp, "a2.jpg")
-	face(dagmarsTante, dagmarAlbum, "t1.jpg")
+	alicia := person("Alicia")
+	friend := person("Freund")
+	tante := person("Tante")
+	face(alicia, familyAlbum, "a1.jpg")
+	face(alicia, whatsapp, "a2.jpg")
+	friendFace := face(friend, whatsapp, "f1.jpg")
+	face(tante, dagmarAlbum, "t1.jpg")
 
 	r := &Resolver{database: db}
 	ctxOf := func(u *models.User) context.Context { return auth.AddUserToContext(context.Background(), u) }
@@ -77,50 +77,73 @@ func TestFaceGroupsPerOwner(t *testing.T) {
 		return ids
 	}
 
-	t.Run("each user sees their own persons and their groups'", func(t *testing.T) {
-		assert.ElementsMatch(t, []int{familyAlicia.ID, stefansAlicia.ID}, names(stefan))
-		assert.ElementsMatch(t, []int{familyAlicia.ID, dagmarsTante.ID}, names(dagmar))
-		assert.ElementsMatch(t, []int{}, names(admin),
-			"admin owns the family folder, but is no member: the group's persons are the members'")
+	t.Run("each user sees the persons on the photos they may see", func(t *testing.T) {
+		assert.ElementsMatch(t, []int{alicia.ID, friend.ID}, names(stefan))
+		assert.ElementsMatch(t, []int{alicia.ID, tante.ID}, names(dagmar))
+		assert.ElementsMatch(t, []int{alicia.ID}, names(admin))
 	})
 
-	t.Run("nobody opens another user's person", func(t *testing.T) {
-		g, err := (&queryResolver{r}).FaceGroup(ctxOf(dagmar), stefansAlicia.ID)
+	t.Run("one Alicia, with the photos each user may see", func(t *testing.T) {
+		fr := &faceGroupResolver{r}
+		count := func(u *models.User) int {
+			n, err := fr.ImageFaceCount(ctxOf(u), alicia)
+			require.NoError(t, err)
+			return n
+		}
+		assert.Equal(t, 2, count(stefan))
+		assert.Equal(t, 1, count(dagmar), "not stefan's private photo")
+	})
+
+	t.Run("nobody opens a person only on another user's private photos", func(t *testing.T) {
+		g, err := (&queryResolver{r}).FaceGroup(ctxOf(dagmar), friend.ID)
 		require.NoError(t, err)
 		assert.Zero(t, g.ID)
 	})
 
-	t.Run("members rename the group's persons, not other users'", func(t *testing.T) {
-		m := &mutationResolver{r}
-		_, err := m.SetFaceGroupLabel(ctxOf(dagmar), familyAlicia.ID, label("Alicia F."))
-		require.NoError(t, err)
-		_, err = m.SetFaceGroupLabel(ctxOf(dagmar), stefansAlicia.ID, label("hacked"))
-		assert.ErrorIs(t, err, ErrFaceGroupNotFound)
-	})
-
-	t.Run("faces don't move between owners", func(t *testing.T) {
-		m := &mutationResolver{r}
-		_, err := m.MoveImageFaces(ctxOf(stefan), []int{privateFace.ID}, familyAlicia.ID)
-		assert.ErrorIs(t, err, ErrFaceGroupOtherOwner)
-		_, err = m.CombineFaceGroups(ctxOf(stefan), familyAlicia.ID, []int{stefansAlicia.ID})
-		assert.ErrorIs(t, err, ErrFaceGroupOtherOwner)
-	})
-
-	t.Run("the owner group's name is shown", func(t *testing.T) {
+	t.Run("the pages know who may rename a person", func(t *testing.T) {
 		fr := &faceGroupResolver{r}
-		name, err := fr.OwnerGroupName(context.Background(), familyAlicia)
+		for user, want := range map[*models.User]bool{dagmar: false, stefan: true, admin: true} {
+			got, err := fr.CanEdit(ctxOf(user), &models.FaceGroup{Model: models.Model{ID: alicia.ID}})
+			require.NoError(t, err)
+			assert.Equal(t, want, got, user.Username)
+		}
+		groups := []*models.FaceGroup{{Model: models.Model{ID: alicia.ID}}, {Model: models.Model{ID: tante.ID}}}
+		require.NoError(t, preloadFaceGroups(db, dagmar, groups))
+		assert.False(t, groups[0].Preloaded.CanEdit)
+		assert.True(t, groups[1].Preloaded.CanEdit, "dagmar owns her Tante's photo")
+	})
+
+	t.Run("the admin and who owns photos of a person rename them", func(t *testing.T) {
+		m := &mutationResolver{r}
+		_, err := m.SetFaceGroupLabel(ctxOf(dagmar), alicia.ID, label("hacked"))
+		assert.ErrorIs(t, err, ErrFaceGroupNotEditable, "dagmar only looks at the family photos")
+		_, err = m.SetFaceGroupLabel(ctxOf(stefan), alicia.ID, label("Alicia F."))
+		require.NoError(t, err, "stefan owns a photo of Alicia")
+		_, err = m.SetFaceGroupLabel(ctxOf(admin), alicia.ID, label("Alicia"))
 		require.NoError(t, err)
-		require.NotNil(t, name)
-		assert.Equal(t, "Family", *name)
-		name, err = fr.OwnerGroupName(context.Background(), stefansAlicia)
+	})
+
+	t.Run("faces move between any persons", func(t *testing.T) {
+		m := &mutationResolver{r}
+		_, err := m.MoveImageFaces(ctxOf(stefan), []int{friendFace.ID}, alicia.ID)
+		require.NoError(t, err)
+		var got models.ImageFace
+		require.NoError(t, db.First(&got, friendFace.ID).Error)
+		assert.Equal(t, alicia.ID, got.FaceGroupID)
+	})
+
+	t.Run("no owner group is shown any more", func(t *testing.T) {
+		fr := &faceGroupResolver{r}
+		name, err := fr.OwnerGroupName(context.Background(), alicia)
 		require.NoError(t, err)
 		assert.Nil(t, name)
 	})
 }
 
-// An admin who owns a group's folder but is no member sees the faces on its
-// photos, but is not offered to change them, and is told why when trying.
-func TestFacesOfGroupForNonMember(t *testing.T) {
+// Members of a group who do not own its folder look at the persons on its
+// photos, are not offered to change them, and are told why when trying; the
+// admin who owns the folder may change them.
+func TestFacesOnlyChangedByAdminAndOwner(t *testing.T) {
 	test_utils.FilesystemTest(t)
 	db := test_utils.DatabaseTest(t)
 	face_detection.InitializeFaceDetector(db)
@@ -141,7 +164,6 @@ func TestFacesOfGroupForNonMember(t *testing.T) {
 
 	name := "Alicia"
 	alicia := &models.FaceGroup{Label: &name}
-	alicia.SetScope(models.FaceScope{UserGroupID: family.ID})
 	require.NoError(t, db.Create(alicia).Error)
 	media := &models.Media{Title: "a.jpg", Path: "/Bilder/Family/a.jpg", AlbumID: familyAlbum.ID, Type: models.MediaTypePhoto}
 	require.NoError(t, db.Create(media).Error)
@@ -152,28 +174,28 @@ func TestFacesOfGroupForNonMember(t *testing.T) {
 	ctxOf := func(u *models.User) context.Context { return auth.AddUserToContext(context.Background(), u) }
 	mr := &mediaResolver{r}
 
-	canEdit, err := mr.CanEditFaces(ctxOf(admin), media)
+	canEdit, err := mr.CanEditFaces(ctxOf(stefan), media)
 	require.NoError(t, err)
-	assert.False(t, canEdit, "the admin is no member of the group")
-	canEdit, err = mr.CanEditFaces(ctxOf(stefan), media)
+	assert.False(t, canEdit, "a member who does not own the folder")
+	canEdit, err = mr.CanEditFaces(ctxOf(admin), media)
 	require.NoError(t, err)
-	assert.True(t, canEdit, "a member may")
+	assert.True(t, canEdit, "the admin who owns it, also without being a member")
 
 	m := &mutationResolver{r}
 	label := "Paula"
-	_, err = m.AssignImageFaces(ctxOf(admin), []int{face.ID}, nil, &label)
+	_, err = m.AssignImageFaces(ctxOf(stefan), []int{face.ID}, nil, &label)
 	assert.ErrorIs(t, err, ErrFacesOfOtherGroup)
-	_, err = m.AddPersonToMedia(ctxOf(admin), media.ID, nil, &label)
+	_, err = m.AddPersonToMedia(ctxOf(stefan), media.ID, nil, &label)
 	assert.ErrorIs(t, err, ErrFacesOfOtherGroup)
-	_, err = m.AnalyzeMediaFaces(ctxOf(admin), media.ID)
+	_, err = m.AnalyzeMediaFaces(ctxOf(stefan), media.ID)
 	assert.ErrorIs(t, err, ErrFacesOfOtherGroup)
-	analysis, err := mr.FaceAnalysis(ctxOf(admin), media)
+	analysis, err := mr.FaceAnalysis(ctxOf(stefan), media)
 	require.NoError(t, err)
 	assert.Nil(t, analysis, "no analysis state for who may not change the persons")
-	_, err = m.AssignImageFaces(ctxOf(admin), []int{999999}, nil, &label)
+	_, err = m.AssignImageFaces(ctxOf(stefan), []int{999999}, nil, &label)
 	assert.ErrorIs(t, err, ErrFacesGone)
 
-	result, err := m.AssignImageFaces(ctxOf(stefan), []int{face.ID}, nil, &label)
+	result, err := m.AssignImageFaces(ctxOf(admin), []int{face.ID}, nil, &label)
 	require.NoError(t, err)
 	assert.Equal(t, 1, result.Moved)
 }
@@ -193,7 +215,6 @@ func TestConfirmImageFaces(t *testing.T) {
 
 	name := "Dagmar"
 	dagmar := &models.FaceGroup{Label: &name}
-	dagmar.SetScope(models.FaceScope{UserID: stefan.ID})
 	require.NoError(t, db.Create(dagmar).Error)
 	faces := []*models.ImageFace{}
 	for i := 0; i < 2; i++ {

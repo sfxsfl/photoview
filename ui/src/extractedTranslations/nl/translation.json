@@ -241,16 +241,6 @@
       "summary": "",
       "title": ""
     },
-    "cross_merge": {
-      "choose_photos": "",
-      "description": "",
-      "link": "",
-      "link_description": "",
-      "link_title": "",
-      "publish_description": "",
-      "publish_title": "",
-      "title": ""
-    },
     "face_action": {
       "confirm": "",
       "cover": "",
@@ -260,6 +250,7 @@
       "no_face": "",
       "not_person": "",
       "other_person": "",
+      "read_only": "",
       "remove_person": "",
       "who_is_it": ""
     },
@@ -283,13 +274,6 @@
       "owner_own": "",
       "unnamed": ""
     },
-    "link": {
-      "done": "",
-      "includes_one": "",
-      "includes_other": "",
-      "part_of": "",
-      "unlink": ""
-    },
     "marked": {
       "add_to_collection": "",
       "added_done_one": "",
@@ -301,6 +285,7 @@
       "hidden_done_other": "",
       "hide": "",
       "hide_hint": "",
+      "hide_hint_admin": "",
       "mark": "",
       "menu": "",
       "merge": "",
@@ -346,6 +331,8 @@
       "review_hint": ""
     },
     "publish": {
+      "button": "",
+      "button_hint": "",
       "confirm_one": "",
       "confirm_other": "",
       "confirm_title": "",
@@ -951,7 +938,7 @@
         "retry": ""
       },
       "collections": "",
-      "other_group": "",
+      "not_owner": "",
       "recognized": "",
       "title": "Personen"
     },

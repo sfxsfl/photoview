@@ -4,17 +4,17 @@ import (
 	"gorm.io/gorm"
 )
 
-// FaceScope says whose persons the faces on a photo belong to: the persons of
-// one user, for photos in their own folders, or the persons of one group, for
-// photos in the group's folders. The recognition compares faces only within
-// a scope, and a user sees only the persons of their scopes: faces on private
-// photos never mix with, or name, persons of other users.
+// FaceScope was the owner of a person: one user, for photos in their own
+// folders, or one group. Persons are now ones for everybody (see
+// SyncFaceGroupOwners): every scope is the zero scope, and what a user may
+// see only limits which photos of a person they see. The type stays for the
+// person collections, which still belong to a user or a group.
 type FaceScope struct {
 	UserID      int
 	UserGroupID int
 }
 
-// IsZero reports a photo nobody owns.
+// IsZero reports the scope of everybody.
 func (s FaceScope) IsZero() bool {
 	return s.UserID == 0 && s.UserGroupID == 0
 }
@@ -43,117 +43,60 @@ func (g *FaceGroup) SetScope(s FaceScope) {
 	}
 }
 
-// VisibleFaceGroupIDs is a subquery of the persons the user sees: their own
-// and those of their groups.
+// VisibleFaceGroupIDs is a subquery of the persons the user sees: those on
+// at least one photo of the user's own or their groups' albums that is not in
+// the trash. An admin who owns all folders sees all persons.
 func VisibleFaceGroupIDs(db *gorm.DB, userID int) *gorm.DB {
-	return db.Table("face_groups").Select("face_groups.id").
-		Where("face_groups.owner_user_id = ? OR face_groups.owner_user_group_id IN (?)", userID, userGroupIDs(db, userID))
+	// DISTINCT keeps Postgres from checking the subquery again for every row
+	// of a query that joins the faces themselves: on many faces that took
+	// minutes instead of milliseconds.
+	return db.Table("image_faces").Distinct("image_faces.face_group_id").
+		Joins("JOIN media ON media.id = image_faces.media_id").
+		Where("media.album_id IN (?)", BrowsableAlbumIDs(db, userID)).
+		Where("media.trashed = ?", false)
 }
 
-// UserInScope reports whether the user's persons include those of the scope:
-// it is the user's own, or that of one of their groups.
-func UserInScope(db *gorm.DB, userID int, scope FaceScope) (bool, error) {
-	if scope.UserGroupID != 0 {
-		var count int64
-		err := db.Table("user_group_members").
-			Where("user_group_id = ? AND user_id = ?", scope.UserGroupID, userID).
-			Count(&count).Error
-		return count > 0, err
+// EditableAlbumIDs is a subquery of the albums whose faces the user may
+// change, which then changes them for everybody: an admin those of their own
+// and their groups' albums, any other user those of the albums they own.
+// Members of a group who do not own its folders only look at its persons.
+func EditableAlbumIDs(db *gorm.DB, user *User) *gorm.DB {
+	if user.Admin {
+		return BrowsableAlbumIDs(db, user.ID)
 	}
-	return scope.UserID == userID, nil
+	return db.Table("user_albums").Select("user_albums.album_id").Where("user_albums.user_id = ?", user.ID)
+}
+
+// EditableFaceGroupIDs is a subquery of the persons the user may rename or
+// merge: those with at least one face the user may change.
+func EditableFaceGroupIDs(db *gorm.DB, user *User) *gorm.DB {
+	// DISTINCT for the same reason as in VisibleFaceGroupIDs.
+	return db.Table("image_faces").Distinct("image_faces.face_group_id").
+		Joins("JOIN media ON media.id = image_faces.media_id").
+		Where("media.album_id IN (?)", EditableAlbumIDs(db, user)).
+		Where("media.trashed = ?", false)
+}
+
+// UserInScope reports whether the user's persons include those of the scope;
+// with persons for everybody, every user's do.
+func UserInScope(db *gorm.DB, userID int, scope FaceScope) (bool, error) {
+	return true, nil
 }
 
 // FaceScopes gives the scope of the photos of each album.
-type FaceScopes struct {
-	byAlbum map[int]FaceScope
-}
+type FaceScopes struct{}
 
-// ForAlbum returns the scope of the photos of the album.
+// ForAlbum returns the scope of the photos of the album: everybody's.
 func (s *FaceScopes) ForAlbum(albumID int) FaceScope {
-	return s.byAlbum[albumID]
+	return FaceScope{}
 }
 
-// LoadFaceScopes works out the scope of every album. An album of a group
-// belongs to the group. Otherwise it belongs to its owner; of several owners,
-// to the one whose own folder is closest above it: of an admin who owns all
-// photos and the user who owns a sub-folder, the user.
+// LoadFaceScopes returns the scopes of the albums.
 func LoadFaceScopes(db *gorm.DB) (*FaceScopes, error) {
-	type albumRow struct {
-		ID            int
-		ParentAlbumID *int
-	}
-	var albums []albumRow
-	if err := db.Table("albums").Select("id, parent_album_id").Scan(&albums).Error; err != nil {
-		return nil, err
-	}
-	parent := make(map[int]int, len(albums))
-	for _, a := range albums {
-		if a.ParentAlbumID != nil {
-			parent[a.ID] = *a.ParentAlbumID
-		}
-	}
-
-	type ownerRow struct {
-		AlbumID int
-		UserID  int
-	}
-	var owners []ownerRow
-	if err := db.Table("user_albums").Select("album_id, user_id").Scan(&owners).Error; err != nil {
-		return nil, err
-	}
-	ownedBy := map[int][]int{}
-	owns := map[[2]int]bool{}
-	for _, o := range owners {
-		ownedBy[o.AlbumID] = append(ownedBy[o.AlbumID], o.UserID)
-		owns[[2]int{o.UserID, o.AlbumID}] = true
-	}
-
-	type groupRow struct {
-		AlbumID     int
-		UserGroupID int
-	}
-	var groupAlbums []groupRow
-	if err := db.Table("user_group_albums").Select("album_id, user_group_id").Order("user_group_id").Scan(&groupAlbums).Error; err != nil {
-		return nil, err
-	}
-	groupOf := map[int]int{}
-	for _, g := range groupAlbums {
-		if _, ok := groupOf[g.AlbumID]; !ok {
-			groupOf[g.AlbumID] = g.UserGroupID
-		}
-	}
-
-	scopes := &FaceScopes{byAlbum: make(map[int]FaceScope, len(albums))}
-	for _, a := range albums {
-		if groupID, ok := groupOf[a.ID]; ok {
-			scopes.byAlbum[a.ID] = FaceScope{UserGroupID: groupID}
-			continue
-		}
-
-		best, bestDepth := 0, -1
-		for _, userID := range ownedBy[a.ID] {
-			// how far up the user's ownership reaches
-			depth := 0
-			for id, ok := parent[a.ID]; ok && owns[[2]int{userID, id}]; id, ok = parent[id] {
-				depth++
-			}
-			if bestDepth < 0 || depth < bestDepth || (depth == bestDepth && userID < best) {
-				best, bestDepth = userID, depth
-			}
-		}
-		if best != 0 {
-			scopes.byAlbum[a.ID] = FaceScope{UserID: best}
-		}
-	}
-
-	return scopes, nil
+	return &FaceScopes{}, nil
 }
 
-// MediaFaceScope returns the scope of the faces on the media.
+// MediaFaceScope returns the scope of the faces on the media: everybody's.
 func MediaFaceScope(db *gorm.DB, media *Media) (FaceScope, error) {
-	scopes, err := LoadFaceScopes(db)
-	if err != nil {
-		return FaceScope{}, err
-	}
-	return scopes.ForAlbum(media.AlbumID), nil
+	return FaceScope{}, nil
 }

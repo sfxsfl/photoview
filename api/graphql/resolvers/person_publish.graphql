@@ -24,7 +24,7 @@ type PublishResult {
   moved: Int!
   "Why photos could not be moved; moving stops at the first of them"
   failed: [String!]!
-  "The group's person the photos now show"
+  "The person the photos show"
   faceGroup: FaceGroup!
 }
 
@@ -34,31 +34,25 @@ extend type Media {
 }
 
 extend type FaceGroup {
-  "The persons the user shows as part of this one, e.g. the same person of other photos; only for the user"
-  linkedFaceGroups: [FaceGroup!]!
-  "The person this one is shown as part of, for the user"
-  linkedTo: FaceGroup
+  "Whether the user may rename or merge the person: an admin, or who owns photos of them"
+  canEdit: Boolean!
+  "The groups the user may share their own photos of the person with, see publishPersonMedia"
+  shareGroups: [UserGroup!]!
 }
 
 extend type Query {
-  "The photos of the user's own person faceGroupId they may share with the group of person targetFaceGroupId"
-  personPublishPlan(faceGroupId: ID!, targetFaceGroupId: ID!): PublishPlan! @isAuthorized
+  "The user's own photos of person faceGroupId they may share with group userGroupId"
+  personPublishPlan(faceGroupId: ID!, userGroupId: ID!): PublishPlan! @isAuthorized
 }
 
 extend type Mutation {
   """
-  Share photos of the user's own person faceGroupId with the group of person targetFaceGroupId:
-  the photos move into the group's Public folder, where all members see them, and the person's
-  faces on them become targetFaceGroupId. The photos stay the user's: unpublishMedia takes them back.
+  Share the user's own photos of person faceGroupId with group userGroupId: the photos move
+  into the group's Public folder, where all members see them. The photos stay the user's:
+  unpublishMedia takes them back.
   """
-  publishPersonMedia(faceGroupId: ID!, targetFaceGroupId: ID!, mediaIds: [ID!]!): PublishResult! @isAuthorized
+  publishPersonMedia(faceGroupId: ID!, userGroupId: ID!, mediaIds: [ID!]!): PublishResult! @isAuthorized
 
   "Move photos the user shared back into the folders they came from; nothing moves if one is not theirs"
   unpublishMedia(mediaIds: [ID!]!): MoveMediaResult! @isAuthorized
-
-  "Show persons as part of person primaryFaceGroupId, for the user only; nothing else changes"
-  linkFaceGroups(primaryFaceGroupId: ID!, faceGroupIds: [ID!]!): FaceGroup! @isAuthorized
-
-  "Show the person on their own again. Returns the person"
-  unlinkFaceGroup(faceGroupId: ID!): FaceGroup! @isAuthorized
 }

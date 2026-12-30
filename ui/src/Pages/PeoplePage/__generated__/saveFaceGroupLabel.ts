@@ -8,22 +8,22 @@
 // ====================================================
 
 export interface saveFaceGroupLabel_setFaceGroupLabel {
-  __typename: "FaceGroup";
-  id: string;
+  __typename: 'FaceGroup'
+  id: string
   /**
    * The name of the person
    */
-  label: string | null;
+  label: string | null
 }
 
 export interface saveFaceGroupLabel {
   /**
    * Assign a label to a face group, set label to null to remove the current one
    */
-  setFaceGroupLabel: saveFaceGroupLabel_setFaceGroupLabel;
+  setFaceGroupLabel: saveFaceGroupLabel_setFaceGroupLabel
 }
 
 export interface saveFaceGroupLabelVariables {
-  groupID: string;
-  label?: string | null;
+  groupID: string
+  label?: string | null
 }

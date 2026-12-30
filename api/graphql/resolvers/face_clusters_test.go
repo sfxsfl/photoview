@@ -27,8 +27,8 @@ func TestFaceClusterPage(t *testing.T) {
 		if label != "" {
 			g.Label = &label
 		}
-		g.SetScope(models.FaceScope{UserID: owner.ID})
 		require.NoError(t, db.Create(g).Error)
+		test_utils.FacesOnOwnPhotos(t, db, owner, g.ID)
 		return g.ID
 	}
 	a, b := person(stefan, ""), person(stefan, "")
