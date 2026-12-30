@@ -78,6 +78,29 @@ const SlideshowProgress = styled.div<{ $seconds: number }>`
   animation: ${progress} ${({ $seconds }) => $seconds}s linear forwards;
 `
 
+/** The year the photo was taken, during a slideshow, bottom right */
+const SlideshowYear = styled.div`
+  position: absolute;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 2;
+  pointer-events: none;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+  color: white;
+  opacity: 0.85;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.9);
+  font-variant-numeric: tabular-nums;
+`
+
+/** The year of the date the photo was taken, from its EXIF data when it has some */
+export const mediaYear = (date: string | null | undefined) => {
+  if (!date) return null
+  const year = new Date(date).getFullYear()
+  return Number.isNaN(year) ? null : year
+}
+
 // the slideshow controls hide after this long without moving the mouse
 const CONTROLS_HIDE_MS = 2500
 
@@ -306,6 +329,11 @@ const PresentView = ({
           $seconds={slideshow.seconds}
           data-testid="slideshow-progress"
         />
+      )}
+      {slideshow.active && mediaYear(activeMedia.date) != null && (
+        <SlideshowYear data-testid="slideshow-year">
+          {mediaYear(activeMedia.date)}
+        </SlideshowYear>
       )}
       <PresentNavigationOverlay
         dispatchMedia={dispatchMedia}

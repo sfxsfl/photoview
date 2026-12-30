@@ -264,3 +264,16 @@ test('leaving fullscreen, e.g. with Escape, ends the slideshow', () => {
   if (original)
     Object.defineProperty(Document.prototype, 'fullscreenElement', original)
 })
+
+test('shows the year each photo was taken, only during a slideshow', () => {
+  const older = { ...makeMedia('2'), date: '1998-07-14T12:00:00Z' }
+  const { unmount } = render(<Harness media={[makeMedia('1'), older]} />)
+
+  expect(screen.getByTestId('slideshow-year')).toHaveTextContent('2024')
+  wait(5000)
+  expect(screen.getByTestId('slideshow-year')).toHaveTextContent('1998')
+  unmount()
+
+  render(<Harness media={[makeMedia('1')]} slideshow={false} />)
+  expect(screen.queryByTestId('slideshow-year')).not.toBeInTheDocument()
+})
