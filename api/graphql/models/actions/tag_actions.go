@@ -199,12 +199,17 @@ type TagInfo struct {
 	Own bool
 	// FromFile: read from the keywords in files
 	FromFile bool
-	// SharedWithGroupIDs: the groups that see the user's tag: those it is
-	// shared with, or for an admin all of their groups
+	// SharedWithGroupIDs: the groups that see the tag. For the user's own:
+	// those they shared it with, or for an admin all of their groups. For the
+	// tag of others: the groups of the user it reaches them through, an
+	// admin's groups they are in or the groups it was shared with
 	SharedWithGroupIDs []int
 	// CanShare: the user's own tag, which they share tag by tag; an admin's
 	// are seen by their groups anyway
 	CanShare bool
+	// CanDelete: the user may delete the tag: their own, and for an admin the
+	// one read from the files
+	CanDelete bool
 	// SharedBy: the other users whose tag it is
 	SharedBy []string
 	// LastUsed: when it was given last
@@ -270,6 +275,7 @@ func UserTags(db *gorm.DB, user *models.User) ([]*TagInfo, error) {
 	byKey := map[string]*TagInfo{}
 	media := map[string]map[int]bool{}
 	sharedBy := map[string]map[string]bool{}
+	ownersOf := map[string]map[int]bool{}
 	var tags []*TagInfo
 	for _, row := range rows {
 		info := byKey[row.NameKey]
@@ -286,13 +292,26 @@ func UserTags(db *gorm.DB, user *models.User) ([]*TagInfo, error) {
 			info.Own = true
 		} else if row.OwnerUserID != nil {
 			sharedBy[row.NameKey][ownerNames[*row.OwnerUserID]] = true
+			if ownersOf[row.NameKey] == nil {
+				ownersOf[row.NameKey] = map[int]bool{}
+			}
+			ownersOf[row.NameKey][*row.OwnerUserID] = true
 		}
 		if row.CreatedAt.After(info.LastUsed) {
 			info.LastUsed = row.CreatedAt
 		}
 	}
+	via, err := groupsSharingTags(db, user, ownerIDs, myGroupIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	for key, info := range byKey {
 		info.Count = len(media[key])
+		info.CanDelete = info.Own || (user.Admin && info.FromFile)
+		if !info.Own {
+			info.SharedWithGroupIDs = via(key, ownersOf[key])
+		}
 		for name := range sharedBy[key] {
 			info.SharedBy = append(info.SharedBy, name)
 		}
@@ -312,6 +331,60 @@ func UserTags(db *gorm.DB, user *models.User) ([]*TagInfo, error) {
 		return strings.ToLower(tags[i].Name) < strings.ToLower(tags[j].Name)
 	})
 	return tags, nil
+}
+
+// groupsSharingTags tells for the tags of others which of the user's groups
+// they reach the user through: the groups the user shares with an admin who
+// gave the tag, and those the tag was shared with.
+func groupsSharingTags(db *gorm.DB, user *models.User, ownerIDs map[int]bool, myGroupIDs []int) (func(key string, owners map[int]bool) []int, error) {
+	none := func(string, map[int]bool) []int { return []int{} }
+	if len(ownerIDs) == 0 || len(myGroupIDs) == 0 {
+		return none, nil
+	}
+	ids := make([]int, 0, len(ownerIDs))
+	for id := range ownerIDs {
+		ids = append(ids, id)
+	}
+
+	// the groups each admin among them shares with the user
+	var adminGroups []struct{ UserID, UserGroupID int }
+	if err := db.Table("user_group_members").Select("user_group_members.user_id, user_group_members.user_group_id").
+		Joins("JOIN users ON users.id = user_group_members.user_id").
+		Where("users.admin = ? AND user_group_members.user_id IN ? AND user_group_members.user_group_id IN ?", true, ids, myGroupIDs).
+		Scan(&adminGroups).Error; err != nil {
+		return nil, err
+	}
+	byAdmin := map[int][]int{}
+	for _, row := range adminGroups {
+		byAdmin[row.UserID] = append(byAdmin[row.UserID], row.UserGroupID)
+	}
+
+	var shares []models.MediaTagShare
+	if err := db.Where("owner_user_id IN ? AND user_group_id IN ?", ids, myGroupIDs).Find(&shares).Error; err != nil {
+		return nil, err
+	}
+	byShare := map[string]map[int][]int{}
+	for _, share := range shares {
+		if byShare[share.NameKey] == nil {
+			byShare[share.NameKey] = map[int][]int{}
+		}
+		byShare[share.NameKey][share.OwnerUserID] = append(byShare[share.NameKey][share.OwnerUserID], share.UserGroupID)
+	}
+
+	return func(key string, owners map[int]bool) []int {
+		seen := map[int]bool{}
+		result := []int{}
+		for owner := range owners {
+			for _, id := range append(byAdmin[owner], byShare[key][owner]...) {
+				if !seen[id] {
+					seen[id] = true
+					result = append(result, id)
+				}
+			}
+		}
+		sort.Ints(result)
+		return result
+	}, nil
 }
 
 // RecentTags are the tags the user sees that were given last, the user's
@@ -385,4 +458,60 @@ func ShareTag(db *gorm.DB, user *models.User, tag string, groupID int, shared bo
 		}
 	}
 	return nil, ErrTagNotOwn
+}
+
+// ErrTagNotDeletable is returned when deleting a tag the user may not delete.
+var ErrTagNotDeletable = errors.New("only your own tags can be deleted, and by admins those read from the files")
+
+// DeleteTag takes the user's tag away from all photos, and stops sharing it;
+// for an admin also where it was read from the files, which then is not read
+// again. Tags of others with the same name stay, and the photos and their
+// files stay as they are. It returns from how many photos it was taken.
+func DeleteTag(db *gorm.DB, user *models.User, tag string) (int, error) {
+	key := models.TagKey(tag)
+	deletable := db.Model(&models.MediaTag{}).Where("name_key = ?", key)
+	if user.Admin {
+		deletable = deletable.Where("owner_user_id = ? OR from_file = ?", user.ID, true)
+	} else {
+		deletable = deletable.Where("owner_user_id = ?", user.ID)
+	}
+	var mediaIDs []int
+	if err := deletable.Distinct("media_id").Pluck("media_id", &mediaIDs).Error; err != nil {
+		return 0, err
+	}
+	if len(mediaIDs) == 0 {
+		return 0, ErrTagNotDeletable
+	}
+
+	err := db.Transaction(func(tx *gorm.DB) error {
+		var fromFile int64
+		if user.Admin {
+			if err := tx.Model(&models.MediaTag{}).Where("name_key = ? AND from_file = ?", key, true).
+				Count(&fromFile).Error; err != nil {
+				return err
+			}
+		}
+		query := tx.Where("name_key = ?", key)
+		if user.Admin {
+			query = query.Where("owner_user_id = ? OR from_file = ?", user.ID, true)
+		} else {
+			query = query.Where("owner_user_id = ?", user.ID)
+		}
+		if err := query.Delete(&models.MediaTag{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("owner_user_id = ? AND name_key = ?", user.ID, key).
+			Delete(&models.MediaTagShare{}).Error; err != nil {
+			return err
+		}
+		if fromFile > 0 {
+			return tx.Clauses(clause.OnConflict{DoNothing: true}).
+				Create(&models.DismissedFileTag{NameKey: key}).Error
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return len(mediaIDs), nil
 }

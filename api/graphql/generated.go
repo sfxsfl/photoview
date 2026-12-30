@@ -359,6 +359,7 @@ type ComplexityRoot struct {
 		DeletePersonCollection      func(childComplexity int, id int) int
 		DeletePersonView            func(childComplexity int, id int) int
 		DeleteShareToken            func(childComplexity int, token string) int
+		DeleteTag                   func(childComplexity int, tag string) int
 		DeleteUser                  func(childComplexity int, id int) int
 		DeleteUserGroup             func(childComplexity int, id int) int
 		DetachImageFaces            func(childComplexity int, imageFaceIDs []int) int
@@ -578,6 +579,7 @@ type ComplexityRoot struct {
 	}
 
 	TagInfo struct {
+		CanDelete  func(childComplexity int) int
 		CanShare   func(childComplexity int) int
 		Count      func(childComplexity int) int
 		FromFile   func(childComplexity int) int
@@ -762,6 +764,7 @@ type MutationResolver interface {
 	UnshareMediaWith(ctx context.Context, shareID int) (*models.MediaShare, error)
 	AddMediaTags(ctx context.Context, mediaIds []int, tags []string) ([]*models.Media, error)
 	RemoveMediaTag(ctx context.Context, mediaIds []int, tag string) ([]*models.Media, error)
+	DeleteTag(ctx context.Context, tag string) (int, error)
 	ShareTag(ctx context.Context, tag string, userGroupID int, shared bool) (*actions.TagInfo, error)
 	UnassignImageFaces(ctx context.Context, imageFaceIDs []int) (int, error)
 	AssignImageFaces(ctx context.Context, imageFaceIDs []int, faceGroupID *int, label *string) (*models.AssignImageFacesResult, error)
@@ -2293,6 +2296,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.DeleteShareToken(childComplexity, args["token"].(string)), true
+	case "Mutation.deleteTag":
+		if e.ComplexityRoot.Mutation.DeleteTag == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_deleteTag_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.DeleteTag(childComplexity, args["tag"].(string)), true
 	case "Mutation.deleteUser":
 		if e.ComplexityRoot.Mutation.DeleteUser == nil {
 			break
@@ -3724,6 +3738,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.TagCount.Name(childComplexity), true
 
+	case "TagInfo.canDelete":
+		if e.ComplexityRoot.TagInfo.CanDelete == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagInfo.CanDelete(childComplexity), true
 	case "TagInfo.canShare":
 		if e.ComplexityRoot.TagInfo.CanShare == nil {
 			break
@@ -4904,6 +4924,8 @@ func (ec *executionContext) childFields_TagInfo(ctx context.Context, field graph
 		return ec.fieldContext_TagInfo_canShare(ctx, field)
 	case "sharedBy":
 		return ec.fieldContext_TagInfo_sharedBy(ctx, field)
+	case "canDelete":
+		return ec.fieldContext_TagInfo_canDelete(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type TagInfo", field.Name)
 }
@@ -5557,6 +5579,20 @@ func (ec *executionContext) field_Mutation_deleteShareToken_args(ctx context.Con
 		return nil, err
 	}
 	args["token"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_deleteTag_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "tag",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["tag"] = arg0
 	return args, nil
 }
 
@@ -15600,6 +15636,63 @@ func (ec *executionContext) fieldContext_Mutation_removeMediaTag(ctx context.Con
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_deleteTag(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_deleteTag(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().DeleteTag(ctx, fc.Args["tag"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal int
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_deleteTag(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_deleteTag_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_shareTag(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -20847,6 +20940,29 @@ func (ec *executionContext) fieldContext_TagInfo_sharedBy(_ context.Context, fie
 	return graphql.NewScalarFieldContext("TagInfo", field, false, false, "String")
 }
 
+func (ec *executionContext) _TagInfo_canDelete(ctx context.Context, field graphql.CollectedField, obj *actions.TagInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagInfo_canDelete(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CanDelete, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagInfo_canDelete(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagInfo", field, false, false, "Boolean")
+}
+
 func (ec *executionContext) _TimelineGroup_album(ctx context.Context, field graphql.CollectedField, obj *models.TimelineGroup) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -25308,6 +25424,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "deleteTag":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_deleteTag(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "shareTag":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_shareTag(ctx, field)
@@ -26564,6 +26687,11 @@ func (ec *executionContext) _TagInfo(ctx context.Context, sel ast.SelectionSet, 
 			}
 		case "sharedBy":
 			out.Values[i] = ec._TagInfo_sharedBy(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "canDelete":
+			out.Values[i] = ec._TagInfo_canDelete(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
 			}

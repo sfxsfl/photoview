@@ -44,37 +44,37 @@ export const filterTags = <T extends { name: string }>(
   return [...starting, ...containing]
 }
 
-/** Who sees the tag besides the user, in a few words */
-const TagVisibility = ({ tag }: { tag: TagInfoFields }) => {
+/** Who gave the tag: the user, others, or the files */
+const TagOrigin = ({ tag }: { tag: TagInfoFields }) => {
   const { t } = useTranslation()
   const parts: string[] = []
-  if (tag.own) {
-    parts.push(
-      tag.sharedWith.length > 0
-        ? t('tags_page.shared_with', 'Shared with {{groups}}', {
-            groups: tag.sharedWith.map(group => group.name).join(', '),
-          })
-        : t('tags_page.private', 'Private')
-    )
+  if (tag.own) parts.push(t('tags_page.origin.me', 'Me'))
+  parts.push(...tag.sharedBy)
+  if (tag.fromFile) parts.push(t('tags_page.origin.file', 'File'))
+  return <>{parts.join(', ')}</>
+}
+
+/** Who sees the tag besides the user */
+const TagSharing = ({ tag }: { tag: TagInfoFields }) => {
+  const { t } = useTranslation()
+  if (tag.sharedWith.length > 0) {
+    return <>{tag.sharedWith.map(group => group.name).join(', ')}</>
   }
-  if (tag.sharedBy.length > 0) {
-    parts.push(
-      t('tags_page.shared_by', 'From {{users}}', {
-        users: tag.sharedBy.join(', '),
-      })
+  if (tag.own) {
+    return (
+      <span className="text-gray-600 dark:text-gray-400">
+        {t('tags_page.private', 'Private')}
+      </span>
     )
   }
   if (tag.fromFile) {
-    parts.push(t('tags_page.from_file', 'From the files'))
+    return (
+      <span className="text-gray-600 dark:text-gray-400">
+        {t('tags_page.everybody', 'Everybody who sees the photo')}
+      </span>
+    )
   }
-  return (
-    <span
-      className="text-sm text-gray-600 dark:text-gray-400"
-      data-testid="tag-visibility"
-    >
-      {parts.join(' · ')}
-    </span>
-  )
+  return <span className="text-gray-600 dark:text-gray-400">–</span>
 }
 
 /** Share the user's tag with their groups, one checkbox each */
@@ -125,41 +125,58 @@ const ShareTagGroups = ({ tag }: { tag: TagInfoFields }) => {
   )
 }
 
-/** One tag: a link to its photos, who sees it, and sharing for the own ones */
+/** One tag: a link to its photos, how many, who gave it and who sees it */
 const TagRow = ({ tag }: { tag: TagInfoFields }) => {
   const { t } = useTranslation()
   const [sharing, setSharing] = useState(false)
+  const cell = 'py-2 pr-4 align-middle'
   return (
-    <li
-      className="py-2 border-b border-gray-100 dark:border-dark-border"
-      data-testid="tag-row"
-    >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Link
-          to={tagLink(tag.name)}
-          className="rounded-full bg-blue-50 text-blue-900 dark:bg-[#1f2a37] dark:text-blue-100 px-3 py-0.5 hover:underline"
-        >
-          {tag.name}
-          <span className="ml-1 text-xs opacity-70">{tag.count}</span>
-        </Link>
-        <TagVisibility tag={tag} />
-        {tag.canShare && (
-          <button
-            type="button"
-            className="text-sm text-blue-700 dark:text-blue-300 hover:underline"
-            aria-expanded={sharing}
-            onClick={() => setSharing(!sharing)}
+    <>
+      <tr
+        className="border-b border-gray-100 dark:border-dark-border"
+        data-testid="tag-row"
+      >
+        <td className={cell}>
+          <Link
+            to={tagLink(tag.name)}
+            className="inline-block rounded-full bg-blue-50 text-blue-900 dark:bg-[#1f2a37] dark:text-blue-100 px-3 py-0.5 hover:underline"
           >
-            {t('tags_page.share', 'Share…')}
-          </button>
-        )}
-      </div>
+            {tag.name}
+          </Link>
+        </td>
+        <td
+          className={`${cell} text-right tabular-nums`}
+          data-testid="tag-count"
+        >
+          {tag.count}
+        </td>
+        <td className={cell} data-testid="tag-origin">
+          <TagOrigin tag={tag} />
+        </td>
+        <td className={cell} data-testid="tag-shared-with">
+          <div className="flex flex-wrap items-center gap-x-3">
+            <TagSharing tag={tag} />
+            {tag.canShare && (
+              <button
+                type="button"
+                className="text-sm text-blue-700 dark:text-blue-300 hover:underline"
+                aria-expanded={sharing}
+                onClick={() => setSharing(!sharing)}
+              >
+                {t('tags_page.share', 'Share…')}
+              </button>
+            )}
+          </div>
+        </td>
+      </tr>
       {sharing && (
-        <div className="mt-2 ml-3">
-          <ShareTagGroups tag={tag} />
-        </div>
+        <tr className="border-b border-gray-100 dark:border-dark-border">
+          <td colSpan={4} className="pb-3 pl-3">
+            <ShareTagGroups tag={tag} />
+          </td>
+        </tr>
       )}
-    </li>
+    </>
   )
 }
 
@@ -238,11 +255,34 @@ const TagsPage = () => {
                 )}
           </p>
         )}
-        <ul data-testid={showAll ? 'all-tags' : 'recent-tags'}>
-          {tags.map(tag => (
-            <TagRow key={tag.name} tag={tag} />
-          ))}
-        </ul>
+        {tags.length > 0 && (
+          <table
+            className="w-full text-left"
+            data-testid={showAll ? 'all-tags' : 'recent-tags'}
+          >
+            <thead>
+              <tr className="border-b border-gray-200 dark:border-dark-border text-sm text-gray-600 dark:text-gray-400">
+                <th className="py-2 pr-4 font-semibold">
+                  {t('tags_page.column.tag', 'Tag')}
+                </th>
+                <th className="py-2 pr-4 font-semibold text-right">
+                  {t('tags_page.column.photos', 'Photos')}
+                </th>
+                <th className="py-2 pr-4 font-semibold">
+                  {t('tags_page.column.from', 'From')}
+                </th>
+                <th className="py-2 pr-4 font-semibold">
+                  {t('tags_page.column.shared_with', 'Shared with')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {tags.map(tag => (
+                <TagRow key={tag.name} tag={tag} />
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </Layout>
   )

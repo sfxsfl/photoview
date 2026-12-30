@@ -200,6 +200,7 @@ var database_models []interface{} = []interface{}{
 	&models.FolderSetting{},
 	&models.MediaTag{},
 	&models.MediaTagShare{},
+	&models.DismissedFileTag{},
 }
 
 func MigrateDatabase(db *gorm.DB) error {

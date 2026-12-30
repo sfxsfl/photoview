@@ -1145,17 +1145,25 @@
   },
   "tags_page": {
     "all": "",
-    "from_file": "",
+    "column": {
+      "from": "",
+      "photos": "",
+      "shared_with": "",
+      "tag": ""
+    },
+    "everybody": "",
     "no_groups": "",
     "none": "",
     "none_found": "",
+    "origin": {
+      "file": "",
+      "me": ""
+    },
     "private": "",
     "recent": "",
     "search": "",
     "share": "",
     "share_with": "",
-    "shared_by": "",
-    "shared_with": "",
     "show_recent": "",
     "title": ""
   },

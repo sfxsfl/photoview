@@ -46,6 +46,7 @@ const familienfest = tag('Familienfest', {
   own: false,
   canShare: false,
   sharedBy: ['admin'],
+  sharedWith: [family],
 })
 const griechenland = tag('Griechenland', { sharedWith: [family] })
 const eiffelturm = tag('Eiffelturm', {
@@ -79,6 +80,10 @@ const rowNames = () =>
     .getAllByTestId('tag-row')
     .map(row => within(row).getByRole('link').textContent)
 
+/** the cells of a column, by its test id */
+const column = (id: string) =>
+  screen.getAllByTestId(id).map(cell => cell.textContent)
+
 test('typed letters filter: those starting with them first', () => {
   const tags = [
     { name: 'Eiffelturm' },
@@ -102,11 +107,17 @@ test('shows the tags used last, and all A to Z once the search has the focus', a
 
   expect(await screen.findByText('Recently used')).toBeInTheDocument()
   await waitFor(() =>
-    expect(rowNames()).toEqual(['Urlaub 20183', 'Familienfest3'])
+    expect(rowNames()).toEqual(['Urlaub 2018', 'Familienfest'])
   )
-  expect(
-    screen.getAllByTestId('tag-visibility').map(v => v.textContent)
-  ).toEqual(['Private', 'From admin'])
+  expect(screen.getAllByRole('columnheader').map(h => h.textContent)).toEqual([
+    'Tag',
+    'Photos',
+    'From',
+    'Shared with',
+  ])
+  expect(column('tag-count')).toEqual(['3', '3'])
+  expect(column('tag-origin')).toEqual(['Me', 'admin'])
+  expect(column('tag-shared-with')).toEqual(['PrivateShare…', 'Family'])
   expect(screen.getAllByRole('link')[0]).toHaveAttribute(
     'href',
     '/tag/Urlaub%202018'
@@ -116,18 +127,22 @@ test('shows the tags used last, and all A to Z once the search has the focus', a
   expect(screen.getByText('All tags (A–Z)')).toBeInTheDocument()
   await waitFor(() =>
     expect(rowNames()).toEqual([
-      'Eiffelturm3',
-      'Familienfest3',
-      'Griechenland3',
-      'Urlaub 20183',
+      'Eiffelturm',
+      'Familienfest',
+      'Griechenland',
+      'Urlaub 2018',
     ])
   )
-  expect(
-    screen.getAllByTestId('tag-visibility').map(v => v.textContent)
-  ).toEqual(['From the files', 'From admin', 'Shared with Family', 'Private'])
+  expect(column('tag-origin')).toEqual(['File', 'admin', 'Me', 'Me'])
+  expect(column('tag-shared-with')).toEqual([
+    'Everybody who sees the photo',
+    'Family',
+    'FamilyShare…',
+    'PrivateShare…',
+  ])
 
   await userEvent.type(screen.getByTestId('tags-search'), 'f')
-  expect(rowNames()).toEqual(['Familienfest3', 'Eiffelturm3'])
+  expect(rowNames()).toEqual(['Familienfest', 'Eiffelturm'])
 
   await userEvent.type(screen.getByTestId('tags-search'), 'xyz')
   expect(screen.getByRole('status')).toHaveTextContent('No tag matches "fxyz".')
@@ -136,7 +151,7 @@ test('shows the tags used last, and all A to Z once the search has the focus', a
     screen.getByRole('button', { name: 'Show recently used' })
   )
   expect(screen.getByText('Recently used')).toBeInTheDocument()
-  expect(rowNames()).toEqual(['Urlaub 20183', 'Familienfest3'])
+  expect(rowNames()).toEqual(['Urlaub 2018', 'Familienfest'])
 })
 
 test('the own tags are shared with a group, those of others not', async () => {
@@ -172,8 +187,11 @@ test('the own tags are shared with a group, those of others not', async () => {
 
   await userEvent.click(within(own).getByRole('button', { name: 'Share…' }))
   await userEvent.click(
-    await within(own).findByRole('checkbox', { name: 'Share with Family' })
+    // in a row of its own under the tag
+    await screen.findByRole('checkbox', { name: 'Share with Family' })
   )
   await waitFor(() => expect(shared).toHaveBeenCalled())
-  expect(await within(own).findByText('Shared with Family')).toBeInTheDocument()
+  await waitFor(() =>
+    expect(column('tag-shared-with')[0]).toEqual('FamilyShare…')
+  )
 })

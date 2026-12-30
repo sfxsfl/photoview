@@ -1029,17 +1029,25 @@
   },
   "tags_page": {
     "all": "Alle Tags (A–Z)",
-    "from_file": "Aus den Dateien",
+    "column": {
+      "from": "Von",
+      "photos": "Fotos",
+      "shared_with": "Geteilt mit",
+      "tag": "Tag"
+    },
+    "everybody": "Alle, die das Foto sehen",
     "no_groups": "Du bist in keiner Gruppe, mit der du ihn teilen könntest.",
     "none": "Noch keine Tags. Vergib Tags im Info-Bereich eines Fotos, oder markiere mehrere Fotos und wähle Tags.",
     "none_found": "Kein Tag passt zu „{{text}}“.",
+    "origin": {
+      "file": "Datei",
+      "me": "Ich"
+    },
     "private": "Privat",
     "recent": "Zuletzt verwendet",
     "search": "Tags durchsuchen",
     "share": "Teilen…",
     "share_with": "Mit {{group}} teilen",
-    "shared_by": "Von {{users}}",
-    "shared_with": "Geteilt mit {{groups}}",
     "show_recent": "Zuletzt verwendete zeigen",
     "title": "Tags"
   },

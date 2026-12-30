@@ -26,12 +26,14 @@ type TagInfo {
   own: Boolean!
   "Read from the keywords in files"
   fromFile: Boolean!
-  "The groups that see the user's tag; for an admin all of their groups"
+  "The groups that see the tag: for the user's own those they shared it with (an admin's all of their groups), for those of others the groups it reaches the user through"
   sharedWith: [UserGroup!]!
   "The user may share it with their groups tag by tag: their own, unless they are an admin"
   canShare: Boolean!
   "The other users whose tag it is"
   sharedBy: [String!]!
+  "The user may delete it: their own, and for admins the one read from the files"
+  canDelete: Boolean!
 }
 
 extend type Media {
@@ -83,6 +85,13 @@ extend type Mutation {
 
   "Take the user's tag from all of the media; admins also the tag read from the files. Tags of others stay."
   removeMediaTag(mediaIds: [ID!]!, tag: String!): [Media!]! @isAuthorized
+
+  """
+  Delete the user's tag from all photos; admins also the one read from the files, which
+  is then not read again. Tags of others stay; photos and files stay as they are.
+  Returns from how many photos it was taken
+  """
+  deleteTag(tag: String!): Int! @isAuthorized
 
   "Show the user's tag to the members of one of their groups, or stop doing so"
   shareTag(tag: String!, userGroupId: ID!, shared: Boolean!): TagInfo! @isAuthorized

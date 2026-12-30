@@ -7,6 +7,7 @@ package resolvers
 
 import (
 	"context"
+	"fmt"
 
 	api "github.com/photoview/photoview/api/graphql"
 	"github.com/photoview/photoview/api/graphql/auth"
@@ -67,6 +68,11 @@ func (r *mutationResolver) RemoveMediaTag(ctx context.Context, mediaIds []int, t
 	}
 
 	return actions.RemoveMediaTag(r.DB(ctx), user, mediaIds, tag)
+}
+
+// DeleteTag is the resolver for the deleteTag field.
+func (r *mutationResolver) DeleteTag(ctx context.Context, tag string) (int, error) {
+	panic(fmt.Errorf("not implemented: DeleteTag - deleteTag"))
 }
 
 // ShareTag is the resolver for the shareTag field.

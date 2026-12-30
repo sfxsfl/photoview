@@ -229,6 +229,10 @@ func TestMediaTags(t *testing.T) {
 		assert.False(t, tags[0].Own)
 		assert.False(t, tags[0].CanShare)
 		assert.Equal(t, []string{"admin"}, tags[0].SharedBy)
+		// the admin's tag reaches the owner through Family
+		assert.Equal(t, []int{f.family.ID}, tags[0].SharedWithGroupIDs)
+		// the own private Frankreich: no group
+		assert.Empty(t, tags[1].SharedWithGroupIDs)
 		assert.True(t, tags[2].Own)
 		assert.True(t, tags[2].CanShare)
 		assert.Equal(t, 2, tags[2].Count)
