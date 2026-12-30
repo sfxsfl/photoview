@@ -193,10 +193,12 @@
       "unpin": ""
     },
     "add_person": {
+      "add_chosen_other": "",
       "already_there": "",
       "button": "",
-      "description": "",
-      "title": ""
+      "description_multiple": "",
+      "title": "",
+      "unchoose": ""
     },
     "assign_faces": {
       "already_there": "",
@@ -648,8 +650,13 @@
     },
     "scanner": {
       "description": "将扫描所有用户新添加及更新的媒体文件",
+      "interval_too_short": "",
+      "save": "",
+      "saved": "",
       "scan_all_users": "扫描所有用户",
-      "title": "扫描"
+      "title": "扫描",
+      "unsaved": "",
+      "workers_out_of_range": ""
     },
     "server_log": {
       "description": "",

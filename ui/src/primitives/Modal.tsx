@@ -6,6 +6,7 @@ export type ModalAction = {
   key: string
   label: string
   variant?: 'negative' | 'positive' | 'default'
+  disabled?: boolean
   onClick(event: React.MouseEvent<HTMLButtonElement>): void
 }
 
@@ -31,6 +32,7 @@ const Modal = ({
       key={x.key}
       onClick={e => x.onClick(e)}
       variant={x.variant}
+      disabled={x.disabled}
       background="white"
     >
       {x.label}

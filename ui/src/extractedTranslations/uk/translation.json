@@ -211,10 +211,15 @@
       "unpin": ""
     },
     "add_person": {
+      "add_chosen_one": "",
+      "add_chosen_few": "",
+      "add_chosen_many": "",
+      "add_chosen_other": "",
       "already_there": "",
       "button": "",
-      "description": "",
-      "title": ""
+      "description_multiple": "",
+      "title": "",
+      "unchoose": ""
     },
     "assign_faces": {
       "already_there": "",
@@ -792,8 +797,13 @@
     },
     "scanner": {
       "description": "Сканує всіх користувачів на наявність нових або оновлених медіафайлів",
+      "interval_too_short": "",
+      "save": "",
+      "saved": "",
       "scan_all_users": "Сканувати всіх користувачів",
-      "title": "Сканер"
+      "title": "Сканер",
+      "unsaved": "",
+      "workers_out_of_range": ""
     },
     "server_log": {
       "description": "",

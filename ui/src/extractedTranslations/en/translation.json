@@ -199,10 +199,13 @@
       "unpin": "Remove from menu"
     },
     "add_person": {
+      "add_chosen_one": "Add ({{count}})",
+      "add_chosen_other": "Add ({{count}})",
       "already_there": "{{name}} is already on this photo",
       "button": "+ Add person",
-      "description": "Who else is on this photo? Choose a person or type a new name.",
-      "title": "Add a person"
+      "description_multiple": "Who else is on this photo? Choose one or more persons or type new names, then add them.",
+      "title": "Add a person",
+      "unchoose": "Remove {{name}}"
     },
     "assign_faces": {
       "already_there": "These faces are already {{name}}",
@@ -696,8 +699,13 @@
     },
     "scanner": {
       "description": "Will scan all users for new or updated media",
+      "interval_too_short": "The interval must be at least 1 minute.",
+      "save": "Save settings",
+      "saved": "Saved",
       "scan_all_users": "Scan all users",
-      "title": "Scanner"
+      "title": "Scanner",
+      "unsaved": "Not saved yet",
+      "workers_out_of_range": "The number of workers must be between {{min}} and {{max}}."
     },
     "server_log": {
       "description": "The latest messages of the server since it started: errors, requests that took longer than a second, slow database queries and what the face service sent.",

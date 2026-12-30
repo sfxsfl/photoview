@@ -205,10 +205,14 @@
       "unpin": ""
     },
     "add_person": {
+      "add_chosen_one": "",
+      "add_chosen_many": "",
+      "add_chosen_other": "",
       "already_there": "",
       "button": "",
-      "description": "",
-      "title": ""
+      "description_multiple": "",
+      "title": "",
+      "unchoose": ""
     },
     "assign_faces": {
       "already_there": "",
@@ -744,8 +748,13 @@
     },
     "scanner": {
       "description": "Escaneará todos los usuarios para buscar archivos nuevos o actualizados",
+      "interval_too_short": "",
+      "save": "",
+      "saved": "",
       "scan_all_users": "Escanear todos los usuarios",
-      "title": "Escáner"
+      "title": "Escáner",
+      "unsaved": "",
+      "workers_out_of_range": ""
     },
     "server_log": {
       "description": "",

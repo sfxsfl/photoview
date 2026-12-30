@@ -193,10 +193,12 @@
       "unpin": ""
     },
     "add_person": {
+      "add_chosen_other": "",
       "already_there": "",
       "button": "",
-      "description": "",
-      "title": ""
+      "description_multiple": "",
+      "title": "",
+      "unchoose": ""
     },
     "assign_faces": {
       "already_there": "",
@@ -648,8 +650,13 @@
     },
     "scanner": {
       "description": "將會掃描所有使用者以取得新增或更新的媒體",
+      "interval_too_short": "",
+      "save": "",
+      "saved": "",
       "scan_all_users": "掃描所有使用者",
-      "title": "掃描器"
+      "title": "掃描器",
+      "unsaved": "",
+      "workers_out_of_range": ""
     },
     "server_log": {
       "description": "",

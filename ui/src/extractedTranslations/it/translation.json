@@ -205,10 +205,14 @@
       "unpin": ""
     },
     "add_person": {
+      "add_chosen_one": "",
+      "add_chosen_many": "",
+      "add_chosen_other": "",
       "already_there": "",
       "button": "",
-      "description": "",
-      "title": ""
+      "description_multiple": "",
+      "title": "",
+      "unchoose": ""
     },
     "assign_faces": {
       "already_there": "",
@@ -744,8 +748,13 @@
     },
     "scanner": {
       "description": "Verranno effettuate delle scansioni per tutti gli utenti alla ricerca di media nuovi o aggiornati",
+      "interval_too_short": "",
+      "save": "",
+      "saved": "",
       "scan_all_users": "Scansiona per tutti",
-      "title": "Scansioni"
+      "title": "Scansioni",
+      "unsaved": "",
+      "workers_out_of_range": ""
     },
     "server_log": {
       "description": "",

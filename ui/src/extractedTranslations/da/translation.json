@@ -199,10 +199,13 @@
       "unpin": ""
     },
     "add_person": {
+      "add_chosen_one": "",
+      "add_chosen_other": "",
       "already_there": "",
       "button": "",
-      "description": "",
-      "title": ""
+      "description_multiple": "",
+      "title": "",
+      "unchoose": ""
     },
     "assign_faces": {
       "already_there": "",
@@ -696,8 +699,13 @@
     },
     "scanner": {
       "description": "Vil scanne alle brugere for nye eller opdaterede medier",
+      "interval_too_short": "",
+      "save": "",
+      "saved": "",
       "scan_all_users": "Scan alle brugere",
-      "title": "Scanner"
+      "title": "Scanner",
+      "unsaved": "",
+      "workers_out_of_range": ""
     },
     "server_log": {
       "description": "",

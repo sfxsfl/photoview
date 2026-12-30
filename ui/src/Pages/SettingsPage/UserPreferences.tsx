@@ -29,8 +29,16 @@ const languagePreferences = [
   { key: 7, label: 'Italiano', value: LanguageTranslation.Italian },
   { key: 8, label: 'Deutsch', value: LanguageTranslation.German },
   { key: 9, label: 'Русский', value: LanguageTranslation.Russian },
-  { key: 10, label: '繁體中文 (香港)', value: LanguageTranslation.TraditionalChineseHK },
-  { key: 16, label: '繁體中文 (台灣)', value: LanguageTranslation.TraditionalChineseTW },
+  {
+    key: 10,
+    label: '繁體中文 (香港)',
+    value: LanguageTranslation.TraditionalChineseHK,
+  },
+  {
+    key: 16,
+    label: '繁體中文 (台灣)',
+    value: LanguageTranslation.TraditionalChineseTW,
+  },
   { key: 11, label: '简体中文', value: LanguageTranslation.SimplifiedChinese },
   { key: 12, label: 'Português', value: LanguageTranslation.Portuguese },
   { key: 13, label: 'Euskara', value: LanguageTranslation.Basque },
@@ -128,7 +136,8 @@ const UserPreferences = () => {
   }
 
   const sortedLanguagePrefs = useMemo(
-    () => [...languagePreferences].sort((a, b) => a.label.localeCompare(b.label)),
+    () =>
+      [...languagePreferences].sort((a, b) => a.label.localeCompare(b.label)),
     []
   )
 

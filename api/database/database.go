@@ -259,6 +259,9 @@ func MigrateDatabase(db *gorm.DB) error {
 	// every person belongs to one user or group
 	models.SyncFaceGroupOwnersOnStart(db)
 
+	// Thumbs.db and the like, which earlier scans took for photos
+	models.DeleteSystemFileMedia(db)
+
 	return nil
 }
 

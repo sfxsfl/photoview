@@ -6,6 +6,7 @@ import (
 	"path"
 	"sync"
 
+	"github.com/photoview/photoview/api/graphql/models"
 	"github.com/photoview/photoview/api/scanner/media_type"
 )
 
@@ -106,6 +107,11 @@ func (c *AlbumScannerCache) InsertAlbumIgnore(path string, ignoreData []string) 
 }
 
 func (c *AlbumScannerCache) IsPathMedia(mediaPath string) bool {
+	// e.g. Windows' Thumbs.db, which exiftool takes for an image
+	if models.IsSystemFile(mediaPath) {
+		return false
+	}
+
 	mediaType := c.GetMediaType(mediaPath)
 
 	// Ignore hidden files

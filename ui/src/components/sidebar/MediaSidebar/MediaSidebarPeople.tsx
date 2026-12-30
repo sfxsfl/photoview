@@ -14,6 +14,7 @@ import { Button } from '../../../primitives/form/Input'
 import { ArrowPopoverPanel } from '../Sharing'
 import { tailwindClassNames } from '../../../helpers/utils'
 import AssignFacesModal from '../../../Pages/PeoplePage/SingleFaceGroup/AssignFacesModal'
+import AddPeopleModal from '../../../Pages/PeoplePage/SingleFaceGroup/AddPeopleModal'
 import {
   CONFIRM_IMAGE_FACES_MUTATION,
   DISMISS_IMAGE_FACES_MUTATION,
@@ -490,17 +491,13 @@ const MediaSidebarPeople = ({ media }: MediaSidebarFacesProps) => {
             {t('people_page.add_person.button', '+ Add person')}
           </Button>
           <RemoveUnnamedFaces media={media} />
-          <AssignFacesModal
+          <AddPeopleModal
             open={adding}
             onClose={() => setAdding(false)}
-            imageFaceIDs={[]}
-            addToMediaID={media.id}
-            currentOwnerGroupName={media.faceOwnerGroupName ?? null}
+            mediaID={media.id}
+            ownerGroupName={media.faceOwnerGroupName ?? null}
             excludeFaceGroupIDs={faces.map(face => face.faceGroup.id)}
-            onAssigned={() => {
-              setAdding(false)
-              client.refetchQueries({ include: [SIDEBAR_MEDIA_QUERY] })
-            }}
+            onAdded={() => setAdding(false)}
           />
         </div>
       )}

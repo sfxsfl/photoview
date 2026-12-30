@@ -199,10 +199,13 @@
       "unpin": "Aus Menü entfernen"
     },
     "add_person": {
+      "add_chosen_one": "Hinzufügen ({{count}})",
+      "add_chosen_other": "Hinzufügen ({{count}})",
       "already_there": "{{name}} ist schon auf diesem Foto",
       "button": "+ Person hinzufügen",
-      "description": "Wer ist noch auf dem Foto? Wähle eine Person oder gib einen neuen Namen ein.",
-      "title": "Person hinzufügen"
+      "description_multiple": "Wer ist noch auf diesem Foto? Wähle eine oder mehrere Personen oder tippe neue Namen ein (Enter übernimmt den Namen), dann hinzufügen.",
+      "title": "Person hinzufügen",
+      "unchoose": "{{name}} entfernen"
     },
     "assign_faces": {
       "already_there": "Diese Gesichter sind schon {{name}}",
@@ -696,8 +699,13 @@
     },
     "scanner": {
       "description": "Neue und aktualisierte Medien aller Benutzer scannen",
+      "interval_too_short": "Das Intervall muss mindestens 1 Minute betragen.",
+      "save": "Einstellungen speichern",
+      "saved": "Gespeichert",
       "scan_all_users": "Alle Benutzer scannen",
-      "title": "Scanner"
+      "title": "Scanner",
+      "unsaved": "Noch nicht gespeichert",
+      "workers_out_of_range": "Die Anzahl der Worker muss zwischen {{min}} und {{max}} liegen."
     },
     "server_log": {
       "description": "Die letzten Meldungen des Servers seit dem Start: Fehler, Aktionen, die länger als eine Sekunde dauerten, langsame Datenbankabfragen und was die Gesichtserkennung gemeldet hat.",

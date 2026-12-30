@@ -1,12 +1,7 @@
-import React, { useRef, useState } from 'react'
-import { useQuery, useMutation, gql } from '@apollo/client'
+import React from 'react'
+import { gql } from '@apollo/client'
 import { InputLabelTitle, InputLabelDescription } from './SettingsPage'
 import { useTranslation } from 'react-i18next'
-import { concurrentWorkersQuery } from './__generated__/concurrentWorkersQuery'
-import {
-  setConcurrentWorkers,
-  setConcurrentWorkersVariables,
-} from './__generated__/setConcurrentWorkers'
 import { TextField } from '../../primitives/form/Input'
 
 export const CONCURRENT_WORKERS_QUERY = gql`
@@ -23,37 +18,22 @@ export const SET_CONCURRENT_WORKERS_MUTATION = gql`
   }
 `
 
-export const ScannerConcurrentWorkers = () => {
+export const MIN_CONCURRENT_WORKERS = 1
+export const MAX_CONCURRENT_WORKERS = 24
+
+type ScannerConcurrentWorkersProps = {
+  value: number
+  disabled?: boolean
+  onChange(value: number): void
+}
+
+/** How many scanner jobs run at once; the scanner section saves it */
+export const ScannerConcurrentWorkers = ({
+  value,
+  disabled,
+  onChange,
+}: ScannerConcurrentWorkersProps) => {
   const { t } = useTranslation()
-
-  const workerAmountServerValue = useRef<null | number>(null)
-  const [workerAmount, setWorkerAmount] = useState(0)
-
-  const workerAmountQuery = useQuery<concurrentWorkersQuery>(
-    CONCURRENT_WORKERS_QUERY,
-    {
-      onCompleted(data) {
-        setWorkerAmount(data.siteInfo.concurrentWorkers)
-        workerAmountServerValue.current = data.siteInfo.concurrentWorkers
-      },
-    }
-  )
-
-  const [setWorkersMutation, workersMutationData] = useMutation<
-    setConcurrentWorkers,
-    setConcurrentWorkersVariables
-  >(SET_CONCURRENT_WORKERS_MUTATION)
-
-  const updateWorkerAmount = (workerAmount: number) => {
-    if (workerAmountServerValue.current != workerAmount) {
-      workerAmountServerValue.current = workerAmount
-      setWorkersMutation({
-        variables: {
-          workers: workerAmount,
-        },
-      })
-    }
-  }
 
   return (
     <div>
@@ -69,19 +49,13 @@ export const ScannerConcurrentWorkers = () => {
         </InputLabelDescription>
       </label>
       <TextField
-        disabled={workerAmountQuery.loading || workersMutationData.loading}
+        disabled={disabled}
         type="number"
-        min="1"
-        max="24"
+        min={MIN_CONCURRENT_WORKERS}
+        max={MAX_CONCURRENT_WORKERS}
         id="scanner_concurrent_workers_field"
-        value={workerAmount}
-        onChange={event => {
-          setWorkerAmount(parseInt(event.target.value))
-        }}
-        onBlur={() => updateWorkerAmount(workerAmount)}
-        onKeyDown={event =>
-          event.key == 'Enter' && updateWorkerAmount(workerAmount)
-        }
+        value={Number.isNaN(value) ? '' : value}
+        onChange={event => onChange(parseInt(event.target.value))}
       />
     </div>
   )

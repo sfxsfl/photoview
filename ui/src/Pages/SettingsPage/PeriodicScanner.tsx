@@ -1,17 +1,10 @@
 import { gql } from '@apollo/client'
-import React, { useRef, useState } from 'react'
-import { useMutation, useQuery } from '@apollo/client'
+import React from 'react'
 import { InputLabelDescription, InputLabelTitle } from './SettingsPage'
 import { useTranslation } from 'react-i18next'
-import { scanIntervalQuery } from './__generated__/scanIntervalQuery'
-import {
-  changeScanIntervalMutation,
-  changeScanIntervalMutationVariables,
-} from './__generated__/changeScanIntervalMutation'
 import Checkbox from '../../primitives/form/Checkbox'
 import { TextField } from '../../primitives/form/Input'
 import Dropdown, { DropdownItem } from '../../primitives/form/Dropdown'
-import Loader from '../../primitives/Loader'
 
 export const SCAN_INTERVAL_QUERY = gql`
   query scanIntervalQuery {
@@ -27,7 +20,7 @@ export const SCAN_INTERVAL_MUTATION = gql`
   }
 `
 
-enum TimeUnit {
+export enum TimeUnit {
   Second = 'second',
   Minute = 'minute',
   Hour = 'hour',
@@ -58,16 +51,19 @@ const timeUnits = [
   },
 ]
 
-type TimeValue = {
+export type TimeValue = {
   value: number
   unit: TimeUnit
 }
 
-const convertToSeconds = ({ value, unit }: TimeValue) => {
+export const convertToSeconds = ({ value, unit }: TimeValue) => {
   return value * (timeUnits.find(x => x.value == unit)?.multiplier as number)
 }
 
-const convertToAppropriateUnit = ({ value, unit }: TimeValue): TimeValue => {
+export const convertToAppropriateUnit = ({
+  value,
+  unit,
+}: TimeValue): TimeValue => {
   if (value == 0) {
     return {
       unit: TimeUnit.Second,
@@ -95,65 +91,37 @@ const convertToAppropriateUnit = ({ value, unit }: TimeValue): TimeValue => {
   }
 }
 
-const PeriodicScanner = () => {
+/** The shortest interval that can be saved, so the scanner does not run on and on */
+export const MIN_SCAN_INTERVAL_SECONDS = 60
+
+/** What the interval starts at when the scanner is switched on without one */
+export const DEFAULT_SCAN_INTERVAL: TimeValue = {
+  value: 1,
+  unit: TimeUnit.Hour,
+}
+
+/** The scanner settings as the server keeps them: 0 seconds is off */
+export const scanIntervalFromSeconds = (seconds: number): TimeValue =>
+  convertToAppropriateUnit({ unit: TimeUnit.Second, value: seconds })
+
+type PeriodicScannerProps = {
+  enabled: boolean
+  interval: TimeValue
+  disabled?: boolean
+  onChange(enabled: boolean, interval: TimeValue): void
+}
+
+/**
+ * Whether the scanner scans all users by itself, and how often. Only shows
+ * the choice: the scanner section saves it with its save button.
+ */
+const PeriodicScanner = ({
+  enabled,
+  interval,
+  disabled,
+  onChange,
+}: PeriodicScannerProps) => {
   const { t } = useTranslation()
-
-  const [enablePeriodicScanner, setEnablePeriodicScanner] = useState(false)
-  const [scanInterval, setScanInterval] = useState<TimeValue>({
-    value: 0,
-    unit: TimeUnit.Second,
-  })
-
-  const scanIntervalServerValue = useRef<number | null>(null)
-
-  const scanIntervalQuery = useQuery<scanIntervalQuery>(SCAN_INTERVAL_QUERY, {
-    onCompleted(data) {
-      const queryScanInterval = data.siteInfo.periodicScanInterval
-
-      if (queryScanInterval == 0) {
-        setScanInterval({
-          unit: TimeUnit.Second,
-          value: 0,
-        })
-      } else {
-        setScanInterval(
-          convertToAppropriateUnit({
-            unit: TimeUnit.Second,
-            value: queryScanInterval,
-          })
-        )
-      }
-
-      setEnablePeriodicScanner(queryScanInterval > 0)
-    },
-  })
-
-  const [setScanIntervalMutation, { loading: scanIntervalMutationLoading }] =
-    useMutation<
-      changeScanIntervalMutation,
-      changeScanIntervalMutationVariables
-    >(SCAN_INTERVAL_MUTATION)
-
-  const onScanIntervalCheckboxChange = (checked: boolean) => {
-    setEnablePeriodicScanner(checked)
-
-    onScanIntervalUpdate(
-      checked ? scanInterval : { value: 0, unit: TimeUnit.Second }
-    )
-  }
-
-  const onScanIntervalUpdate = (scanInterval: TimeValue) => {
-    const seconds = convertToSeconds(scanInterval)
-
-    if (scanIntervalServerValue.current != seconds) {
-      setScanIntervalMutation({
-        variables: {
-          interval: seconds,
-        },
-      })
-      scanIntervalServerValue.current = seconds
-    }
-  }
 
   const scanIntervalUnits: DropdownItem[] = [
     {
@@ -183,19 +151,24 @@ const PeriodicScanner = () => {
       <h3 className="font-semibold text-lg mt-4 mb-2">
         {t('settings.periodic_scanner.title', 'Periodic scanner')}
       </h3>
-
       <Checkbox
         label={t(
           'settings.periodic_scanner.checkbox_label',
           'Enable periodic scanner'
         )}
-        disabled={scanIntervalQuery.loading}
-        checked={enablePeriodicScanner}
-        onChange={event =>
-          onScanIntervalCheckboxChange(event.target.checked || false)
-        }
+        disabled={disabled}
+        checked={enabled}
+        onChange={event => {
+          const checked = event.target.checked || false
+          // switched on without an interval: start from one hour
+          onChange(
+            checked,
+            checked && convertToSeconds(interval) == 0
+              ? DEFAULT_SCAN_INTERVAL
+              : interval
+          )
+        }}
       />
-
       <div className="mt-4">
         <label htmlFor="periodic_scan_field">
           <InputLabelTitle>
@@ -215,40 +188,28 @@ const PeriodicScanner = () => {
           <TextField
             id="periodic_scan_field"
             aria-label="Interval value"
-            disabled={!enablePeriodicScanner}
-            value={scanInterval.value}
-            onChange={e => {
-              setScanInterval(x => ({
+            type="number"
+            min="1"
+            disabled={disabled || !enabled}
+            value={interval.value}
+            onChange={e =>
+              onChange(enabled, {
                 value: Number(e.target.value),
-                unit: x.unit,
-              }))
-            }}
-            action={() => {
-              onScanIntervalUpdate(scanInterval)
-            }}
+                unit: interval.unit,
+              })
+            }
           />
           <Dropdown
             aria-label="Interval unit"
-            disabled={!enablePeriodicScanner}
+            disabled={disabled || !enabled}
             items={scanIntervalUnits}
-            selected={scanInterval.unit}
-            setSelected={value => {
-              const newScanInterval: TimeValue = {
-                ...scanInterval,
-                unit: value as TimeUnit,
-              }
-
-              setScanInterval(newScanInterval)
-              onScanIntervalUpdate(newScanInterval)
-            }}
+            selected={interval.unit}
+            setSelected={value =>
+              onChange(enabled, { ...interval, unit: value as TimeUnit })
+            }
           />
         </div>
       </div>
-      <Loader
-        active={scanIntervalQuery.loading || scanIntervalMutationLoading}
-        size="small"
-        style={{ marginLeft: 16 }}
-      />
     </>
   )
 }

@@ -193,10 +193,12 @@
       "unpin": ""
     },
     "add_person": {
+      "add_chosen_other": "",
       "already_there": "",
       "button": "",
-      "description": "",
-      "title": ""
+      "description_multiple": "",
+      "title": "",
+      "unchoose": ""
     },
     "assign_faces": {
       "already_there": "",
@@ -648,8 +650,13 @@
     },
     "scanner": {
       "description": "すべてのユーザーに対して新しく追加または更新されたメディアをスキャンします",
+      "interval_too_short": "",
+      "save": "",
+      "saved": "",
       "scan_all_users": "すべてのユーザーをスキャン",
-      "title": "スキャン"
+      "title": "スキャン",
+      "unsaved": "",
+      "workers_out_of_range": ""
     },
     "server_log": {
       "description": "",

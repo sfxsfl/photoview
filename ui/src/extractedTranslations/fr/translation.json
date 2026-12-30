@@ -205,10 +205,14 @@
       "unpin": ""
     },
     "add_person": {
+      "add_chosen_one": "",
+      "add_chosen_many": "",
+      "add_chosen_other": "",
       "already_there": "",
       "button": "",
-      "description": "",
-      "title": ""
+      "description_multiple": "",
+      "title": "",
+      "unchoose": ""
     },
     "assign_faces": {
       "already_there": "",
@@ -744,8 +748,13 @@
     },
     "scanner": {
       "description": "Analyser tous les utilisateurs pour détecter de nouveaux médias ou des médias mis à jour",
+      "interval_too_short": "",
+      "save": "",
+      "saved": "",
       "scan_all_users": "Analyser tous les utilisateurs",
-      "title": "Analyse"
+      "title": "Analyse",
+      "unsaved": "",
+      "workers_out_of_range": ""
     },
     "server_log": {
       "description": "",
