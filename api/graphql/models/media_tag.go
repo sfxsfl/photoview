@@ -43,11 +43,14 @@ type MediaTagShare struct {
 	UserGroup   *UserGroup `gorm:"constraint:OnDelete:CASCADE;"`
 }
 
-// DismissedFileTag is a keyword of files an admin deleted as a tag: reading
-// the files again does not bring it back. The files stay as they are.
+// DismissedFileTag is a keyword of files an admin deleted or renamed as a
+// tag: reading the files again does not bring it back, or gives it under the
+// new name RenamedTo. The files stay as they are.
 type DismissedFileTag struct {
 	Model
 	NameKey string `gorm:"not null;uniqueIndex"`
+	// RenamedTo: the name the keyword is given as, "" when it was deleted
+	RenamedTo string `gorm:"not null;default:''"`
 }
 
 // WhereTagVisible limits a query of media_tags to the tags the user sees:
@@ -230,20 +233,34 @@ func SetFileTags(db *gorm.DB, mediaID int, keywords []string) error {
 		for i, keyword := range keywords {
 			keys[i] = strings.ToLower(keyword)
 		}
+		var renamed []DismissedFileTag
+		if err := tx.Where("name_key IN ? AND renamed_to <> ?", keys, "").Find(&renamed).Error; err != nil {
+			return err
+		}
+		for _, rename := range renamed {
+			for i := range keywords {
+				if keys[i] == rename.NameKey {
+					keywords[i] = rename.RenamedTo
+					keys[i] = strings.ToLower(rename.RenamedTo)
+				}
+			}
+		}
 		var dismissed []string
-		if err := tx.Model(&DismissedFileTag{}).Where("name_key IN ?", keys).Pluck("name_key", &dismissed).Error; err != nil {
+		if err := tx.Model(&DismissedFileTag{}).Where("name_key IN ? AND renamed_to = ?", keys, "").
+			Pluck("name_key", &dismissed).Error; err != nil {
 			return err
 		}
 		skip := map[string]bool{}
 		for _, key := range dismissed {
 			skip[key] = true
 		}
-		kept := keywords[:0]
+		var kept []string
 		for i, keyword := range keywords {
 			if !skip[keys[i]] {
 				kept = append(kept, keyword)
 			}
 		}
+		kept = NormalizeTags(kept)
 		return AddMediaTags(tx, []int{mediaID}, kept, nil)
 	})
 }

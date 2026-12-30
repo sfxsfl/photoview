@@ -78,6 +78,15 @@ func (r *mutationResolver) DeleteTag(ctx context.Context, tag string) (int, erro
 	return actions.DeleteTag(r.DB(ctx), user, tag)
 }
 
+// RenameTag is the resolver for the renameTag field.
+func (r *mutationResolver) RenameTag(ctx context.Context, tag string, name string) (int, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return 0, auth.ErrUnauthorized
+	}
+	return actions.RenameTag(r.DB(ctx), user, tag, name)
+}
+
 // ShareTag is the resolver for the shareTag field.
 func (r *mutationResolver) ShareTag(ctx context.Context, tag string, userGroupID int, shared bool) (*actions.TagInfo, error) {
 	user := auth.UserFromContext(ctx)

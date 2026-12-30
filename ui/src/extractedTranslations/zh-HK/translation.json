@@ -972,7 +972,7 @@
   "tags_page": {
     "all": "",
     "column": {
-      "delete": "",
+      "actions": "",
       "from": "",
       "photos": "",
       "shared_with": "",
@@ -994,6 +994,12 @@
     },
     "private": "",
     "recent": "",
+    "rename": "",
+    "rename_field": "",
+    "rename_from_file": "",
+    "rename_others_stay": "",
+    "rename_save": "",
+    "rename_shared": "",
     "search": "",
     "share": "",
     "share_with": "",

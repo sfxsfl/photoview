@@ -207,7 +207,7 @@ type TagInfo struct {
 	// CanShare: the user's own tag, which they share tag by tag; an admin's
 	// are seen by their groups anyway
 	CanShare bool
-	// CanDelete: the user may delete the tag: their own, and for an admin the
+	// CanDelete: the user may delete or rename the tag: their own, and for an admin the
 	// one read from the files
 	CanDelete bool
 	// SharedBy: the other users whose tag it is
@@ -505,8 +505,129 @@ func DeleteTag(db *gorm.DB, user *models.User, tag string) (int, error) {
 			return err
 		}
 		if fromFile > 0 {
-			return tx.Clauses(clause.OnConflict{DoNothing: true}).
-				Create(&models.DismissedFileTag{NameKey: key}).Error
+			return tx.Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "name_key"}},
+				DoUpdates: clause.Assignments(map[string]interface{}{"renamed_to": ""}),
+			}).Create(&models.DismissedFileTag{NameKey: key}).Error
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return len(mediaIDs), nil
+}
+
+// ErrTagNotRenamable is returned when renaming a tag the user may not rename.
+var ErrTagNotRenamable = errors.New("only your own tags can be renamed, and by admins those read from the files")
+
+// ErrTagNameEmpty is returned when the new name of a tag is empty.
+var ErrTagNameEmpty = errors.New("the tag is empty")
+
+// RenameTag gives the user's tag a new name on all photos; for an admin also
+// where it was read from the files, which are then read under the new name.
+// The groups it was shared with see it under the new name. Where the photo
+// already has the new tag the two become one. Tags of others with the old
+// name stay, and the photos and their files stay as they are. It returns on
+// how many photos it was renamed.
+func RenameTag(db *gorm.DB, user *models.User, tag string, newName string) (int, error) {
+	key := models.TagKey(tag)
+	newName = models.NormalizeTag(newName)
+	if newName == "" {
+		return 0, ErrTagNameEmpty
+	}
+	newKey := strings.ToLower(newName)
+
+	renamable := func(tx *gorm.DB, key string) *gorm.DB {
+		query := tx.Model(&models.MediaTag{}).Where("name_key = ?", key)
+		if user.Admin {
+			return query.Where("owner_user_id = ? OR (owner_user_id IS NULL AND from_file = ?)", user.ID, true)
+		}
+		return query.Where("owner_user_id = ?", user.ID)
+	}
+	var mediaIDs []int
+	if err := renamable(db, key).Distinct("media_id").Pluck("media_id", &mediaIDs).Error; err != nil {
+		return 0, err
+	}
+	if len(mediaIDs) == 0 {
+		return 0, ErrTagNotRenamable
+	}
+
+	err := db.Transaction(func(tx *gorm.DB) error {
+		var rows []models.MediaTag
+		if err := renamable(tx, key).Find(&rows).Error; err != nil {
+			return err
+		}
+		fromFile := false
+		for _, row := range rows {
+			fromFile = fromFile || row.OwnerUserID == nil
+			if newKey != key {
+				// the photo already has the new tag of the same owner
+				same := tx.Model(&models.MediaTag{}).Where("media_id = ? AND name_key = ?", row.MediaID, newKey)
+				if row.OwnerUserID == nil {
+					same = same.Where("owner_user_id IS NULL")
+				} else {
+					same = same.Where("owner_user_id = ?", *row.OwnerUserID)
+				}
+				var count int64
+				if err := same.Count(&count).Error; err != nil {
+					return err
+				}
+				if count > 0 {
+					if err := tx.Delete(&models.MediaTag{}, row.ID).Error; err != nil {
+						return err
+					}
+					continue
+				}
+			}
+			if err := tx.Model(&models.MediaTag{}).Where("id = ?", row.ID).
+				Updates(map[string]interface{}{"name": newName, "name_key": newKey}).Error; err != nil {
+				return err
+			}
+		}
+		// the new spelling for the same tag also where the photo had it already
+		if err := renamable(tx, newKey).Update("name", newName).Error; err != nil {
+			return err
+		}
+
+		if newKey != key {
+			var shares []models.MediaTagShare
+			if err := tx.Where("owner_user_id = ? AND name_key = ?", user.ID, key).Find(&shares).Error; err != nil {
+				return err
+			}
+			for _, share := range shares {
+				if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&models.MediaTagShare{
+					OwnerUserID: user.ID, NameKey: newKey, UserGroupID: share.UserGroupID,
+				}).Error; err != nil {
+					return err
+				}
+			}
+			if err := tx.Where("owner_user_id = ? AND name_key = ?", user.ID, key).
+				Delete(&models.MediaTagShare{}).Error; err != nil {
+				return err
+			}
+		}
+
+		if fromFile {
+			// keywords renamed before, and this one, are read under the new name
+			if err := tx.Model(&models.DismissedFileTag{}).
+				Where("renamed_to <> ? AND LOWER(renamed_to) = ?", "", key).
+				Update("renamed_to", newName).Error; err != nil {
+				return err
+			}
+			if err := tx.Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "name_key"}},
+				DoUpdates: clause.Assignments(map[string]interface{}{"renamed_to": newName}),
+			}).Create(&models.DismissedFileTag{NameKey: key, RenamedTo: newName}).Error; err != nil {
+				return err
+			}
+			// a keyword deleted before under the new name is a tag again
+			if newKey != key {
+				if err := tx.Where("name_key = ? AND renamed_to = ?", newKey, "").
+					Delete(&models.DismissedFileTag{}).Error; err != nil {
+					return err
+				}
+			}
 		}
 		return nil
 	})

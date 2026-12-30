@@ -122,3 +122,9 @@ export const DELETE_TAG_MUTATION = gql`
     deleteTag(tag: $tag)
   }
 `
+
+export const RENAME_TAG_MUTATION = gql`
+  mutation renameTag($tag: String!, $name: String!) {
+    renameTag(tag: $tag, name: $name)
+  }
+`

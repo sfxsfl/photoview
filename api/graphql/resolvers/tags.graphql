@@ -32,7 +32,7 @@ type TagInfo {
   canShare: Boolean!
   "The other users whose tag it is"
   sharedBy: [String!]!
-  "The user may delete it: their own, and for admins the one read from the files"
+  "The user may delete or rename it: their own, and for admins the one read from the files"
   canDelete: Boolean!
 }
 
@@ -92,6 +92,9 @@ extend type Mutation {
   Returns from how many photos it was taken
   """
   deleteTag(tag: String!): Int! @isAuthorized
+
+  "Give the user's tag a new name on all photos, also for the groups it is shared with. Returns on how many photos it was renamed"
+  renameTag(tag: String!, name: String!): Int! @isAuthorized
 
   "Show the user's tag to the members of one of their groups, or stop doing so"
   shareTag(tag: String!, userGroupId: ID!, shared: Boolean!): TagInfo! @isAuthorized

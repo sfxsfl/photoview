@@ -9,7 +9,12 @@ import {
   RECENT_TAGS_QUERY,
   SHARE_TAG_MUTATION,
   DELETE_TAG_MUTATION,
+  RENAME_TAG_MUTATION,
 } from '../../components/tags/tagQueries'
+import {
+  renameTag,
+  renameTagVariables,
+} from '../../components/tags/__generated__/renameTag'
 import Modal from '../../primitives/Modal'
 import {
   deleteTag,
@@ -232,10 +237,150 @@ const DeleteTagButton = ({ tag }: { tag: TagInfoFields }) => {
   )
 }
 
+/** The pencil that starts renaming the tag */
+const RenameTagButton = ({
+  tag,
+  onClick,
+}: {
+  tag: TagInfoFields
+  onClick: () => void
+}) => {
+  const { t } = useTranslation()
+  const label = t('tags_page.rename', 'Rename tag {{name}}', {
+    name: tag.name,
+  })
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="p-1 rounded text-gray-500 hover:text-blue-700 hover:bg-gray-100 dark:hover:text-blue-300 dark:hover:bg-dark-bg2"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="w-5 h-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden
+      >
+        <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />
+      </svg>
+    </button>
+  )
+}
+
+/**
+ * The tag's name to edit, in its row: Enter saves, Escape stops. Groups it is
+ * shared with see the new name; the same tag of others and the keywords in
+ * the files stay.
+ */
+const RenameTagField = ({
+  tag,
+  onDone,
+}: {
+  tag: TagInfoFields
+  onDone: () => void
+}) => {
+  const { t } = useTranslation()
+  const [name, setName] = useState(tag.name)
+  const [rename, { loading, error }] = useMutation<
+    renameTag,
+    renameTagVariables
+  >(RENAME_TAG_MUTATION, {
+    refetchQueries: ['myTags', 'recentTags', 'tagSuggestions', 'mediaTags'],
+    awaitRefetchQueries: true,
+  })
+  const newName = name.trim().replace(/\s+/g, ' ')
+  const changed = newName !== '' && newName !== tag.name
+  const save = () => {
+    if (!changed) {
+      if (newName !== '') onDone()
+      return
+    }
+    rename({ variables: { tag: tag.name, name: newName } })
+      .then(onDone)
+      .catch(() => undefined)
+  }
+  const hint = 'block text-xs text-gray-600 dark:text-gray-400 mt-1'
+  return (
+    <div>
+      <div className="flex items-center gap-2">
+        <input
+          type="text"
+          value={name}
+          autoFocus
+          maxLength={60}
+          disabled={loading}
+          onChange={e => setName(e.target.value)}
+          onFocus={e => e.currentTarget.select()}
+          onKeyDown={e => {
+            if (e.key === 'Enter') save()
+            if (e.key === 'Escape') onDone()
+          }}
+          aria-label={t('tags_page.rename_field', 'New name of {{name}}', {
+            name: tag.name,
+          })}
+          className="w-full min-w-[10rem] px-2 py-0.5 rounded border border-blue-300 focus:outline-none dark:bg-dark-input-bg dark:border-dark-input-border dark:text-dark-input-text"
+        />
+        <button
+          type="button"
+          disabled={loading || !changed}
+          onClick={save}
+          className="text-sm text-blue-700 dark:text-blue-300 hover:underline disabled:opacity-40 disabled:no-underline"
+        >
+          {t('tags_page.rename_save', 'Save')}
+        </button>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={onDone}
+          className="text-sm text-gray-600 dark:text-gray-400 hover:underline"
+        >
+          {t('general.action.cancel', 'Cancel')}
+        </button>
+      </div>
+      {tag.own && tag.sharedWith.length > 0 && (
+        <span className={hint}>
+          {t(
+            'tags_page.rename_shared',
+            '{{groups}} will see the new name too.',
+            { groups: tag.sharedWith.map(group => group.name).join(', ') }
+          )}
+        </span>
+      )}
+      {tag.fromFile && (
+        <span className={hint}>
+          {t(
+            'tags_page.rename_from_file',
+            'The keywords in the files stay; Photoview reads them under the new name.'
+          )}
+        </span>
+      )}
+      {tag.sharedBy.length > 0 && (
+        <span className={hint}>
+          {t(
+            'tags_page.rename_others_stay',
+            'The same tag of {{users}} keeps its name.',
+            { users: tag.sharedBy.join(', ') }
+          )}
+        </span>
+      )}
+      {error && (
+        <span role="alert" className="block text-sm text-red-600 mt-1">
+          {error.message}
+        </span>
+      )}
+    </div>
+  )
+}
+
 /** One tag: a link to its photos, how many, who gave it and who sees it */
 const TagRow = ({ tag }: { tag: TagInfoFields }) => {
   const { t } = useTranslation()
   const [sharing, setSharing] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   const cell = 'py-2 pr-4 align-middle'
   return (
     <>
@@ -244,12 +389,16 @@ const TagRow = ({ tag }: { tag: TagInfoFields }) => {
         data-testid="tag-row"
       >
         <td className={cell}>
-          <Link
-            to={tagLink(tag.name)}
-            className="inline-block rounded-full bg-blue-50 text-blue-900 dark:bg-[#1f2a37] dark:text-blue-100 px-3 py-0.5 hover:underline"
-          >
-            {tag.name}
-          </Link>
+          {renaming ? (
+            <RenameTagField tag={tag} onDone={() => setRenaming(false)} />
+          ) : (
+            <Link
+              to={tagLink(tag.name)}
+              className="inline-block rounded-full bg-blue-50 text-blue-900 dark:bg-[#1f2a37] dark:text-blue-100 px-3 py-0.5 hover:underline"
+            >
+              {tag.name}
+            </Link>
+          )}
         </td>
         <td
           className={`${cell} text-right tabular-nums`}
@@ -275,7 +424,10 @@ const TagRow = ({ tag }: { tag: TagInfoFields }) => {
             )}
           </div>
         </td>
-        <td className="py-2 text-right w-10">
+        <td className="py-2 text-right w-20 whitespace-nowrap">
+          {tag.canDelete && !renaming && (
+            <RenameTagButton tag={tag} onClick={() => setRenaming(true)} />
+          )}
           {tag.canDelete && <DeleteTagButton tag={tag} />}
         </td>
       </tr>
@@ -386,7 +538,7 @@ const TagsPage = () => {
                 </th>
                 <th className="py-2">
                   <span className="sr-only">
-                    {t('tags_page.column.delete', 'Delete')}
+                    {t('tags_page.column.actions', 'Rename or delete')}
                   </span>
                 </th>
               </tr>

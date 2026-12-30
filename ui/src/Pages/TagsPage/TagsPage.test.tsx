@@ -10,6 +10,7 @@ import {
   RECENT_TAGS_QUERY,
   SHARE_TAG_MUTATION,
   DELETE_TAG_MUTATION,
+  RENAME_TAG_MUTATION,
 } from '../../components/tags/tagQueries'
 
 vi.mock('../../components/layout/Layout', () => ({
@@ -137,7 +138,7 @@ test('shows the tags used last, and all A to Z once the search has the focus', a
     'Photos',
     'From',
     'Shared with',
-    'Delete',
+    'Rename or delete',
   ])
   expect(column('tag-count')).toEqual(['3', '3'])
   expect(column('tag-origin')).toEqual(['Me', 'admin'])
@@ -261,4 +262,62 @@ test('a tag is deleted after asking; the photos stay', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Delete tag' }))
   await waitFor(() => expect(deleted).toHaveBeenCalled())
   await waitFor(() => expect(rowNames()).toEqual(['Familienfest']))
+})
+
+test('a shared tag is renamed in its row, for the group too', async () => {
+  const renamed = vi.fn(() => ({ data: { renameTag: 3 } }))
+  renderPage([
+    {
+      request: { query: RECENT_TAGS_QUERY, variables: { limit: 10 } },
+      result: { data: { recentTags: [griechenland, familienfest] } },
+    },
+    {
+      request: {
+        query: RENAME_TAG_MUTATION,
+        variables: { tag: 'Griechenland', name: 'Griechenland 2019' },
+      },
+      result: renamed,
+    },
+    {
+      request: { query: RECENT_TAGS_QUERY, variables: { limit: 10 } },
+      result: {
+        data: {
+          recentTags: [
+            tag('Griechenland 2019', { sharedWith: [family] }),
+            familienfest,
+          ],
+        },
+      },
+    },
+  ])
+
+  await waitFor(() => expect(screen.getAllByTestId('tag-row')).toHaveLength(2))
+  // others' tags cannot be renamed
+  expect(
+    screen.queryByRole('button', { name: 'Rename tag Familienfest' })
+  ).toBeNull()
+
+  // Escape stops without renaming
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Rename tag Griechenland' })
+  )
+  await userEvent.keyboard('{Escape}')
+  expect(rowNames()).toEqual(['Griechenland', 'Familienfest'])
+
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Rename tag Griechenland' })
+  )
+  const field = screen.getByRole('textbox', {
+    name: 'New name of Griechenland',
+  })
+  expect(
+    screen.getByText('Family will see the new name too.')
+  ).toBeInTheDocument()
+  await userEvent.clear(field)
+  await userEvent.type(field, '  Griechenland   2019 {Enter}')
+
+  await waitFor(() => expect(renamed).toHaveBeenCalled())
+  await waitFor(() =>
+    expect(rowNames()).toEqual(['Griechenland 2019', 'Familienfest'])
+  )
 })

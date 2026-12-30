@@ -333,6 +333,77 @@ func TestDeleteTag(t *testing.T) {
 	})
 }
 
+func TestRenameTag(t *testing.T) {
+	f := newTagFixture(t)
+	_, err := actions.AddMediaTags(f.db, f.owner, ids(f.a, f.b), []string{"Urlaub"})
+	require.NoError(t, err)
+	_, err = actions.AddMediaTags(f.db, f.owner, ids(f.b), []string{"Griechenland"})
+	require.NoError(t, err)
+	_, err = actions.ShareTag(f.db, f.owner, "Urlaub", f.family.ID, true)
+	require.NoError(t, err)
+	_, err = actions.AddMediaTags(f.db, f.admin, ids(f.a), []string{"Urlaub"})
+	require.NoError(t, err)
+	require.NoError(t, models.SetFileTags(f.db, f.foreign.ID, []string{"Urlaub", "Paris"}))
+
+	t.Run("the new name reaches the groups it was shared with, others' tags stay", func(t *testing.T) {
+		assert.Equal(t, []string{"Urlaub"}, f.tagsOf(t, f.admin, f.b))
+		count, err := actions.RenameTag(f.db, f.owner, "urlaub", " Urlaub   2018 ")
+		require.NoError(t, err)
+		assert.Equal(t, 2, count)
+		assert.Equal(t, []string{"Griechenland", "Urlaub 2018"}, f.tagsOf(t, f.owner, f.b))
+		// the admin, in Family, sees the shared tag under its new name
+		assert.Equal(t, []string{"Urlaub 2018"}, f.tagsOf(t, f.admin, f.b))
+		// the admin's own "Urlaub" on a.jpg stays
+		assert.Equal(t, []string{"Urlaub", "Urlaub 2018"}, f.tagsOf(t, f.admin, f.a))
+		tags, err := actions.UserTags(f.db, f.owner)
+		require.NoError(t, err)
+		for _, tag := range tags {
+			if tag.Name == "Urlaub 2018" {
+				assert.Equal(t, []int{f.family.ID}, tag.SharedWithGroupIDs)
+			}
+		}
+	})
+
+	t.Run("renamed to a tag the photo has, the two become one", func(t *testing.T) {
+		count, err := actions.RenameTag(f.db, f.owner, "Urlaub 2018", "griechenland")
+		require.NoError(t, err)
+		assert.Equal(t, 2, count)
+		// with the admin's "Urlaub", which Family sees
+		assert.Equal(t, []string{"griechenland", "Urlaub"}, f.tagsOf(t, f.owner, f.a))
+		assert.Equal(t, []string{"griechenland"}, f.tagsOf(t, f.owner, f.b))
+	})
+
+	t.Run("only one's own, and an empty name is refused", func(t *testing.T) {
+		_, err := actions.RenameTag(f.db, f.other, "Urlaub", "Ferien")
+		assert.ErrorIs(t, err, actions.ErrTagNotRenamable)
+		_, err = actions.RenameTag(f.db, f.owner, "griechenland", "   ")
+		assert.ErrorIs(t, err, actions.ErrTagNameEmpty)
+	})
+
+	t.Run("an admin renames a tag of the files, reading them again keeps the new name", func(t *testing.T) {
+		count, err := actions.RenameTag(f.db, f.admin, "Urlaub", "Ferien")
+		require.NoError(t, err)
+		assert.Equal(t, 2, count)
+		assert.Equal(t, []string{"Ferien", "Paris"}, f.tagsOf(t, f.other, f.foreign))
+		assert.Equal(t, []string{"Ferien", "griechenland"}, f.tagsOf(t, f.admin, f.a))
+
+		require.NoError(t, models.SetFileTags(f.db, f.foreign.ID, []string{"Urlaub", "Paris"}))
+		assert.Equal(t, []string{"Ferien", "Paris"}, f.tagsOf(t, f.other, f.foreign))
+
+		// renamed once more, the keyword follows
+		_, err = actions.RenameTag(f.db, f.admin, "Ferien", "Sommer")
+		require.NoError(t, err)
+		require.NoError(t, models.SetFileTags(f.db, f.foreign.ID, []string{"Urlaub", "Paris"}))
+		assert.Equal(t, []string{"Paris", "Sommer"}, f.tagsOf(t, f.other, f.foreign))
+
+		// deleted after renaming, it does not come back
+		_, err = actions.DeleteTag(f.db, f.admin, "Sommer")
+		require.NoError(t, err)
+		require.NoError(t, models.SetFileTags(f.db, f.foreign.ID, []string{"Urlaub", "Paris"}))
+		assert.Equal(t, []string{"Paris"}, f.tagsOf(t, f.other, f.foreign))
+	})
+}
+
 func TestMigrateTagOwners(t *testing.T) {
 	f := newTagFixture(t)
 	// given before tags had owners

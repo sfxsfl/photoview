@@ -1030,7 +1030,7 @@
   "tags_page": {
     "all": "Alle Tags (A–Z)",
     "column": {
-      "delete": "Löschen",
+      "actions": "Umbenennen oder löschen",
       "from": "Von",
       "photos": "Fotos",
       "shared_with": "Geteilt mit",
@@ -1052,6 +1052,12 @@
     },
     "private": "Privat",
     "recent": "Zuletzt verwendet",
+    "rename": "Tag {{name}} umbenennen",
+    "rename_field": "Neuer Name für {{name}}",
+    "rename_from_file": "Die Stichwörter in den Dateien bleiben; Photoview liest sie unter dem neuen Namen ein.",
+    "rename_others_stay": "Derselbe Tag von {{users}} behält seinen Namen.",
+    "rename_save": "Speichern",
+    "rename_shared": "{{groups}} sieht den neuen Namen ebenfalls.",
     "search": "Tags durchsuchen",
     "share": "Teilen…",
     "share_with": "Mit {{group}} teilen",

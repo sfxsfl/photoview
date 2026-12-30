@@ -1030,7 +1030,7 @@
   "tags_page": {
     "all": "All tags (A–Z)",
     "column": {
-      "delete": "Delete",
+      "actions": "Rename or delete",
       "from": "From",
       "photos": "Photos",
       "shared_with": "Shared with",
@@ -1052,6 +1052,12 @@
     },
     "private": "Private",
     "recent": "Recently used",
+    "rename": "Rename tag {{name}}",
+    "rename_field": "New name of {{name}}",
+    "rename_from_file": "The keywords in the files stay; Photoview reads them under the new name.",
+    "rename_others_stay": "The same tag of {{users}} keeps its name.",
+    "rename_save": "Save",
+    "rename_shared": "{{groups}} will see the new name too.",
     "search": "Search tags",
     "share": "Share…",
     "share_with": "Share with {{group}}",
