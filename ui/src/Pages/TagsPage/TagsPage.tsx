@@ -8,7 +8,13 @@ import {
   MY_USER_GROUPS_QUERY,
   RECENT_TAGS_QUERY,
   SHARE_TAG_MUTATION,
+  DELETE_TAG_MUTATION,
 } from '../../components/tags/tagQueries'
+import Modal from '../../primitives/Modal'
+import {
+  deleteTag,
+  deleteTagVariables,
+} from '../../components/tags/__generated__/deleteTag'
 import { tagLink } from '../../components/tags/TagInput'
 import { myTags } from '../../components/tags/__generated__/myTags'
 import {
@@ -125,6 +131,107 @@ const ShareTagGroups = ({ tag }: { tag: TagInfoFields }) => {
   )
 }
 
+/**
+ * Deletes the tag after asking: it is taken away from the photos, which stay
+ * where they are, as they are.
+ */
+const DeleteTagButton = ({ tag }: { tag: TagInfoFields }) => {
+  const { t } = useTranslation()
+  const [asking, setAsking] = useState(false)
+  const [remove, { loading, error }] = useMutation<
+    deleteTag,
+    deleteTagVariables
+  >(DELETE_TAG_MUTATION, {
+    refetchQueries: ['myTags', 'recentTags', 'tagSuggestions'],
+    awaitRefetchQueries: true,
+  })
+  const label = t('tags_page.delete', 'Delete tag {{name}}', {
+    name: tag.name,
+  })
+  // what goes: the user's own, and for an admin the one of the files
+  const others = tag.sharedBy.length > 0
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        disabled={loading}
+        onClick={() => setAsking(true)}
+        className="p-1 rounded text-gray-500 hover:text-red-600 hover:bg-gray-100 dark:hover:bg-dark-bg2 disabled:opacity-40"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden
+        >
+          <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+        </svg>
+      </button>
+      <Modal
+        open={asking}
+        onClose={() => setAsking(false)}
+        title={t('tags_page.delete_title', 'Delete the tag "{{name}}"?', {
+          name: tag.name,
+        })}
+        description={
+          <>
+            <span className="block">
+              {t(
+                'tags_page.delete_description',
+                'The tag is taken away from the photos. The photos stay where they are, and their files are not changed.'
+              )}
+            </span>
+            {tag.fromFile && (
+              <span className="block mt-2">
+                {t(
+                  'tags_page.delete_from_file',
+                  'It was read from the keywords in the files: Photoview will not read it again from them, the keywords in the files stay.'
+                )}
+              </span>
+            )}
+            {others && (
+              <span className="block mt-2">
+                {t(
+                  'tags_page.delete_others_stay',
+                  'The same tag of {{users}} stays.',
+                  { users: tag.sharedBy.join(', ') }
+                )}
+              </span>
+            )}
+            {error && (
+              <span role="alert" className="block mt-2 text-red-600">
+                {error.message}
+              </span>
+            )}
+          </>
+        }
+        actions={[
+          {
+            key: 'cancel',
+            label: t('general.action.cancel', 'Cancel'),
+            onClick: () => setAsking(false),
+          },
+          {
+            key: 'delete',
+            label: t('tags_page.delete_confirm', 'Delete tag'),
+            variant: 'negative',
+            disabled: loading,
+            onClick: () => {
+              remove({ variables: { tag: tag.name } })
+                .then(() => setAsking(false))
+                .catch(() => undefined)
+            },
+          },
+        ]}
+      />
+    </>
+  )
+}
+
 /** One tag: a link to its photos, how many, who gave it and who sees it */
 const TagRow = ({ tag }: { tag: TagInfoFields }) => {
   const { t } = useTranslation()
@@ -168,10 +275,13 @@ const TagRow = ({ tag }: { tag: TagInfoFields }) => {
             )}
           </div>
         </td>
+        <td className="py-2 text-right w-10">
+          {tag.canDelete && <DeleteTagButton tag={tag} />}
+        </td>
       </tr>
       {sharing && (
         <tr className="border-b border-gray-100 dark:border-dark-border">
-          <td colSpan={4} className="pb-3 pl-3">
+          <td colSpan={5} className="pb-3 pl-3">
             <ShareTagGroups tag={tag} />
           </td>
         </tr>
@@ -273,6 +383,11 @@ const TagsPage = () => {
                 </th>
                 <th className="py-2 pr-4 font-semibold">
                   {t('tags_page.column.shared_with', 'Shared with')}
+                </th>
+                <th className="py-2">
+                  <span className="sr-only">
+                    {t('tags_page.column.delete', 'Delete')}
+                  </span>
                 </th>
               </tr>
             </thead>

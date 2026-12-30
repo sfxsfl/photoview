@@ -1030,11 +1030,18 @@
   "tags_page": {
     "all": "All tags (A–Z)",
     "column": {
+      "delete": "Delete",
       "from": "From",
       "photos": "Photos",
       "shared_with": "Shared with",
       "tag": "Tag"
     },
+    "delete": "Delete tag {{name}}",
+    "delete_confirm": "Delete tag",
+    "delete_description": "The tag is taken away from the photos. The photos stay where they are, and their files are not changed.",
+    "delete_from_file": "It was read from the keywords in the files: Photoview will not read it again from them, the keywords in the files stay.",
+    "delete_others_stay": "The same tag of {{users}} stays.",
+    "delete_title": "Delete the tag \"{{name}}\"?",
     "everybody": "Everybody who sees the photo",
     "no_groups": "You are in no group to share it with.",
     "none": "No tags yet. Give photos tags in their info panel, or mark several photos and choose Tags.",

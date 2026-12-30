@@ -276,6 +276,63 @@ func TestMediaTags(t *testing.T) {
 	})
 }
 
+func TestDeleteTag(t *testing.T) {
+	f := newTagFixture(t)
+	_, err := actions.AddMediaTags(f.db, f.owner, ids(f.a, f.b), []string{"Urlaub"})
+	require.NoError(t, err)
+	_, err = actions.ShareTag(f.db, f.owner, "Urlaub", f.family.ID, true)
+	require.NoError(t, err)
+	_, err = actions.AddMediaTags(f.db, f.admin, ids(f.a), []string{"Urlaub"})
+	require.NoError(t, err)
+	require.NoError(t, models.SetFileTags(f.db, f.foreign.ID, []string{"Urlaub", "Paris"}))
+
+	t.Run("a user deletes their tag from all photos, others' stay", func(t *testing.T) {
+		count, err := actions.DeleteTag(f.db, f.owner, "urlaub")
+		require.NoError(t, err)
+		assert.Equal(t, 2, count)
+		// the admin's on a.jpg stays, b.jpg has none left
+		assert.Equal(t, []string{"Urlaub"}, f.tagsOf(t, f.owner, f.a))
+		assert.Empty(t, f.tagsOf(t, f.owner, f.b))
+		var shares int64
+		require.NoError(t, f.db.Model(&models.MediaTagShare{}).Count(&shares).Error)
+		assert.Zero(t, shares)
+
+		// nothing of theirs left
+		_, err = actions.DeleteTag(f.db, f.owner, "Urlaub")
+		assert.ErrorIs(t, err, actions.ErrTagNotDeletable)
+		// the photos stay
+		var photos int64
+		require.NoError(t, f.db.Model(&models.Media{}).Count(&photos).Error)
+		assert.EqualValues(t, 3, photos)
+	})
+
+	t.Run("an admin deletes it also from the files, and reading them again does not bring it back", func(t *testing.T) {
+		tags, err := actions.UserTags(f.db, f.admin)
+		require.NoError(t, err)
+		for _, tag := range tags {
+			assert.True(t, tag.CanDelete, tag.Name)
+		}
+		ownerTags, err := actions.UserTags(f.db, f.other)
+		require.NoError(t, err)
+		for _, tag := range ownerTags {
+			assert.False(t, tag.CanDelete, tag.Name)
+		}
+
+		count, err := actions.DeleteTag(f.db, f.admin, "Urlaub")
+		require.NoError(t, err)
+		assert.Equal(t, 2, count)
+		assert.Equal(t, []string{"Paris"}, f.tagsOf(t, f.other, f.foreign))
+
+		require.NoError(t, models.SetFileTags(f.db, f.foreign.ID, []string{"Urlaub", "Paris"}))
+		assert.Equal(t, []string{"Paris"}, f.tagsOf(t, f.other, f.foreign))
+
+		// given by hand it is a tag again
+		_, err = actions.AddMediaTags(f.db, f.other, ids(f.foreign), []string{"Urlaub"})
+		require.NoError(t, err)
+		assert.Equal(t, []string{"Paris", "Urlaub"}, f.tagsOf(t, f.other, f.foreign))
+	})
+}
+
 func TestMigrateTagOwners(t *testing.T) {
 	f := newTagFixture(t)
 	// given before tags had owners

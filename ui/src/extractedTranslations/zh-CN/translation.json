@@ -973,11 +973,18 @@
   "tags_page": {
     "all": "",
     "column": {
+      "delete": "",
       "from": "",
       "photos": "",
       "shared_with": "",
       "tag": ""
     },
+    "delete": "",
+    "delete_confirm": "",
+    "delete_description": "",
+    "delete_from_file": "",
+    "delete_others_stay": "",
+    "delete_title": "",
     "everybody": "",
     "no_groups": "",
     "none": "",

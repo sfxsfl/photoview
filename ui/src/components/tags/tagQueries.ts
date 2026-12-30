@@ -72,6 +72,7 @@ export const TAG_INFO_FRAGMENT = gql`
     own
     fromFile
     canShare
+    canDelete
     sharedBy
     sharedWith {
       id
@@ -113,5 +114,11 @@ export const SHARE_TAG_MUTATION = gql`
     shareTag(tag: $tag, userGroupId: $userGroupId, shared: $shared) {
       ...TagInfoFields
     }
+  }
+`
+
+export const DELETE_TAG_MUTATION = gql`
+  mutation deleteTag($tag: String!) {
+    deleteTag(tag: $tag)
   }
 `

@@ -33,6 +33,10 @@ export interface recentTags_recentTags {
    */
   canShare: boolean
   /**
+   * The user may delete it: their own, and for admins the one read from the files
+   */
+  canDelete: boolean
+  /**
    * The other users whose tag it is
    */
   sharedBy: string[]

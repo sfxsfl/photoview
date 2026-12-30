@@ -33,6 +33,10 @@ export interface myTags_myTags {
    */
   canShare: boolean
   /**
+   * The user may delete it: their own, and for admins the one read from the files
+   */
+  canDelete: boolean
+  /**
    * The other users whose tag it is
    */
   sharedBy: string[]

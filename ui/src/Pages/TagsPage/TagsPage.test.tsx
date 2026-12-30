@@ -9,6 +9,7 @@ import {
   MY_USER_GROUPS_QUERY,
   RECENT_TAGS_QUERY,
   SHARE_TAG_MUTATION,
+  DELETE_TAG_MUTATION,
 } from '../../components/tags/tagQueries'
 
 vi.mock('../../components/layout/Layout', () => ({
@@ -16,6 +17,24 @@ vi.mock('../../components/layout/Layout', () => ({
     <div>{children}</div>
   ),
 }))
+
+// the delete dialog watches the viewport
+beforeAll(() => {
+  global.IntersectionObserver = class {
+    observe() {
+      return undefined
+    }
+    unobserve() {
+      return undefined
+    }
+    disconnect() {
+      return undefined
+    }
+  } as unknown as typeof IntersectionObserver
+})
+afterAll(() => {
+  delete (global as { IntersectionObserver?: unknown }).IntersectionObserver
+})
 
 const family = { __typename: 'UserGroup', id: '7', name: 'Family' }
 
@@ -26,6 +45,7 @@ const tag = (
     own: boolean
     fromFile: boolean
     canShare: boolean
+    canDelete: boolean
     sharedBy: string[]
     sharedWith: typeof family[]
   }> = {}
@@ -36,6 +56,7 @@ const tag = (
   own: true,
   fromFile: false,
   canShare: true,
+  canDelete: true,
   sharedBy: [],
   sharedWith: [],
   ...extra,
@@ -45,6 +66,7 @@ const urlaub = tag('Urlaub 2018')
 const familienfest = tag('Familienfest', {
   own: false,
   canShare: false,
+  canDelete: false,
   sharedBy: ['admin'],
   sharedWith: [family],
 })
@@ -52,6 +74,7 @@ const griechenland = tag('Griechenland', { sharedWith: [family] })
 const eiffelturm = tag('Eiffelturm', {
   own: false,
   canShare: false,
+  canDelete: false,
   fromFile: true,
 })
 
@@ -114,6 +137,7 @@ test('shows the tags used last, and all A to Z once the search has the focus', a
     'Photos',
     'From',
     'Shared with',
+    'Delete',
   ])
   expect(column('tag-count')).toEqual(['3', '3'])
   expect(column('tag-origin')).toEqual(['Me', 'admin'])
@@ -194,4 +218,47 @@ test('the own tags are shared with a group, those of others not', async () => {
   await waitFor(() =>
     expect(column('tag-shared-with')[0]).toEqual('FamilyShare…')
   )
+})
+
+test('a tag is deleted after asking; the photos stay', async () => {
+  const israel = tag('Israel', {
+    own: false,
+    canShare: false,
+    canDelete: true,
+    fromFile: true,
+  })
+  const deleted = vi.fn(() => ({ data: { deleteTag: 3 } }))
+  renderPage([
+    {
+      request: { query: RECENT_TAGS_QUERY, variables: { limit: 10 } },
+      result: { data: { recentTags: [israel, familienfest] } },
+    },
+    {
+      request: { query: DELETE_TAG_MUTATION, variables: { tag: 'Israel' } },
+      result: deleted,
+    },
+    {
+      request: { query: RECENT_TAGS_QUERY, variables: { limit: 10 } },
+      result: { data: { recentTags: [familienfest] } },
+    },
+  ])
+
+  await waitFor(() => expect(screen.getAllByTestId('tag-row')).toHaveLength(2))
+  // the admin's tag cannot be deleted by others
+  expect(
+    screen.queryByRole('button', { name: 'Delete tag Familienfest' })
+  ).toBeNull()
+
+  await userEvent.click(
+    screen.getByRole('button', { name: 'Delete tag Israel' })
+  )
+  expect(screen.getByText(/The photos stay where they are/)).toBeInTheDocument()
+  expect(
+    screen.getByText(/will not read it again from them/)
+  ).toBeInTheDocument()
+  expect(deleted).not.toHaveBeenCalled()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Delete tag' }))
+  await waitFor(() => expect(deleted).toHaveBeenCalled())
+  await waitFor(() => expect(rowNames()).toEqual(['Familienfest']))
 })

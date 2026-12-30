@@ -1030,11 +1030,18 @@
   "tags_page": {
     "all": "Alle Tags (A–Z)",
     "column": {
+      "delete": "Löschen",
       "from": "Von",
       "photos": "Fotos",
       "shared_with": "Geteilt mit",
       "tag": "Tag"
     },
+    "delete": "Tag {{name}} löschen",
+    "delete_confirm": "Tag löschen",
+    "delete_description": "Der Tag wird von den Fotos entfernt. Die Fotos bleiben, wo sie sind, und ihre Dateien werden nicht verändert.",
+    "delete_from_file": "Er wurde aus den Stichwörtern in den Dateien gelesen: Photoview liest ihn dort nicht wieder ein, die Stichwörter in den Dateien bleiben.",
+    "delete_others_stay": "Derselbe Tag von {{users}} bleibt.",
+    "delete_title": "Tag „{{name}}“ löschen?",
     "everybody": "Alle, die das Foto sehen",
     "no_groups": "Du bist in keiner Gruppe, mit der du ihn teilen könntest.",
     "none": "Noch keine Tags. Vergib Tags im Info-Bereich eines Fotos, oder markiere mehrere Fotos und wähle Tags.",
