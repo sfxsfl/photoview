@@ -33,7 +33,9 @@ type MediaTag struct {
 }
 
 // MediaTagShare shows the owner's tag to the members of a group, on the
-// photos they can see themselves.
+// photos they can see themselves. With Photos the group also sees the photos
+// with the tag that lie in the owner's folders, through media shares made for
+// it (MediaShare.TagShareID); the folders stay as they are.
 type MediaTagShare struct {
 	Model
 	OwnerUserID int        `gorm:"not null;uniqueIndex:idx_media_tag_shares_owner_key_group"`
@@ -41,6 +43,7 @@ type MediaTagShare struct {
 	NameKey     string     `gorm:"not null;uniqueIndex:idx_media_tag_shares_owner_key_group"`
 	UserGroupID int        `gorm:"not null;index;uniqueIndex:idx_media_tag_shares_owner_key_group"`
 	UserGroup   *UserGroup `gorm:"constraint:OnDelete:CASCADE;"`
+	Photos      bool       `gorm:"not null;default:false"`
 }
 
 // DismissedFileTag is a keyword of files an admin deleted or renamed as a

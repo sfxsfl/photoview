@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import Layout from '../../components/layout/Layout'
 import {
   MY_TAGS_QUERY,
-  MY_USER_GROUPS_QUERY,
+  TAG_SHARE_GROUPS_QUERY,
   RECENT_TAGS_QUERY,
   SHARE_TAG_MUTATION,
   DELETE_TAG_MUTATION,
@@ -15,7 +15,12 @@ import {
   renameTag,
   renameTagVariables,
 } from '../../components/tags/__generated__/renameTag'
-import Modal from '../../primitives/Modal'
+import Modal, { ModalAction } from '../../primitives/Modal'
+import {
+  tagShareGroups,
+  tagShareGroupsVariables,
+  tagShareGroups_tagShareGroups,
+} from '../../components/tags/__generated__/tagShareGroups'
 import {
   deleteTag,
   deleteTagVariables,
@@ -26,7 +31,6 @@ import {
   recentTags,
   recentTagsVariables,
 } from '../../components/tags/__generated__/recentTags'
-import { myUserGroups } from '../../components/tags/__generated__/myUserGroups'
 import {
   shareTag,
   shareTagVariables,
@@ -88,15 +92,44 @@ const TagSharing = ({ tag }: { tag: TagInfoFields }) => {
   return <span className="text-gray-600 dark:text-gray-400">–</span>
 }
 
-/** Share the user's tag with their groups, one checkbox each */
+/** What is about to be shared, for the question before */
+type PendingShare = {
+  group: tagShareGroups_tagShareGroups
+  // sharing the tag itself, with the choice of only the tag
+  withTag: boolean
+}
+
+/**
+ * Share the user's tag with their groups: the tag, and the photos with it
+ * the group does not see yet. Before showing photos it asks; the folders
+ * stay as they are.
+ */
 const ShareTagGroups = ({ tag }: { tag: TagInfoFields }) => {
   const { t } = useTranslation()
-  const { data } = useQuery<myUserGroups>(MY_USER_GROUPS_QUERY)
+  const { data, error: loadError } = useQuery<
+    tagShareGroups,
+    tagShareGroupsVariables
+  >(TAG_SHARE_GROUPS_QUERY, {
+    variables: { tag: tag.name },
+    fetchPolicy: 'cache-and-network',
+  })
   const [share, { loading, error }] = useMutation<shareTag, shareTagVariables>(
     SHARE_TAG_MUTATION,
-    { refetchQueries: ['myTags', 'recentTags'] }
+    {
+      refetchQueries: ['myTags', 'recentTags', 'tagShareGroups'],
+      awaitRefetchQueries: true,
+    }
   )
-  const groups = data?.myUserGroups ?? []
+  const [pending, setPending] = useState<PendingShare | null>(null)
+  const groups = data?.tagShareGroups ?? []
+
+  const send = (groupID: string, shared: boolean, photos = false) =>
+    share({
+      variables: { tag: tag.name, userGroupId: groupID, shared, photos },
+    })
+      .then(() => setPending(null))
+      .catch(() => undefined)
+
   if (data && groups.length === 0) {
     return (
       <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -104,35 +137,179 @@ const ShareTagGroups = ({ tag }: { tag: TagInfoFields }) => {
       </p>
     )
   }
+
+  const muted = 'text-xs text-gray-600 dark:text-gray-400'
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-      {groups.map(group => (
-        <label key={group.id} className="flex items-center gap-1 text-sm">
-          <input
-            type="checkbox"
-            disabled={loading}
-            checked={tag.sharedWith.some(shared => shared.id === group.id)}
-            onChange={event =>
-              share({
-                variables: {
-                  tag: tag.name,
-                  userGroupId: group.id,
-                  shared: event.target.checked,
-                },
-              }).catch(() => undefined)
-            }
-          />
-          {t('tags_page.share_with', 'Share with {{group}}', {
-            group: group.name,
-          })}
-        </label>
-      ))}
-      {error && (
+    <div className="flex flex-col gap-2">
+      {groups.map(item => {
+        const name = item.group.name
+        const offerPhotos = item.addablePhotos > 0 || item.photosShared
+        return (
+          <div key={item.group.id} data-testid="tag-share-group">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              <label
+                className="flex items-center gap-1"
+                title={
+                  item.tagSharedAlways
+                    ? t(
+                        'tags_page.shared_always',
+                        '{{group}} sees the tags of admins in it anyway.',
+                        { group: name }
+                      )
+                    : undefined
+                }
+              >
+                <input
+                  type="checkbox"
+                  disabled={loading || item.tagSharedAlways}
+                  checked={item.tagShared}
+                  onChange={event => {
+                    if (!event.target.checked) send(item.group.id, false)
+                    else if (item.addablePhotos > 0)
+                      setPending({ group: item, withTag: true })
+                    else send(item.group.id, true)
+                  }}
+                />
+                {t('tags_page.share_with', 'Share with {{group}}', {
+                  group: name,
+                })}
+              </label>
+              {offerPhotos && (
+                <label className="flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    disabled={loading}
+                    checked={item.photosShared}
+                    onChange={event => {
+                      if (event.target.checked)
+                        setPending({ group: item, withTag: false })
+                      else send(item.group.id, true, false)
+                    }}
+                  />
+                  {t('tags_page.share_photos', 'Show the photos to {{group}}', {
+                    group: name,
+                  })}
+                </label>
+              )}
+              <span className={muted} data-testid="tag-share-visible">
+                {t(
+                  'tags_page.group_sees',
+                  '{{group}} sees {{visible}} of {{count}} photos',
+                  {
+                    group: name,
+                    visible: item.visiblePhotos,
+                    count: item.photos,
+                  }
+                )}
+              </span>
+            </div>
+          </div>
+        )
+      })}
+      {(error || loadError) && (
         <span role="alert" className="text-sm text-red-600">
-          {error.message}
+          {(error || loadError)?.message}
         </span>
       )}
+      {pending && (
+        <SharePhotosQuestion
+          tag={tag}
+          pending={pending}
+          loading={loading}
+          onCancel={() => setPending(null)}
+          onTagOnly={() => send(pending.group.group.id, true, false)}
+          onPhotos={() => send(pending.group.group.id, true, true)}
+        />
+      )}
     </div>
+  )
+}
+
+/** Asks before the photos with the tag are shown to the group */
+const SharePhotosQuestion = ({
+  tag,
+  pending,
+  loading,
+  onCancel,
+  onTagOnly,
+  onPhotos,
+}: {
+  tag: TagInfoFields
+  pending: PendingShare
+  loading: boolean
+  onCancel: () => void
+  onTagOnly: () => void
+  onPhotos: () => void
+}) => {
+  const { t } = useTranslation()
+  const item = pending.group
+  const group = item.group.name
+  const actions: ModalAction[] = [
+    {
+      key: 'cancel',
+      label: t('general.action.cancel', 'Cancel'),
+      onClick: onCancel,
+    },
+  ]
+  if (pending.withTag) {
+    actions.push({
+      key: 'tag-only',
+      label: t('tags_page.share_tag_only', 'Share the tag only'),
+      disabled: loading,
+      onClick: onTagOnly,
+    })
+  }
+  actions.push({
+    key: 'photos',
+    label: pending.withTag
+      ? t('tags_page.share_tag_and_photos', 'Share tag and photos')
+      : t('tags_page.share_photos_confirm', 'Show the photos'),
+    variant: 'positive',
+    disabled: loading,
+    onClick: onPhotos,
+  })
+  return (
+    <Modal
+      open
+      onClose={onCancel}
+      title={t(
+        'tags_page.share_photos_title',
+        'Show the photos with "{{tag}}" to {{group}}?',
+        { tag: tag.name, group }
+      )}
+      description={
+        <>
+          <span className="block">
+            {t(
+              'tags_page.share_photos_now',
+              '{{group}} sees {{visible}} of the {{photos}} photos with this tag so far. With them shared, {{group}} sees {{count}} photos more.',
+              {
+                group,
+                visible: item.visiblePhotos,
+                photos: item.photos,
+                count: item.addablePhotos,
+              }
+            )}
+          </span>
+          <span className="block mt-2">
+            {t(
+              'tags_page.share_photos_only',
+              'Only these photos are shown, the folders stay as they are. When the tag is deleted, no longer shared or taken from a photo, the photo is hidden again. Photos you give the tag later are shown too.'
+            )}
+          </span>
+          {item.hiddenPhotos > 0 && (
+            <span className="block mt-2">
+              {t(
+                'tags_page.share_photos_hidden',
+                '{{count}} photos lie in folders of other users and stay hidden.',
+                { count: item.hiddenPhotos }
+              )}
+            </span>
+          )}
+        </>
+      }
+      actions={actions}
+    />
   )
 }
 

@@ -58,6 +58,11 @@ func AddMediaTags(db *gorm.DB, user *models.User, mediaIDs []int, tags []string)
 	if err := models.AddMediaTags(db, mediaIDsOf(media), tags, &user.ID); err != nil {
 		return nil, err
 	}
+	for _, tag := range models.NormalizeTags(tags) {
+		if err := syncTagShares(db, user.ID, models.TagKey(tag)); err != nil {
+			return nil, err
+		}
+	}
 	return media, nil
 }
 
@@ -69,6 +74,9 @@ func RemoveMediaTag(db *gorm.DB, user *models.User, mediaIDs []int, tag string) 
 		return nil, err
 	}
 	if err := models.RemoveMediaTag(db, user, mediaIDsOf(media), tag); err != nil {
+		return nil, err
+	}
+	if err := syncTagShares(db, user.ID, models.TagKey(tag)); err != nil {
 		return nil, err
 	}
 	return media, nil
@@ -317,13 +325,13 @@ func UserTags(db *gorm.DB, user *models.User) ([]*TagInfo, error) {
 		}
 		sort.Strings(info.SharedBy)
 		if info.Own {
+			// an admin's are seen by their groups anyway; sharing them shares
+			// their photos
+			info.CanShare = true
 			if user.Admin {
 				info.SharedWithGroupIDs = myGroupIDs
-			} else {
-				info.CanShare = true
-				if ids := sharedWith[key]; ids != nil {
-					info.SharedWithGroupIDs = ids
-				}
+			} else if ids := sharedWith[key]; ids != nil {
+				info.SharedWithGroupIDs = ids
 			}
 		}
 	}
@@ -416,8 +424,9 @@ var ErrTagNotOwn = errors.New("only your own tags can be shared")
 var ErrTagShareGroup = errors.New("tags can only be shared with your own groups")
 
 // ShareTag shows the user's tag to the members of one of their groups, or
-// stops doing so.
-func ShareTag(db *gorm.DB, user *models.User, tag string, groupID int, shared bool) (*TagInfo, error) {
+// stops doing so. With photos set, the group also sees the photos with the
+// tag in the user's folders, or no longer; nil leaves that as it is.
+func ShareTag(db *gorm.DB, user *models.User, tag string, groupID int, shared bool, photos *bool) (*TagInfo, error) {
 	key := models.TagKey(tag)
 	var own int64
 	if err := db.Model(&models.MediaTag{}).Where("owner_user_id = ? AND name_key = ?", user.ID, key).
@@ -436,14 +445,22 @@ func ShareTag(db *gorm.DB, user *models.User, tag string, groupID int, shared bo
 		return nil, ErrTagShareGroup
 	}
 
-	share := models.MediaTagShare{OwnerUserID: user.ID, NameKey: key, UserGroupID: groupID}
-	var err error
-	if shared {
-		err = db.Clauses(clause.OnConflict{DoNothing: true}).Create(&share).Error
-	} else {
-		err = db.Where("owner_user_id = ? AND name_key = ? AND user_group_id = ?", user.ID, key, groupID).
-			Delete(&models.MediaTagShare{}).Error
-	}
+	err := db.Transaction(func(tx *gorm.DB) error {
+		if !shared {
+			return deleteTagShares(tx, user.ID, key, &groupID)
+		}
+		share := models.MediaTagShare{OwnerUserID: user.ID, NameKey: key, UserGroupID: groupID}
+		if err := tx.Where(&share).FirstOrCreate(&share).Error; err != nil {
+			return err
+		}
+		if photos != nil && share.Photos != *photos {
+			share.Photos = *photos
+			if err := tx.Model(&share).Update("photos", *photos).Error; err != nil {
+				return err
+			}
+		}
+		return syncTagSharePhotos(tx, &share)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -500,8 +517,7 @@ func DeleteTag(db *gorm.DB, user *models.User, tag string) (int, error) {
 		if err := query.Delete(&models.MediaTag{}).Error; err != nil {
 			return err
 		}
-		if err := tx.Where("owner_user_id = ? AND name_key = ?", user.ID, key).
-			Delete(&models.MediaTagShare{}).Error; err != nil {
+		if err := deleteTagShares(tx, user.ID, key, nil); err != nil {
 			return err
 		}
 		if fromFile > 0 {
@@ -595,17 +611,23 @@ func RenameTag(db *gorm.DB, user *models.User, tag string, newName string) (int,
 			if err := tx.Where("owner_user_id = ? AND name_key = ?", user.ID, key).Find(&shares).Error; err != nil {
 				return err
 			}
-			for _, share := range shares {
-				if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&models.MediaTagShare{
-					OwnerUserID: user.ID, NameKey: newKey, UserGroupID: share.UserGroupID,
-				}).Error; err != nil {
-					return err
-				}
-			}
-			if err := tx.Where("owner_user_id = ? AND name_key = ?", user.ID, key).
-				Delete(&models.MediaTagShare{}).Error; err != nil {
+			if err := deleteTagShares(tx, user.ID, key, nil); err != nil {
 				return err
 			}
+			for _, share := range shares {
+				moved := models.MediaTagShare{OwnerUserID: user.ID, NameKey: newKey, UserGroupID: share.UserGroupID}
+				if err := tx.Where(&moved).FirstOrCreate(&moved).Error; err != nil {
+					return err
+				}
+				if share.Photos && !moved.Photos {
+					if err := tx.Model(&moved).Update("photos", true).Error; err != nil {
+						return err
+					}
+				}
+			}
+		}
+		if err := syncTagShares(tx, user.ID, newKey); err != nil {
+			return err
 		}
 
 		if fromFile {

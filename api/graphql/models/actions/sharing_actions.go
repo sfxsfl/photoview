@@ -142,7 +142,8 @@ func ShareMedia(db *gorm.DB, user *models.User, mediaID int, target ShareTarget)
 	}
 
 	var share models.MediaShare
-	err = whereShareTarget(db.Where("media_id = ?", mediaID), target).First(&share).Error
+	// a share made for a tag goes with the tag: one by hand stays
+	err = whereShareTarget(db.Where("media_id = ? AND tag_share_id IS NULL", mediaID), target).First(&share).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		share = models.MediaShare{
 			MediaID:     mediaID,

@@ -88,12 +88,12 @@ func (r *mutationResolver) RenameTag(ctx context.Context, tag string, name strin
 }
 
 // ShareTag is the resolver for the shareTag field.
-func (r *mutationResolver) ShareTag(ctx context.Context, tag string, userGroupID int, shared bool) (*actions.TagInfo, error) {
+func (r *mutationResolver) ShareTag(ctx context.Context, tag string, userGroupID int, shared bool, photos *bool) (*actions.TagInfo, error) {
 	user := auth.UserFromContext(ctx)
 	if user == nil {
 		return nil, auth.ErrUnauthorized
 	}
-	return actions.ShareTag(r.DB(ctx), user, tag, userGroupID, shared)
+	return actions.ShareTag(r.DB(ctx), user, tag, userGroupID, shared, photos)
 }
 
 // TagSuggestions is the resolver for the tagSuggestions field.
@@ -152,6 +152,15 @@ func (r *queryResolver) MyUserGroups(ctx context.Context) ([]*models.UserGroup, 
 		return nil, auth.ErrUnauthorized
 	}
 	return actions.UserGroupsOfUser(r.DB(ctx), user)
+}
+
+// TagShareGroups is the resolver for the tagShareGroups field.
+func (r *queryResolver) TagShareGroups(ctx context.Context, tag string) ([]*actions.TagGroupShare, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, auth.ErrUnauthorized
+	}
+	return actions.TagShareGroups(r.DB(ctx), user, tag)
 }
 
 // SharedWith is the resolver for the sharedWith field.

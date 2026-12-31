@@ -17,6 +17,25 @@ type MediaTagInfo {
   canRemove: Boolean!
 }
 
+"How the user's tag is shared with one of their groups"
+type TagGroupShare {
+  group: UserGroup!
+  "The group sees the tag"
+  tagShared: Boolean!
+  "The group sees it anyway, as the tag of an admin in it"
+  tagSharedAlways: Boolean!
+  "The group also sees the photos with the tag"
+  photosShared: Boolean!
+  "How many photos have the tag"
+  photos: Int!
+  "How many of them the group sees now"
+  visiblePhotos: Int!
+  "How many of them the group sees in addition with the photos shared"
+  addablePhotos: Int!
+  "How many of them stay hidden from the group, in folders of other users"
+  hiddenPhotos: Int!
+}
+
 "A tag the user sees, for the tags page"
 type TagInfo {
   name: String!
@@ -77,6 +96,9 @@ extend type Query {
 
   "The groups the user is a member of, to share tags with"
   myUserGroups: [UserGroup!]! @isAuthorized
+
+  "How the user's tag is shared with each of their groups, and how many of its photos each sees"
+  tagShareGroups(tag: String!): [TagGroupShare!]! @isAuthorized
 }
 
 extend type Mutation {
@@ -97,5 +119,11 @@ extend type Mutation {
   renameTag(tag: String!, name: String!): Int! @isAuthorized
 
   "Show the user's tag to the members of one of their groups, or stop doing so"
-  shareTag(tag: String!, userGroupId: ID!, shared: Boolean!): TagInfo! @isAuthorized
+  shareTag(
+    tag: String!
+    userGroupId: ID!
+    shared: Boolean!
+    "Also show the photos with the tag in the user's folders to the group, or no longer; left out it stays as it is"
+    photos: Boolean
+  ): TagInfo! @isAuthorized
 }

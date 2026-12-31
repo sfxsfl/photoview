@@ -57,4 +57,5 @@ export interface shareTagVariables {
   tag: string
   userGroupId: string
   shared: boolean
+  photos?: boolean | null
 }

@@ -1,6 +1,8 @@
 package actions_test
 
 import (
+	"os"
+	"path"
 	"testing"
 
 	"github.com/photoview/photoview/api/graphql/models"
@@ -125,23 +127,23 @@ func TestMediaTags(t *testing.T) {
 	})
 
 	t.Run("a tag shared with a group is seen by its members", func(t *testing.T) {
-		info, err := actions.ShareTag(f.db, f.owner, "urlaub 2018", f.family.ID, true)
+		info, err := actions.ShareTag(f.db, f.owner, "urlaub 2018", f.family.ID, true, nil)
 		require.NoError(t, err)
 		assert.Equal(t, []int{f.family.ID}, info.SharedWithGroupIDs)
 		assert.Equal(t, []string{"Urlaub 2018"}, f.tagsOf(t, f.admin, b))
 		assert.NotContains(t, f.tagsOf(t, f.admin, a), "Griechenland")
 
 		// only their own tags, only with their groups
-		_, err = actions.ShareTag(f.db, f.owner, "Familienfest", f.family.ID, true)
+		_, err = actions.ShareTag(f.db, f.owner, "Familienfest", f.family.ID, true, nil)
 		assert.ErrorIs(t, err, actions.ErrTagNotOwn)
-		_, err = actions.ShareTag(f.db, f.other, "Urlaub 2018", f.family.ID, true)
+		_, err = actions.ShareTag(f.db, f.other, "Urlaub 2018", f.family.ID, true, nil)
 		assert.ErrorIs(t, err, actions.ErrTagNotOwn)
 		friends, err := actions.CreateUserGroup(f.db, "Friends")
 		require.NoError(t, err)
-		_, err = actions.ShareTag(f.db, f.owner, "Urlaub 2018", friends.ID, true)
+		_, err = actions.ShareTag(f.db, f.owner, "Urlaub 2018", friends.ID, true, nil)
 		assert.ErrorIs(t, err, actions.ErrTagShareGroup)
 
-		info, err = actions.ShareTag(f.db, f.owner, "Urlaub 2018", f.family.ID, false)
+		info, err = actions.ShareTag(f.db, f.owner, "Urlaub 2018", f.family.ID, false, nil)
 		require.NoError(t, err)
 		assert.Empty(t, info.SharedWithGroupIDs)
 		assert.Empty(t, f.tagsOf(t, f.admin, b))
@@ -242,7 +244,8 @@ func TestMediaTags(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, adminTags, 1)
 		assert.Equal(t, []int{f.family.ID}, adminTags[0].SharedWithGroupIDs)
-		assert.False(t, adminTags[0].CanShare)
+		// sharing them shares their photos
+		assert.True(t, adminTags[0].CanShare)
 
 		recent, err := actions.RecentTags(f.db, f.owner, 2)
 		require.NoError(t, err)
@@ -280,7 +283,7 @@ func TestDeleteTag(t *testing.T) {
 	f := newTagFixture(t)
 	_, err := actions.AddMediaTags(f.db, f.owner, ids(f.a, f.b), []string{"Urlaub"})
 	require.NoError(t, err)
-	_, err = actions.ShareTag(f.db, f.owner, "Urlaub", f.family.ID, true)
+	_, err = actions.ShareTag(f.db, f.owner, "Urlaub", f.family.ID, true, nil)
 	require.NoError(t, err)
 	_, err = actions.AddMediaTags(f.db, f.admin, ids(f.a), []string{"Urlaub"})
 	require.NoError(t, err)
@@ -339,7 +342,7 @@ func TestRenameTag(t *testing.T) {
 	require.NoError(t, err)
 	_, err = actions.AddMediaTags(f.db, f.owner, ids(f.b), []string{"Griechenland"})
 	require.NoError(t, err)
-	_, err = actions.ShareTag(f.db, f.owner, "Urlaub", f.family.ID, true)
+	_, err = actions.ShareTag(f.db, f.owner, "Urlaub", f.family.ID, true, nil)
 	require.NoError(t, err)
 	_, err = actions.AddMediaTags(f.db, f.admin, ids(f.a), []string{"Urlaub"})
 	require.NoError(t, err)
@@ -438,4 +441,133 @@ func TestFolderAlbumID(t *testing.T) {
 	id, err = actions.FolderAlbumID(f.db, f.owner, foreign)
 	require.NoError(t, err)
 	assert.Nil(t, id)
+}
+
+// sees tells whether the user can view the media
+func (f *tagFixture) sees(t *testing.T, user *models.User, m *models.Media) bool {
+	var count int64
+	require.NoError(t, models.WhereMediaViewable(f.db, f.db.Model(&models.Media{}).Where("media.id = ?", m.ID), user.ID).
+		Count(&count).Error)
+	return count > 0
+}
+
+func TestShareTagPhotos(t *testing.T) {
+	f := newTagFixture(t)
+	friends, err := actions.CreateUserGroup(f.db, "Friends")
+	require.NoError(t, err)
+	for _, user := range []*models.User{f.owner, f.other} {
+		_, err = actions.UserGroupAddMember(f.db, friends.ID, user.ID)
+		require.NoError(t, err)
+	}
+	yes, no := true, false
+	_, err = actions.AddMediaTags(f.db, f.owner, ids(f.a, f.b, f.foreign), []string{"Urlaub"})
+	require.NoError(t, err)
+	require.False(t, f.sees(t, f.other, f.a))
+
+	groupShare := func(t *testing.T, user *models.User, tag string, group *models.UserGroup) *actions.TagGroupShare {
+		shares, err := actions.TagShareGroups(f.db, user, tag)
+		require.NoError(t, err)
+		for _, share := range shares {
+			if share.Group.ID == group.ID {
+				return share
+			}
+		}
+		t.Fatalf("group %s not listed", group.Name)
+		return nil
+	}
+
+	t.Run("before, the owner is told how many photos the group would see", func(t *testing.T) {
+		share := groupShare(t, f.owner, "Urlaub", friends)
+		assert.False(t, share.TagShared)
+		assert.Equal(t, 3, share.Photos)
+		assert.Equal(t, 0, share.VisiblePhotos)
+		assert.Equal(t, 2, share.AddablePhotos)
+		// foreign.jpg lies in the folder of other, who shared it with owner only
+		assert.Equal(t, 1, share.HiddenPhotos)
+	})
+
+	t.Run("the tag alone shows no photos", func(t *testing.T) {
+		_, err := actions.ShareTag(f.db, f.owner, "Urlaub", friends.ID, true, &no)
+		require.NoError(t, err)
+		assert.False(t, f.sees(t, f.other, f.a))
+	})
+
+	t.Run("with the photos the group sees them, not the rest of the folder", func(t *testing.T) {
+		rest := f.media(t, &f.album, "rest.jpg")
+		_, err := actions.ShareTag(f.db, f.owner, "Urlaub", friends.ID, true, &yes)
+		require.NoError(t, err)
+		assert.True(t, f.sees(t, f.other, f.a))
+		assert.True(t, f.sees(t, f.other, f.b))
+		assert.False(t, f.sees(t, f.other, rest))
+		share := groupShare(t, f.owner, "Urlaub", friends)
+		assert.True(t, share.PhotosShared)
+		assert.Equal(t, 2, share.VisiblePhotos)
+		// the folder stays unshared
+		var albumShares int64
+		require.NoError(t, f.db.Model(&models.AlbumShare{}).Count(&albumShares).Error)
+		assert.Zero(t, albumShares)
+	})
+
+	t.Run("the photos follow the tag", func(t *testing.T) {
+		_, err := actions.RemoveMediaTag(f.db, f.owner, ids(f.b), "Urlaub")
+		require.NoError(t, err)
+		assert.False(t, f.sees(t, f.other, f.b))
+		_, err = actions.AddMediaTags(f.db, f.owner, ids(f.b), []string{"urlaub"})
+		require.NoError(t, err)
+		assert.True(t, f.sees(t, f.other, f.b))
+
+		_, err = actions.RenameTag(f.db, f.owner, "Urlaub", "Ferien")
+		require.NoError(t, err)
+		assert.True(t, f.sees(t, f.other, f.b))
+		assert.True(t, groupShare(t, f.owner, "Ferien", friends).PhotosShared)
+	})
+
+	t.Run("no longer shared or deleted, the photos are hidden again; shares by hand stay", func(t *testing.T) {
+		_, err := actions.ShareMedia(f.db, f.owner, f.a.ID, actions.ShareTarget{GroupID: &friends.ID})
+		require.NoError(t, err)
+
+		_, err = actions.ShareTag(f.db, f.owner, "Ferien", friends.ID, true, &no)
+		require.NoError(t, err)
+		assert.False(t, f.sees(t, f.other, f.b))
+
+		_, err = actions.ShareTag(f.db, f.owner, "Ferien", friends.ID, true, &yes)
+		require.NoError(t, err)
+		assert.True(t, f.sees(t, f.other, f.b))
+		_, err = actions.DeleteTag(f.db, f.owner, "Ferien")
+		require.NoError(t, err)
+		assert.False(t, f.sees(t, f.other, f.b))
+		assert.True(t, f.sees(t, f.other, f.a), "shared by hand")
+		var left int64
+		require.NoError(t, f.db.Model(&models.MediaShare{}).Where("tag_share_id IS NOT NULL").Count(&left).Error)
+		assert.Zero(t, left)
+	})
+
+	t.Run("an admin shows only photos of their own folders, not another user's", func(t *testing.T) {
+		adminRoot := path.Join(t.TempDir(), "admin")
+		require.NoError(t, os.MkdirAll(adminRoot, 0o755))
+		adminAlbum := models.Album{Title: "admin", Path: adminRoot}
+		require.NoError(t, f.db.Create(&adminAlbum).Error)
+		require.NoError(t, f.db.Model(f.admin).Association("Albums").Append(&adminAlbum))
+		mine := f.media(t, &adminAlbum, "mine.jpg")
+
+		_, err := actions.AddMediaTags(f.db, f.admin, ids(mine, f.foreign), []string{"Griechenland"})
+		require.NoError(t, err)
+		assert.False(t, f.sees(t, f.owner, mine))
+
+		share := groupShare(t, f.admin, "Griechenland", f.family)
+		// Family sees the admin's tag anyway
+		assert.True(t, share.TagShared)
+		assert.True(t, share.TagSharedAlways)
+		assert.Equal(t, 1, share.AddablePhotos)
+		// foreign.jpg is in the folder of other: the admin may not show it
+		assert.Equal(t, 1, share.HiddenPhotos)
+
+		_, err = actions.ShareTag(f.db, f.admin, "Griechenland", f.family.ID, true, &yes)
+		require.NoError(t, err)
+		assert.True(t, f.sees(t, f.owner, mine))
+		var shared []int
+		require.NoError(t, f.db.Model(&models.MediaShare{}).Where("tag_share_id IS NOT NULL").
+			Pluck("media_id", &shared).Error)
+		assert.Equal(t, []int{mine.ID}, shared)
+	})
 }
