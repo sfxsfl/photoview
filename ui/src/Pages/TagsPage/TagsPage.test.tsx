@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import TagsPage, { filterTags } from './TagsPage'
 import {
   MY_TAGS_QUERY,
-  TAG_SHARE_GROUPS_QUERY,
+  TAG_SHARE_TARGETS_QUERY,
   RECENT_TAGS_QUERY,
   SHARE_TAG_MUTATION,
   DELETE_TAG_MUTATION,
@@ -38,6 +38,7 @@ afterAll(() => {
 })
 
 const family = { __typename: 'UserGroup', id: '7', name: 'Family' }
+const julian = { __typename: 'User', id: '3', username: 'julian' }
 
 const tag = (
   name: string,
@@ -49,6 +50,7 @@ const tag = (
     canDelete: boolean
     sharedBy: string[]
     sharedWith: typeof family[]
+    sharedWithUsers: typeof julian[]
   }> = {}
 ) => ({
   __typename: 'TagInfo',
@@ -60,6 +62,7 @@ const tag = (
   canDelete: true,
   sharedBy: [],
   sharedWith: [],
+  sharedWithUsers: [],
   ...extra,
 })
 
@@ -179,52 +182,54 @@ test('shows the tags used last, and all A to Z once the search has the focus', a
   expect(rowNames()).toEqual(['Urlaub 2018', 'Familienfest'])
 })
 
-const groupShare = (
+const target = (
+  who: { group: typeof family } | { user: typeof julian },
   extra: Partial<{
-    tagShared: boolean
-    tagSharedAlways: boolean
-    photosShared: boolean
+    shared: boolean
     photos: number
     visiblePhotos: number
     addablePhotos: number
     hiddenPhotos: number
   }> = {}
 ) => ({
-  __typename: 'TagGroupShare',
-  group: family,
-  tagShared: false,
-  tagSharedAlways: false,
-  photosShared: false,
-  photos: 3,
+  __typename: 'TagShareTarget',
+  group: null,
+  user: null,
+  ...who,
+  shared: false,
+  photos: 25,
   visiblePhotos: 3,
-  addablePhotos: 0,
+  addablePhotos: 22,
   hiddenPhotos: 0,
   ...extra,
 })
 
-const shareGroups = (
+const shareTargets = (
   tagName: string,
-  share: ReturnType<typeof groupShare>
-) => ({
-  request: { query: TAG_SHARE_GROUPS_QUERY, variables: { tag: tagName } },
-  result: { data: { tagShareGroups: [share] } },
+  targets: ReturnType<typeof target>[]
+): MockedResponse => ({
+  request: { query: TAG_SHARE_TARGETS_QUERY, variables: { tag: tagName } },
+  result: { data: { tagShareTargets: targets } },
 })
 
-test('the own tags are shared with a group, those of others not', async () => {
+test('sharing a tag with a group shares its photos, without asking', async () => {
   const shared = vi.fn(() => ({
     data: { shareTag: { ...urlaub, sharedWith: [family] } },
   }))
   renderPage([
     recent,
-    shareGroups('Urlaub 2018', groupShare()),
+    shareTargets('Urlaub 2018', [
+      target({ group: family }),
+      target({ user: julian }, { visiblePhotos: 0, addablePhotos: 20 }),
+    ]),
     {
       request: {
         query: SHARE_TAG_MUTATION,
         variables: {
           tag: 'Urlaub 2018',
           userGroupId: '7',
+          userId: null,
           shared: true,
-          photos: false,
         },
       },
       result: shared,
@@ -237,7 +242,13 @@ test('the own tags are shared with a group, those of others not', async () => {
         },
       },
     },
-    shareGroups('Urlaub 2018', groupShare({ tagShared: true })),
+    shareTargets('Urlaub 2018', [
+      target(
+        { group: family },
+        { shared: true, visiblePhotos: 25, hiddenPhotos: 0 }
+      ),
+      target({ user: julian }, { visiblePhotos: 0, addablePhotos: 20 }),
+    ]),
   ])
 
   await waitFor(() => expect(screen.getAllByTestId('tag-row')).toHaveLength(2))
@@ -245,90 +256,56 @@ test('the own tags are shared with a group, those of others not', async () => {
   expect(within(others).queryByRole('button', { name: 'Share…' })).toBeNull()
 
   await userEvent.click(within(own).getByRole('button', { name: 'Share…' }))
-  // the group sees all photos already: no question, no photos to show
+  // groups and single users
   expect(
-    await screen.findByText('Family sees 3 of 3 photos')
+    await screen.findByRole('checkbox', { name: 'Share with Family' })
+  ).not.toBeChecked()
+  expect(
+    screen.getByRole('checkbox', { name: 'Share with julian' })
   ).toBeInTheDocument()
   expect(
-    screen.queryByRole('checkbox', { name: 'Show the photos to Family' })
-  ).toBeNull()
+    screen.getByText('sees 3 of 25 photos, shared all 25')
+  ).toBeInTheDocument()
+
   await userEvent.click(
-    // in a row of its own under the tag
     screen.getByRole('checkbox', { name: 'Share with Family' })
   )
   await waitFor(() => expect(shared).toHaveBeenCalled())
+  expect(await screen.findByText('sees 25 of 25 photos')).toBeInTheDocument()
+  expect(
+    screen.getByRole('checkbox', { name: 'Share with Family' })
+  ).toBeChecked()
   await waitFor(() =>
     expect(column('tag-shared-with')[0]).toEqual('FamilyShare…')
   )
 })
 
-test('before the photos of a tag are shown to a group, it asks', async () => {
-  const shared = vi.fn(() => ({
-    data: { shareTag: { ...urlaub, sharedWith: [family] } },
-  }))
-  const before = groupShare({
-    photos: 25,
-    visiblePhotos: 2,
-    addablePhotos: 20,
-    hiddenPhotos: 3,
-  })
+test('the users it is shared with are listed, and photos that stay hidden told', async () => {
   renderPage([
-    recent,
-    shareGroups('Urlaub 2018', before),
     {
-      request: {
-        query: SHARE_TAG_MUTATION,
-        variables: {
-          tag: 'Urlaub 2018',
-          userGroupId: '7',
-          shared: true,
-          photos: true,
+      request: { query: RECENT_TAGS_QUERY, variables: { limit: 10 } },
+      result: {
+        data: {
+          recentTags: [
+            { ...urlaub, sharedWith: [family], sharedWithUsers: [julian] },
+          ],
         },
       },
-      result: shared,
     },
-    recent,
-    shareGroups(
-      'Urlaub 2018',
-      groupShare({
-        tagShared: true,
-        photosShared: true,
-        photos: 25,
-        visiblePhotos: 22,
-        addablePhotos: 20,
-        hiddenPhotos: 3,
-      })
-    ),
+    shareTargets('Urlaub 2018', [
+      target({ group: family }, { shared: true, hiddenPhotos: 3 }),
+    ]),
   ])
 
-  await waitFor(() => expect(screen.getAllByTestId('tag-row')).toHaveLength(2))
-  await userEvent.click(screen.getAllByRole('button', { name: 'Share…' })[0])
-  expect(
-    await screen.findByText('Family sees 2 of 25 photos')
-  ).toBeInTheDocument()
-
-  await userEvent.click(
-    screen.getByRole('checkbox', { name: 'Share with Family' })
+  await waitFor(() =>
+    expect(column('tag-shared-with')[0]).toEqual('Family, julianShare…')
   )
+  await userEvent.click(screen.getByRole('button', { name: 'Share…' }))
   expect(
-    screen.getByText(/With them shared, Family sees 20 photos more/)
+    await screen.findByText(
+      '3 photos lie in folders of other users and stay hidden'
+    )
   ).toBeInTheDocument()
-  expect(screen.getByText(/the folders stay as they are/)).toBeInTheDocument()
-  expect(
-    screen.getByText('3 photos lie in folders of other users and stay hidden.')
-  ).toBeInTheDocument()
-  expect(shared).not.toHaveBeenCalled()
-
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Share tag and photos' })
-  )
-  await waitFor(() => expect(shared).toHaveBeenCalled())
-  expect(
-    await screen.findByText('Family sees 22 of 25 photos')
-  ).toBeInTheDocument()
-  expect(
-    screen.getByRole('checkbox', { name: 'Show the photos to Family' })
-  ).toBeChecked()
 })
 
 test('a tag is deleted after asking; the photos stay', async () => {

@@ -17,23 +17,38 @@ type MediaTagInfo {
   canRemove: Boolean!
 }
 
-"How the user's tag is shared with one of their groups"
-type TagGroupShare {
-  group: UserGroup!
-  "The group sees the tag"
-  tagShared: Boolean!
-  "The group sees it anyway, as the tag of an admin in it"
-  tagSharedAlways: Boolean!
-  "The group also sees the photos with the tag"
-  photosShared: Boolean!
+"A group or user the user's tag can be shared with"
+type TagShareTarget {
+  "The group, if it is a group"
+  group: UserGroup
+  "The user, if it is a single user"
+  user: User
+  "The tag, and with it its photos, is shared with them"
+  shared: Boolean!
   "How many photos have the tag"
   photos: Int!
-  "How many of them the group sees now"
+  "How many of them they see now"
   visiblePhotos: Int!
-  "How many of them the group sees in addition with the photos shared"
+  "How many of them they see in addition when it is shared"
   addablePhotos: Int!
-  "How many of them stay hidden from the group, in folders of other users"
+  "How many of them stay hidden from them, in folders of other users"
   hiddenPhotos: Int!
+}
+
+"The user's tag shared with one group or user"
+type TagShare {
+  id: ID!
+  tag: String!
+  "The group it is shared with, if it is a group"
+  group: UserGroup
+  "The user it is shared with, if it is a single user"
+  user: User
+  "How many photos have the tag"
+  photos: Int!
+  "How many of them they see, through the tag or otherwise"
+  visiblePhotos: Int!
+  "A photo with the tag"
+  thumbnail: Media
 }
 
 "A tag the user sees, for the tags page"
@@ -47,6 +62,8 @@ type TagInfo {
   fromFile: Boolean!
   "The groups that see the tag: for the user's own those they shared it with (an admin's all of their groups), for those of others the groups it reaches the user through"
   sharedWith: [UserGroup!]!
+  "The users it is shared with on their own; for the tag of others the user, when it was shared with them"
+  sharedWithUsers: [User!]!
   "The user may share it with their groups tag by tag: their own, unless they are an admin"
   canShare: Boolean!
   "The other users whose tag it is"
@@ -97,8 +114,11 @@ extend type Query {
   "The groups the user is a member of, to share tags with"
   myUserGroups: [UserGroup!]! @isAuthorized
 
-  "How the user's tag is shared with each of their groups, and how many of its photos each sees"
-  tagShareGroups(tag: String!): [TagGroupShare!]! @isAuthorized
+  "The groups and users the user's tag can be shared with, and how many of its photos each sees"
+  tagShareTargets(tag: String!): [TagShareTarget!]! @isAuthorized
+
+  "The user's tags shared with groups and users"
+  myTagShares: [TagShare!]! @isAuthorized
 }
 
 extend type Mutation {
@@ -118,12 +138,13 @@ extend type Mutation {
   "Give the user's tag a new name on all photos, also for the groups it is shared with. Returns on how many photos it was renamed"
   renameTag(tag: String!, name: String!): Int! @isAuthorized
 
-  "Show the user's tag to the members of one of their groups, or stop doing so"
+  "Share the user's tag, and with it its photos, with a group or a user, or stop doing so"
   shareTag(
     tag: String!
-    userGroupId: ID!
+    "The group to share it with, or stop sharing it with"
+    userGroupId: ID
+    "The user to share it with, or stop sharing it with"
+    userId: ID
     shared: Boolean!
-    "Also show the photos with the tag in the user's folders to the group, or no longer; left out it stays as it is"
-    photos: Boolean
   ): TagInfo! @isAuthorized
 }

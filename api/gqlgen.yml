@@ -23,8 +23,10 @@ models:
     model: github.com/photoview/photoview/api/graphql/models.MediaTagInfo
   TagInfo:
     model: github.com/photoview/photoview/api/graphql/models/actions.TagInfo
-  TagGroupShare:
-    model: github.com/photoview/photoview/api/graphql/models/actions.TagGroupShare
+  TagShareTarget:
+    model: github.com/photoview/photoview/api/graphql/models/actions.TagShareTarget
+  TagShare:
+    model: github.com/photoview/photoview/api/graphql/models/actions.TagShare
     fields:
       sharedWith:
         resolver: true

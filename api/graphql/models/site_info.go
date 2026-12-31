@@ -16,6 +16,9 @@ type SiteInfo struct {
 	// ExifRefreshVersion is the last version of reading the EXIF data that
 	// was applied to all media; see scanner_tasks.RefreshEXIFOnce
 	ExifRefreshVersion int `gorm:"not null;default:0"`
+	// TagShareVersion is the last change of how tags are shared that was
+	// applied to the tags there are; see actions.MigrateTagShares
+	TagShareVersion int `gorm:"not null;default:0"`
 }
 
 func (SiteInfo) TableName() string {

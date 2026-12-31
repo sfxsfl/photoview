@@ -39,7 +39,7 @@ func sharedMedia(db *gorm.DB, scope string, scopeArgs []any,
 		UNION ALL
 		SELECT media.id AS media_id, NULL AS album_share_id, s.id AS media_share_id
 			FROM media_shares s JOIN media ON media.id = s.media_id
-			WHERE media.trashed = ? AND `+scope,
+			WHERE media.trashed = ? AND s.tag_share_id IS NULL AND `+scope,
 		args...).Scan(&rows).Error; err != nil {
 		return nil, errors.Wrap(err, "find shared media")
 	}

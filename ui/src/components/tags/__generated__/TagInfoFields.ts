@@ -13,6 +13,12 @@ export interface TagInfoFields_sharedWith {
   name: string
 }
 
+export interface TagInfoFields_sharedWithUsers {
+  __typename: 'User'
+  id: string
+  username: string
+}
+
 export interface TagInfoFields {
   __typename: 'TagInfo'
   name: string
@@ -33,7 +39,7 @@ export interface TagInfoFields {
    */
   canShare: boolean
   /**
-   * The user may delete it: their own, and for admins the one read from the files
+   * The user may delete or rename it: their own, and for admins the one read from the files
    */
   canDelete: boolean
   /**
@@ -41,7 +47,11 @@ export interface TagInfoFields {
    */
   sharedBy: string[]
   /**
-   * The groups that see the user's tag; for an admin all of their groups
+   * The groups that see the tag: for the user's own those they shared it with (an admin's all of their groups), for those of others the groups it reaches the user through
    */
   sharedWith: TagInfoFields_sharedWith[]
+  /**
+   * The users it is shared with on their own; for the tag of others the user, when it was shared with them
+   */
+  sharedWithUsers: TagInfoFields_sharedWithUsers[]
 }

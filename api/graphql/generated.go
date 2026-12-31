@@ -404,7 +404,7 @@ type ComplexityRoot struct {
 		ShareMedia                  func(childComplexity int, mediaID int, expire *time.Time, password *string, label *string) int
 		ShareMediaListWith          func(childComplexity int, mediaIds []int, groupID *int, userID *int) int
 		ShareMediaWith              func(childComplexity int, mediaID int, groupID *int, userID *int) int
-		ShareTag                    func(childComplexity int, tag string, userGroupID int, shared bool, photos *bool) int
+		ShareTag                    func(childComplexity int, tag string, userGroupID *int, userID *int, shared bool) int
 		TrashDuplicates             func(childComplexity int, keepMediaID int) int
 		TrashMedia                  func(childComplexity int, mediaIds []int) int
 		UnassignImageFaces          func(childComplexity int, imageFaceIDs []int) int
@@ -487,6 +487,7 @@ type ComplexityRoot struct {
 		MyPersonCollections        func(childComplexity int) int
 		MyPersonViews              func(childComplexity int) int
 		MyPinnedFaceGroups         func(childComplexity int) int
+		MyTagShares                func(childComplexity int) int
 		MyTags                     func(childComplexity int) int
 		MyTimeline                 func(childComplexity int, paginate *models.Pagination, onlyFavorites *bool, fromDate *time.Time, order *models.PhotoOrder, seed *int) int
 		MyTrashedMedia             func(childComplexity int, order *models.Ordering, paginate *models.Pagination) int
@@ -508,7 +509,7 @@ type ComplexityRoot struct {
 		SharedWithMe               func(childComplexity int) int
 		SharedWithMeMedia          func(childComplexity int, sharedByID *int, orderBy *models.SharedMediaOrder, orderDirection *models.OrderDirection) int
 		SiteInfo                   func(childComplexity int) int
-		TagShareGroups             func(childComplexity int, tag string) int
+		TagShareTargets            func(childComplexity int, tag string) int
 		TagSuggestions             func(childComplexity int, text *string, limit *int) int
 		UploadFolders              func(childComplexity int) int
 		User                       func(childComplexity int, order *models.Ordering, paginate *models.Pagination) int
@@ -580,26 +581,36 @@ type ComplexityRoot struct {
 		Name      func(childComplexity int) int
 	}
 
-	TagGroupShare struct {
-		AddablePhotos   func(childComplexity int) int
-		Group           func(childComplexity int) int
-		HiddenPhotos    func(childComplexity int) int
-		Photos          func(childComplexity int) int
-		PhotosShared    func(childComplexity int) int
-		TagShared       func(childComplexity int) int
-		TagSharedAlways func(childComplexity int) int
-		VisiblePhotos   func(childComplexity int) int
+	TagInfo struct {
+		CanDelete       func(childComplexity int) int
+		CanShare        func(childComplexity int) int
+		Count           func(childComplexity int) int
+		FromFile        func(childComplexity int) int
+		Name            func(childComplexity int) int
+		Own             func(childComplexity int) int
+		SharedBy        func(childComplexity int) int
+		SharedWith      func(childComplexity int) int
+		SharedWithUsers func(childComplexity int) int
 	}
 
-	TagInfo struct {
-		CanDelete  func(childComplexity int) int
-		CanShare   func(childComplexity int) int
-		Count      func(childComplexity int) int
-		FromFile   func(childComplexity int) int
-		Name       func(childComplexity int) int
-		Own        func(childComplexity int) int
-		SharedBy   func(childComplexity int) int
-		SharedWith func(childComplexity int) int
+	TagShare struct {
+		Group         func(childComplexity int) int
+		ID            func(childComplexity int) int
+		Photos        func(childComplexity int) int
+		Tag           func(childComplexity int) int
+		Thumbnail     func(childComplexity int) int
+		User          func(childComplexity int) int
+		VisiblePhotos func(childComplexity int) int
+	}
+
+	TagShareTarget struct {
+		AddablePhotos func(childComplexity int) int
+		Group         func(childComplexity int) int
+		HiddenPhotos  func(childComplexity int) int
+		Photos        func(childComplexity int) int
+		Shared        func(childComplexity int) int
+		User          func(childComplexity int) int
+		VisiblePhotos func(childComplexity int) int
 	}
 
 	TimelineGroup struct {
@@ -779,7 +790,7 @@ type MutationResolver interface {
 	RemoveMediaTag(ctx context.Context, mediaIds []int, tag string) ([]*models.Media, error)
 	DeleteTag(ctx context.Context, tag string) (int, error)
 	RenameTag(ctx context.Context, tag string, name string) (int, error)
-	ShareTag(ctx context.Context, tag string, userGroupID int, shared bool, photos *bool) (*actions.TagInfo, error)
+	ShareTag(ctx context.Context, tag string, userGroupID *int, userID *int, shared bool) (*actions.TagInfo, error)
 	UnassignImageFaces(ctx context.Context, imageFaceIDs []int) (int, error)
 	AssignImageFaces(ctx context.Context, imageFaceIDs []int, faceGroupID *int, label *string) (*models.AssignImageFacesResult, error)
 	AuthorizeUser(ctx context.Context, username string, password string) (*models.AuthorizeResult, error)
@@ -854,7 +865,8 @@ type QueryResolver interface {
 	MyTags(ctx context.Context) ([]*actions.TagInfo, error)
 	RecentTags(ctx context.Context, limit *int) ([]*actions.TagInfo, error)
 	MyUserGroups(ctx context.Context) ([]*models.UserGroup, error)
-	TagShareGroups(ctx context.Context, tag string) ([]*actions.TagGroupShare, error)
+	TagShareTargets(ctx context.Context, tag string) ([]*actions.TagShareTarget, error)
+	MyTagShares(ctx context.Context) ([]*actions.TagShare, error)
 	MyTimeline(ctx context.Context, paginate *models.Pagination, onlyFavorites *bool, fromDate *time.Time, order *models.PhotoOrder, seed *int) ([]*models.Media, error)
 	UploadFolders(ctx context.Context) ([]*actions.UploadFolder, error)
 	User(ctx context.Context, order *models.Ordering, paginate *models.Pagination) ([]*models.User, error)
@@ -878,6 +890,7 @@ type SubscriptionResolver interface {
 }
 type TagInfoResolver interface {
 	SharedWith(ctx context.Context, obj *actions.TagInfo) ([]*models.UserGroup, error)
+	SharedWithUsers(ctx context.Context, obj *actions.TagInfo) ([]*models.User, error)
 }
 type UserResolver interface {
 	Albums(ctx context.Context, obj *models.User) ([]*models.Album, error)
@@ -2786,7 +2799,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Mutation.ShareTag(childComplexity, args["tag"].(string), args["userGroupId"].(int), args["shared"].(bool), args["photos"].(*bool)), true
+		return e.ComplexityRoot.Mutation.ShareTag(childComplexity, args["tag"].(string), args["userGroupId"].(*int), args["userId"].(*int), args["shared"].(bool)), true
 	case "Mutation.trashDuplicates":
 		if e.ComplexityRoot.Mutation.TrashDuplicates == nil {
 			break
@@ -3318,6 +3331,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.MyPinnedFaceGroups(childComplexity), true
+	case "Query.myTagShares":
+		if e.ComplexityRoot.Query.MyTagShares == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.MyTagShares(childComplexity), true
 	case "Query.myTags":
 		if e.ComplexityRoot.Query.MyTags == nil {
 			break
@@ -3509,17 +3528,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.SiteInfo(childComplexity), true
-	case "Query.tagShareGroups":
-		if e.ComplexityRoot.Query.TagShareGroups == nil {
+	case "Query.tagShareTargets":
+		if e.ComplexityRoot.Query.TagShareTargets == nil {
 			break
 		}
 
-		args, err := ec.field_Query_tagShareGroups_args(ctx, rawArgs)
+		args, err := ec.field_Query_tagShareTargets_args(ctx, rawArgs)
 		if err != nil {
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.TagShareGroups(childComplexity, args["tag"].(string)), true
+		return e.ComplexityRoot.Query.TagShareTargets(childComplexity, args["tag"].(string)), true
 	case "Query.tagSuggestions":
 		if e.ComplexityRoot.Query.TagSuggestions == nil {
 			break
@@ -3775,55 +3794,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.TagCount.Name(childComplexity), true
 
-	case "TagGroupShare.addablePhotos":
-		if e.ComplexityRoot.TagGroupShare.AddablePhotos == nil {
-			break
-		}
-
-		return e.ComplexityRoot.TagGroupShare.AddablePhotos(childComplexity), true
-	case "TagGroupShare.group":
-		if e.ComplexityRoot.TagGroupShare.Group == nil {
-			break
-		}
-
-		return e.ComplexityRoot.TagGroupShare.Group(childComplexity), true
-	case "TagGroupShare.hiddenPhotos":
-		if e.ComplexityRoot.TagGroupShare.HiddenPhotos == nil {
-			break
-		}
-
-		return e.ComplexityRoot.TagGroupShare.HiddenPhotos(childComplexity), true
-	case "TagGroupShare.photos":
-		if e.ComplexityRoot.TagGroupShare.Photos == nil {
-			break
-		}
-
-		return e.ComplexityRoot.TagGroupShare.Photos(childComplexity), true
-	case "TagGroupShare.photosShared":
-		if e.ComplexityRoot.TagGroupShare.PhotosShared == nil {
-			break
-		}
-
-		return e.ComplexityRoot.TagGroupShare.PhotosShared(childComplexity), true
-	case "TagGroupShare.tagShared":
-		if e.ComplexityRoot.TagGroupShare.TagShared == nil {
-			break
-		}
-
-		return e.ComplexityRoot.TagGroupShare.TagShared(childComplexity), true
-	case "TagGroupShare.tagSharedAlways":
-		if e.ComplexityRoot.TagGroupShare.TagSharedAlways == nil {
-			break
-		}
-
-		return e.ComplexityRoot.TagGroupShare.TagSharedAlways(childComplexity), true
-	case "TagGroupShare.visiblePhotos":
-		if e.ComplexityRoot.TagGroupShare.VisiblePhotos == nil {
-			break
-		}
-
-		return e.ComplexityRoot.TagGroupShare.VisiblePhotos(childComplexity), true
-
 	case "TagInfo.canDelete":
 		if e.ComplexityRoot.TagInfo.CanDelete == nil {
 			break
@@ -3872,6 +3842,98 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.TagInfo.SharedWith(childComplexity), true
+	case "TagInfo.sharedWithUsers":
+		if e.ComplexityRoot.TagInfo.SharedWithUsers == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagInfo.SharedWithUsers(childComplexity), true
+
+	case "TagShare.group":
+		if e.ComplexityRoot.TagShare.Group == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShare.Group(childComplexity), true
+	case "TagShare.id":
+		if e.ComplexityRoot.TagShare.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShare.ID(childComplexity), true
+	case "TagShare.photos":
+		if e.ComplexityRoot.TagShare.Photos == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShare.Photos(childComplexity), true
+	case "TagShare.tag":
+		if e.ComplexityRoot.TagShare.Tag == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShare.Tag(childComplexity), true
+	case "TagShare.thumbnail":
+		if e.ComplexityRoot.TagShare.Thumbnail == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShare.Thumbnail(childComplexity), true
+	case "TagShare.user":
+		if e.ComplexityRoot.TagShare.User == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShare.User(childComplexity), true
+	case "TagShare.visiblePhotos":
+		if e.ComplexityRoot.TagShare.VisiblePhotos == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShare.VisiblePhotos(childComplexity), true
+
+	case "TagShareTarget.addablePhotos":
+		if e.ComplexityRoot.TagShareTarget.AddablePhotos == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShareTarget.AddablePhotos(childComplexity), true
+	case "TagShareTarget.group":
+		if e.ComplexityRoot.TagShareTarget.Group == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShareTarget.Group(childComplexity), true
+	case "TagShareTarget.hiddenPhotos":
+		if e.ComplexityRoot.TagShareTarget.HiddenPhotos == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShareTarget.HiddenPhotos(childComplexity), true
+	case "TagShareTarget.photos":
+		if e.ComplexityRoot.TagShareTarget.Photos == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShareTarget.Photos(childComplexity), true
+	case "TagShareTarget.shared":
+		if e.ComplexityRoot.TagShareTarget.Shared == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShareTarget.Shared(childComplexity), true
+	case "TagShareTarget.user":
+		if e.ComplexityRoot.TagShareTarget.User == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShareTarget.User(childComplexity), true
+	case "TagShareTarget.visiblePhotos":
+		if e.ComplexityRoot.TagShareTarget.VisiblePhotos == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagShareTarget.VisiblePhotos(childComplexity), true
 
 	case "TimelineGroup.album":
 		if e.ComplexityRoot.TimelineGroup.Album == nil {
@@ -4994,28 +5056,6 @@ func (ec *executionContext) childFields_TagCount(ctx context.Context, field grap
 	return nil, fmt.Errorf("no field named %q was found under type TagCount", field.Name)
 }
 
-func (ec *executionContext) childFields_TagGroupShare(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-	switch field.Name {
-	case "group":
-		return ec.fieldContext_TagGroupShare_group(ctx, field)
-	case "tagShared":
-		return ec.fieldContext_TagGroupShare_tagShared(ctx, field)
-	case "tagSharedAlways":
-		return ec.fieldContext_TagGroupShare_tagSharedAlways(ctx, field)
-	case "photosShared":
-		return ec.fieldContext_TagGroupShare_photosShared(ctx, field)
-	case "photos":
-		return ec.fieldContext_TagGroupShare_photos(ctx, field)
-	case "visiblePhotos":
-		return ec.fieldContext_TagGroupShare_visiblePhotos(ctx, field)
-	case "addablePhotos":
-		return ec.fieldContext_TagGroupShare_addablePhotos(ctx, field)
-	case "hiddenPhotos":
-		return ec.fieldContext_TagGroupShare_hiddenPhotos(ctx, field)
-	}
-	return nil, fmt.Errorf("no field named %q was found under type TagGroupShare", field.Name)
-}
-
 func (ec *executionContext) childFields_TagInfo(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "name":
@@ -5028,6 +5068,8 @@ func (ec *executionContext) childFields_TagInfo(ctx context.Context, field graph
 		return ec.fieldContext_TagInfo_fromFile(ctx, field)
 	case "sharedWith":
 		return ec.fieldContext_TagInfo_sharedWith(ctx, field)
+	case "sharedWithUsers":
+		return ec.fieldContext_TagInfo_sharedWithUsers(ctx, field)
 	case "canShare":
 		return ec.fieldContext_TagInfo_canShare(ctx, field)
 	case "sharedBy":
@@ -5036,6 +5078,46 @@ func (ec *executionContext) childFields_TagInfo(ctx context.Context, field graph
 		return ec.fieldContext_TagInfo_canDelete(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type TagInfo", field.Name)
+}
+
+func (ec *executionContext) childFields_TagShare(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_TagShare_id(ctx, field)
+	case "tag":
+		return ec.fieldContext_TagShare_tag(ctx, field)
+	case "group":
+		return ec.fieldContext_TagShare_group(ctx, field)
+	case "user":
+		return ec.fieldContext_TagShare_user(ctx, field)
+	case "photos":
+		return ec.fieldContext_TagShare_photos(ctx, field)
+	case "visiblePhotos":
+		return ec.fieldContext_TagShare_visiblePhotos(ctx, field)
+	case "thumbnail":
+		return ec.fieldContext_TagShare_thumbnail(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type TagShare", field.Name)
+}
+
+func (ec *executionContext) childFields_TagShareTarget(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "group":
+		return ec.fieldContext_TagShareTarget_group(ctx, field)
+	case "user":
+		return ec.fieldContext_TagShareTarget_user(ctx, field)
+	case "shared":
+		return ec.fieldContext_TagShareTarget_shared(ctx, field)
+	case "photos":
+		return ec.fieldContext_TagShareTarget_photos(ctx, field)
+	case "visiblePhotos":
+		return ec.fieldContext_TagShareTarget_visiblePhotos(ctx, field)
+	case "addablePhotos":
+		return ec.fieldContext_TagShareTarget_addablePhotos(ctx, field)
+	case "hiddenPhotos":
+		return ec.fieldContext_TagShareTarget_hiddenPhotos(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type TagShareTarget", field.Name)
 }
 
 func (ec *executionContext) childFields_UploadFolder(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -6568,29 +6650,29 @@ func (ec *executionContext) field_Mutation_shareTag_args(ctx context.Context, ra
 	}
 	args["tag"] = arg0
 	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "userGroupId",
-		func(ctx context.Context, v any) (int, error) {
-			return ec.unmarshalNID2int(ctx, v)
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOID2ᚖint(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
 	args["userGroupId"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "shared",
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "userId",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOID2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["userId"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "shared",
 		func(ctx context.Context, v any) (bool, error) {
 			return ec.unmarshalNBoolean2bool(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["shared"] = arg2
-	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "photos",
-		func(ctx context.Context, v any) (*bool, error) {
-			return ec.unmarshalOBoolean2ᚖbool(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["photos"] = arg3
+	args["shared"] = arg3
 	return args, nil
 }
 
@@ -7534,7 +7616,7 @@ func (ec *executionContext) field_Query_sharedWithMeMedia_args(ctx context.Conte
 	return args, nil
 }
 
-func (ec *executionContext) field_Query_tagShareGroups_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+func (ec *executionContext) field_Query_tagShareTargets_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "tag",
@@ -15912,7 +15994,7 @@ func (ec *executionContext) _Mutation_shareTag(ctx context.Context, field graphq
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().ShareTag(ctx, fc.Args["tag"].(string), fc.Args["userGroupId"].(int), fc.Args["shared"].(bool), fc.Args["photos"].(*bool))
+			return ec.Resolvers.Mutation().ShareTag(ctx, fc.Args["tag"].(string), fc.Args["userGroupId"].(*int), fc.Args["userId"].(*int), fc.Args["shared"].(bool))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next
@@ -19630,24 +19712,24 @@ func (ec *executionContext) fieldContext_Query_myUserGroups(_ context.Context, f
 	return fc, nil
 }
 
-func (ec *executionContext) _Query_tagShareGroups(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+func (ec *executionContext) _Query_tagShareTargets(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
 		field,
 		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_tagShareGroups(ctx, field)
+			return ec.fieldContext_Query_tagShareTargets(ctx, field)
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().TagShareGroups(ctx, fc.Args["tag"].(string))
+			return ec.Resolvers.Query().TagShareTargets(ctx, fc.Args["tag"].(string))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
 				if ec.Directives.IsAuthorized == nil {
-					var zeroVal []*actions.TagGroupShare
+					var zeroVal []*actions.TagShareTarget
 					return zeroVal, errors.New("directive isAuthorized is not implemented")
 				}
 				return ec.Directives.IsAuthorized(ctx, nil, directive0)
@@ -19656,21 +19738,21 @@ func (ec *executionContext) _Query_tagShareGroups(ctx context.Context, field gra
 			next = directive1
 			return next
 		},
-		func(ctx context.Context, selections ast.SelectionSet, v []*actions.TagGroupShare) graphql.Marshaler {
-			return ec.marshalNTagGroupShare2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagGroupShareᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []*actions.TagShareTarget) graphql.Marshaler {
+			return ec.marshalNTagShareTarget2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagShareTargetᚄ(ctx, selections, v)
 		},
 		true,
 		true,
 	)
 }
-func (ec *executionContext) fieldContext_Query_tagShareGroups(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_Query_tagShareTargets(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "Query",
 		Field:      field,
 		IsMethod:   true,
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_TagGroupShare(ctx, field)
+			return ec.childFields_TagShareTarget(ctx, field)
 		},
 	}
 	defer func() {
@@ -19680,9 +19762,54 @@ func (ec *executionContext) fieldContext_Query_tagShareGroups(ctx context.Contex
 		}
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_Query_tagShareGroups_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+	if fc.Args, err = ec.field_Query_tagShareTargets_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_myTagShares(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_myTagShares(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().MyTagShares(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsAuthorized == nil {
+					var zeroVal []*actions.TagShare
+					return zeroVal, errors.New("directive isAuthorized is not implemented")
+				}
+				return ec.Directives.IsAuthorized(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []*actions.TagShare) graphql.Marshaler {
+			return ec.marshalNTagShare2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagShareᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_myTagShares(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TagShare(ctx, field)
+		},
 	}
 	return fc, nil
 }
@@ -21036,199 +21163,6 @@ func (ec *executionContext) fieldContext_TagCount_canRemove(_ context.Context, f
 	return graphql.NewScalarFieldContext("TagCount", field, false, false, "Boolean")
 }
 
-func (ec *executionContext) _TagGroupShare_group(ctx context.Context, field graphql.CollectedField, obj *actions.TagGroupShare) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_TagGroupShare_group(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Group, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *models.UserGroup) graphql.Marshaler {
-			return ec.marshalNUserGroup2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐUserGroup(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_TagGroupShare_group(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "TagGroupShare",
-		Field:      field,
-		IsMethod:   false,
-		IsResolver: false,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_UserGroup(ctx, field)
-		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _TagGroupShare_tagShared(ctx context.Context, field graphql.CollectedField, obj *actions.TagGroupShare) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_TagGroupShare_tagShared(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.TagShared, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
-			return ec.marshalNBoolean2bool(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_TagGroupShare_tagShared(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("TagGroupShare", field, false, false, "Boolean")
-}
-
-func (ec *executionContext) _TagGroupShare_tagSharedAlways(ctx context.Context, field graphql.CollectedField, obj *actions.TagGroupShare) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_TagGroupShare_tagSharedAlways(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.TagSharedAlways, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
-			return ec.marshalNBoolean2bool(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_TagGroupShare_tagSharedAlways(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("TagGroupShare", field, false, false, "Boolean")
-}
-
-func (ec *executionContext) _TagGroupShare_photosShared(ctx context.Context, field graphql.CollectedField, obj *actions.TagGroupShare) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_TagGroupShare_photosShared(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.PhotosShared, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
-			return ec.marshalNBoolean2bool(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_TagGroupShare_photosShared(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("TagGroupShare", field, false, false, "Boolean")
-}
-
-func (ec *executionContext) _TagGroupShare_photos(ctx context.Context, field graphql.CollectedField, obj *actions.TagGroupShare) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_TagGroupShare_photos(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.Photos, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_TagGroupShare_photos(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("TagGroupShare", field, false, false, "Int")
-}
-
-func (ec *executionContext) _TagGroupShare_visiblePhotos(ctx context.Context, field graphql.CollectedField, obj *actions.TagGroupShare) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_TagGroupShare_visiblePhotos(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.VisiblePhotos, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_TagGroupShare_visiblePhotos(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("TagGroupShare", field, false, false, "Int")
-}
-
-func (ec *executionContext) _TagGroupShare_addablePhotos(ctx context.Context, field graphql.CollectedField, obj *actions.TagGroupShare) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_TagGroupShare_addablePhotos(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.AddablePhotos, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_TagGroupShare_addablePhotos(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("TagGroupShare", field, false, false, "Int")
-}
-
-func (ec *executionContext) _TagGroupShare_hiddenPhotos(ctx context.Context, field graphql.CollectedField, obj *actions.TagGroupShare) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_TagGroupShare_hiddenPhotos(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			return obj.HiddenPhotos, nil
-		},
-		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
-			return ec.marshalNInt2int(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_TagGroupShare_hiddenPhotos(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("TagGroupShare", field, false, false, "Int")
-}
-
 func (ec *executionContext) _TagInfo_name(ctx context.Context, field graphql.CollectedField, obj *actions.TagInfo) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -21353,6 +21287,38 @@ func (ec *executionContext) fieldContext_TagInfo_sharedWith(_ context.Context, f
 	return fc, nil
 }
 
+func (ec *executionContext) _TagInfo_sharedWithUsers(ctx context.Context, field graphql.CollectedField, obj *actions.TagInfo) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagInfo_sharedWithUsers(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.TagInfo().SharedWithUsers(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*models.User) graphql.Marshaler {
+			return ec.marshalNUser2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐUserᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagInfo_sharedWithUsers(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagInfo",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_User(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _TagInfo_canShare(ctx context.Context, field graphql.CollectedField, obj *actions.TagInfo) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -21420,6 +21386,373 @@ func (ec *executionContext) _TagInfo_canDelete(ctx context.Context, field graphq
 }
 func (ec *executionContext) fieldContext_TagInfo_canDelete(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("TagInfo", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _TagShare_id(ctx context.Context, field graphql.CollectedField, obj *actions.TagShare) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShare_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNID2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagShare_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagShare", field, false, false, "ID")
+}
+
+func (ec *executionContext) _TagShare_tag(ctx context.Context, field graphql.CollectedField, obj *actions.TagShare) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShare_tag(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Tag, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagShare_tag(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagShare", field, false, false, "String")
+}
+
+func (ec *executionContext) _TagShare_group(ctx context.Context, field graphql.CollectedField, obj *actions.TagShare) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShare_group(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Group, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.UserGroup) graphql.Marshaler {
+			return ec.marshalOUserGroup2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐUserGroup(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TagShare_group(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagShare",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_UserGroup(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TagShare_user(ctx context.Context, field graphql.CollectedField, obj *actions.TagShare) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShare_user(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.User, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.User) graphql.Marshaler {
+			return ec.marshalOUser2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐUser(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TagShare_user(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagShare",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_User(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TagShare_photos(ctx context.Context, field graphql.CollectedField, obj *actions.TagShare) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShare_photos(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Photos, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagShare_photos(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagShare", field, false, false, "Int")
+}
+
+func (ec *executionContext) _TagShare_visiblePhotos(ctx context.Context, field graphql.CollectedField, obj *actions.TagShare) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShare_visiblePhotos(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.VisiblePhotos, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagShare_visiblePhotos(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagShare", field, false, false, "Int")
+}
+
+func (ec *executionContext) _TagShare_thumbnail(ctx context.Context, field graphql.CollectedField, obj *actions.TagShare) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShare_thumbnail(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Thumbnail, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.Media) graphql.Marshaler {
+			return ec.marshalOMedia2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐMedia(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TagShare_thumbnail(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagShare",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Media(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TagShareTarget_group(ctx context.Context, field graphql.CollectedField, obj *actions.TagShareTarget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShareTarget_group(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Group, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.UserGroup) graphql.Marshaler {
+			return ec.marshalOUserGroup2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐUserGroup(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TagShareTarget_group(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagShareTarget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_UserGroup(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TagShareTarget_user(ctx context.Context, field graphql.CollectedField, obj *actions.TagShareTarget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShareTarget_user(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.User, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *models.User) graphql.Marshaler {
+			return ec.marshalOUser2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚐUser(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_TagShareTarget_user(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "TagShareTarget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_User(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _TagShareTarget_shared(ctx context.Context, field graphql.CollectedField, obj *actions.TagShareTarget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShareTarget_shared(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Shared, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagShareTarget_shared(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagShareTarget", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _TagShareTarget_photos(ctx context.Context, field graphql.CollectedField, obj *actions.TagShareTarget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShareTarget_photos(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Photos, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagShareTarget_photos(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagShareTarget", field, false, false, "Int")
+}
+
+func (ec *executionContext) _TagShareTarget_visiblePhotos(ctx context.Context, field graphql.CollectedField, obj *actions.TagShareTarget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShareTarget_visiblePhotos(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.VisiblePhotos, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagShareTarget_visiblePhotos(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagShareTarget", field, false, false, "Int")
+}
+
+func (ec *executionContext) _TagShareTarget_addablePhotos(ctx context.Context, field graphql.CollectedField, obj *actions.TagShareTarget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShareTarget_addablePhotos(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.AddablePhotos, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagShareTarget_addablePhotos(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagShareTarget", field, false, false, "Int")
+}
+
+func (ec *executionContext) _TagShareTarget_hiddenPhotos(ctx context.Context, field graphql.CollectedField, obj *actions.TagShareTarget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagShareTarget_hiddenPhotos(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.HiddenPhotos, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagShareTarget_hiddenPhotos(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagShareTarget", field, false, false, "Int")
 }
 
 func (ec *executionContext) _TimelineGroup_album(ctx context.Context, field graphql.CollectedField, obj *models.TimelineGroup) (ret graphql.Marshaler) {
@@ -26595,11 +26928,17 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._Query_myUserGroups(ctx, field)
 				})
-		case "tagShareGroups":
+		case "tagShareTargets":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, true,
 				func(ctx context.Context) graphql.Marshaler {
-					return ec._Query_tagShareGroups(ctx, field)
+					return ec._Query_tagShareTargets(ctx, field)
+				})
+		case "myTagShares":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._Query_myTagShares(ctx, field)
 				})
 		case "myTimeline":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -27115,74 +27454,6 @@ func (ec *executionContext) _TagCount(ctx context.Context, sel ast.SelectionSet,
 	return out
 }
 
-var tagGroupShareImplementors = []string{"TagGroupShare"}
-
-func (ec *executionContext) _TagGroupShare(ctx context.Context, sel ast.SelectionSet, obj *actions.TagGroupShare) graphql.Marshaler {
-	fields := graphql.CollectFields(ec.OperationContext, sel, tagGroupShareImplementors)
-
-	out := graphql.NewFieldSet(fields)
-	deferred := graphql.NewDeferredGroup(ctx)
-	for i, field := range fields {
-		switch field.Name {
-		case "__typename":
-			out.Values[i] = graphql.MarshalString("TagGroupShare")
-		case "group":
-			out.Values[i] = ec._TagGroupShare_group(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "tagShared":
-			out.Values[i] = ec._TagGroupShare_tagShared(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "tagSharedAlways":
-			out.Values[i] = ec._TagGroupShare_tagSharedAlways(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "photosShared":
-			out.Values[i] = ec._TagGroupShare_photosShared(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "photos":
-			out.Values[i] = ec._TagGroupShare_photos(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "visiblePhotos":
-			out.Values[i] = ec._TagGroupShare_visiblePhotos(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "addablePhotos":
-			out.Values[i] = ec._TagGroupShare_addablePhotos(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "hiddenPhotos":
-			out.Values[i] = ec._TagGroupShare_hiddenPhotos(ctx, field, obj)
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		default:
-			panic("unknown field " + strconv.Quote(field.Name))
-		}
-	}
-	out.Dispatch(ctx)
-	if out.Invalids > 0 {
-		return graphql.Null
-	}
-
-	if n := len(deferred.Defers); n > 0 {
-		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
-		ec.ProcessDeferredGroup(deferred)
-	}
-
-	return out
-}
-
 var tagInfoImplementors = []string{"TagInfo"}
 
 func (ec *executionContext) _TagInfo(ctx context.Context, sel ast.SelectionSet, obj *actions.TagInfo) graphql.Marshaler {
@@ -27220,6 +27491,12 @@ func (ec *executionContext) _TagInfo(ctx context.Context, sel ast.SelectionSet, 
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._TagInfo_sharedWith(ctx, field, obj)
 				})
+		case "sharedWithUsers":
+			out.ResolveConcurrently(ec.OperationContext, &deferred, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._TagInfo_sharedWithUsers(ctx, field, obj)
+				})
 		case "canShare":
 			out.Values[i] = ec._TagInfo_canShare(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -27234,6 +27511,132 @@ func (ec *executionContext) _TagInfo(ctx context.Context, sel ast.SelectionSet, 
 			out.Values[i] = ec._TagInfo_canDelete(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var tagShareImplementors = []string{"TagShare"}
+
+func (ec *executionContext) _TagShare(ctx context.Context, sel ast.SelectionSet, obj *actions.TagShare) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, tagShareImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TagShare")
+		case "id":
+			out.Values[i] = ec._TagShare_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "tag":
+			out.Values[i] = ec._TagShare_tag(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "group":
+			out.Values[i] = ec._TagShare_group(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "user":
+			out.Values[i] = ec._TagShare_user(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "photos":
+			out.Values[i] = ec._TagShare_photos(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "visiblePhotos":
+			out.Values[i] = ec._TagShare_visiblePhotos(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "thumbnail":
+			out.Values[i] = ec._TagShare_thumbnail(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var tagShareTargetImplementors = []string{"TagShareTarget"}
+
+func (ec *executionContext) _TagShareTarget(ctx context.Context, sel ast.SelectionSet, obj *actions.TagShareTarget) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, tagShareTargetImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("TagShareTarget")
+		case "group":
+			out.Values[i] = ec._TagShareTarget_group(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "user":
+			out.Values[i] = ec._TagShareTarget_user(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "shared":
+			out.Values[i] = ec._TagShareTarget_shared(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "photos":
+			out.Values[i] = ec._TagShareTarget_photos(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "visiblePhotos":
+			out.Values[i] = ec._TagShareTarget_visiblePhotos(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "addablePhotos":
+			out.Values[i] = ec._TagShareTarget_addablePhotos(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "hiddenPhotos":
+			out.Values[i] = ec._TagShareTarget_hiddenPhotos(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
 			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
@@ -28805,30 +29208,6 @@ func (ec *executionContext) marshalNTagCount2ᚖgithubᚗcomᚋphotoviewᚋphoto
 	return ec._TagCount(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNTagGroupShare2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagGroupShareᚄ(ctx context.Context, sel ast.SelectionSet, v []*actions.TagGroupShare) graphql.Marshaler {
-	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
-		fc := graphql.GetFieldContext(ctx)
-		fc.Result = &v[i]
-		return ec.marshalNTagGroupShare2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagGroupShare(ctx, sel, v[i])
-	})
-
-	for _, e := range ret {
-		if e == graphql.Null {
-			return graphql.Null
-		}
-	}
-
-	return ret
-}
-
-func (ec *executionContext) marshalNTagGroupShare2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagGroupShare(ctx context.Context, sel ast.SelectionSet, v *actions.TagGroupShare) graphql.Marshaler {
-	if v == nil {
-		graphql.AddInvalidNullError(ctx, "TagGroupShare!")
-		return graphql.Null
-	}
-	return ec._TagGroupShare(ctx, sel, v)
-}
-
 func (ec *executionContext) marshalNTagInfo2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagInfoᚄ(ctx context.Context, sel ast.SelectionSet, v []*actions.TagInfo) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
@@ -28851,6 +29230,54 @@ func (ec *executionContext) marshalNTagInfo2ᚖgithubᚗcomᚋphotoviewᚋphotov
 		return graphql.Null
 	}
 	return ec._TagInfo(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNTagShare2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagShareᚄ(ctx context.Context, sel ast.SelectionSet, v []*actions.TagShare) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNTagShare2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagShare(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNTagShare2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagShare(ctx context.Context, sel ast.SelectionSet, v *actions.TagShare) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "TagShare!")
+		return graphql.Null
+	}
+	return ec._TagShare(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNTagShareTarget2ᚕᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagShareTargetᚄ(ctx context.Context, sel ast.SelectionSet, v []*actions.TagShareTarget) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNTagShareTarget2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagShareTarget(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNTagShareTarget2ᚖgithubᚗcomᚋphotoviewᚋphotoviewᚋapiᚋgraphqlᚋmodelsᚋactionsᚐTagShareTarget(ctx context.Context, sel ast.SelectionSet, v *actions.TagShareTarget) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "TagShareTarget!")
+		return graphql.Null
+	}
+	return ec._TagShareTarget(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNTime2timeᚐTime(ctx context.Context, v any) (time.Time, error) {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"github.com/photoview/photoview/api/graphql/models/actions"
 	pvlog "github.com/photoview/photoview/api/log"
 	"log"
 	"net/http"
@@ -56,6 +57,11 @@ func main() {
 	// Migrate database
 	if err := database.MigrateDatabase(db); err != nil {
 		log.Panicf("Could not migrate database: %s\n", err)
+	}
+
+	// tags shared before sharing a tag shared its photos
+	if err := actions.MigrateTagShares(db); err != nil {
+		log.Printf("Could not update how tags are shared: %v\n", err)
 	}
 
 	exifCleanup, err := exif.Initialize()

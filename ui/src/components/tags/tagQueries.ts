@@ -78,6 +78,10 @@ export const TAG_INFO_FRAGMENT = gql`
       id
       name
     }
+    sharedWithUsers {
+      id
+      username
+    }
   }
 `
 
@@ -112,15 +116,15 @@ export const SHARE_TAG_MUTATION = gql`
   ${TAG_INFO_FRAGMENT}
   mutation shareTag(
     $tag: String!
-    $userGroupId: ID!
+    $userGroupId: ID
+    $userId: ID
     $shared: Boolean!
-    $photos: Boolean
   ) {
     shareTag(
       tag: $tag
       userGroupId: $userGroupId
+      userId: $userId
       shared: $shared
-      photos: $photos
     ) {
       ...TagInfoFields
     }
@@ -139,20 +143,47 @@ export const RENAME_TAG_MUTATION = gql`
   }
 `
 
-export const TAG_SHARE_GROUPS_QUERY = gql`
-  query tagShareGroups($tag: String!) {
-    tagShareGroups(tag: $tag) {
+export const TAG_SHARE_TARGETS_QUERY = gql`
+  query tagShareTargets($tag: String!) {
+    tagShareTargets(tag: $tag) {
       group {
         id
         name
       }
-      tagShared
-      tagSharedAlways
-      photosShared
+      user {
+        id
+        username
+      }
+      shared
       photos
       visiblePhotos
       addablePhotos
       hiddenPhotos
+    }
+  }
+`
+
+export const MY_TAG_SHARES_QUERY = gql`
+  query myTagShares {
+    myTagShares {
+      id
+      tag
+      group {
+        id
+        name
+      }
+      user {
+        id
+        username
+      }
+      photos
+      visiblePhotos
+      thumbnail {
+        id
+        thumbnail {
+          url
+        }
+      }
     }
   }
 `

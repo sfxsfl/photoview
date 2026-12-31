@@ -88,12 +88,12 @@ func (r *mutationResolver) RenameTag(ctx context.Context, tag string, name strin
 }
 
 // ShareTag is the resolver for the shareTag field.
-func (r *mutationResolver) ShareTag(ctx context.Context, tag string, userGroupID int, shared bool, photos *bool) (*actions.TagInfo, error) {
+func (r *mutationResolver) ShareTag(ctx context.Context, tag string, userGroupID *int, userID *int, shared bool) (*actions.TagInfo, error) {
 	user := auth.UserFromContext(ctx)
 	if user == nil {
 		return nil, auth.ErrUnauthorized
 	}
-	return actions.ShareTag(r.DB(ctx), user, tag, userGroupID, shared, photos)
+	return actions.ShareTag(r.DB(ctx), user, tag, actions.ShareTarget{GroupID: userGroupID, UserID: userID}, shared)
 }
 
 // TagSuggestions is the resolver for the tagSuggestions field.
@@ -154,13 +154,22 @@ func (r *queryResolver) MyUserGroups(ctx context.Context) ([]*models.UserGroup, 
 	return actions.UserGroupsOfUser(r.DB(ctx), user)
 }
 
-// TagShareGroups is the resolver for the tagShareGroups field.
-func (r *queryResolver) TagShareGroups(ctx context.Context, tag string) ([]*actions.TagGroupShare, error) {
+// TagShareTargets is the resolver for the tagShareTargets field.
+func (r *queryResolver) TagShareTargets(ctx context.Context, tag string) ([]*actions.TagShareTarget, error) {
 	user := auth.UserFromContext(ctx)
 	if user == nil {
 		return nil, auth.ErrUnauthorized
 	}
-	return actions.TagShareGroups(r.DB(ctx), user, tag)
+	return actions.TagShareTargets(r.DB(ctx), user, tag)
+}
+
+// MyTagShares is the resolver for the myTagShares field.
+func (r *queryResolver) MyTagShares(ctx context.Context) ([]*actions.TagShare, error) {
+	user := auth.UserFromContext(ctx)
+	if user == nil {
+		return nil, auth.ErrUnauthorized
+	}
+	return actions.MyTagShares(r.DB(ctx), user)
 }
 
 // SharedWith is the resolver for the sharedWith field.
@@ -171,6 +180,16 @@ func (r *tagInfoResolver) SharedWith(ctx context.Context, obj *actions.TagInfo) 
 	}
 	err := r.DB(ctx).Where("id IN ?", obj.SharedWithGroupIDs).Order("name").Find(&groups).Error
 	return groups, err
+}
+
+// SharedWithUsers is the resolver for the sharedWithUsers field.
+func (r *tagInfoResolver) SharedWithUsers(ctx context.Context, obj *actions.TagInfo) ([]*models.User, error) {
+	users := []*models.User{}
+	if len(obj.SharedWithUserIDs) == 0 {
+		return users, nil
+	}
+	err := r.DB(ctx).Where("id IN ?", obj.SharedWithUserIDs).Order("username").Find(&users).Error
+	return users, err
 }
 
 // TagInfo returns api.TagInfoResolver implementation.

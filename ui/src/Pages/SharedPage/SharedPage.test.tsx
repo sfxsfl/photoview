@@ -15,6 +15,10 @@ import {
   ALBUM_SHARED_WITH_QUERY,
   SHARE_TARGETS_QUERY,
 } from '../../components/sidebar/SharedWith'
+import {
+  MY_TAG_SHARES_QUERY,
+  SHARE_TAG_MUTATION,
+} from '../../components/tags/tagQueries'
 
 vi.mock('../../components/layout/Layout', () => ({
   default: ({ children }: { children: React.ReactNode }) => (
@@ -182,7 +186,12 @@ const sharedByMe: MockedResponse = {
             id: '20',
             group: family,
             user: null,
-            album: { __typename: 'Album', id: '30', title: 'Urlaub 2024' },
+            album: {
+              __typename: 'Album',
+              id: '30',
+              title: 'Urlaub 2024',
+              thumbnail: null,
+            },
           },
         ],
         media: [
@@ -191,7 +200,12 @@ const sharedByMe: MockedResponse = {
             id: '21',
             group: null,
             user: mama,
-            media: { __typename: 'Media', id: '40', title: 'rose.jpg' },
+            media: {
+              __typename: 'Media',
+              id: '40',
+              title: 'rose.jpg',
+              thumbnail: { __typename: 'MediaURL', url: '/api/photo/rose.jpg' },
+            },
           },
         ],
       },
@@ -199,11 +213,40 @@ const sharedByMe: MockedResponse = {
   },
 }
 
+const tagShare = (
+  id: string,
+  who: { group: typeof family } | { user: typeof julian },
+  visiblePhotos: number
+) => ({
+  __typename: 'TagShare',
+  id,
+  tag: 'Greece - 2026',
+  group: null,
+  user: null,
+  ...who,
+  photos: 25,
+  visiblePhotos,
+  thumbnail: {
+    __typename: 'Media',
+    id: '60',
+    thumbnail: { __typename: 'MediaURL', url: '/api/photo/greece.jpg' },
+  },
+})
+
+const myTagShares = (
+  shares: ReturnType<typeof tagShare>[]
+): MockedResponse => ({
+  request: { query: MY_TAG_SHARES_QUERY },
+  result: { data: { myTagShares: shares } },
+})
+
+const noTagShares = myTagShares([])
+
 describe('shared by me', () => {
   test('has a folder for each group and user', async () => {
     render(
       <MemoryRouter>
-        <MockedProvider mocks={[sharedByMe]}>
+        <MockedProvider mocks={[sharedByMe, noTagShares]}>
           <SharedByMePage />
         </MockedProvider>
       </MemoryRouter>
@@ -225,6 +268,7 @@ describe('shared by me', () => {
         <MockedProvider
           mocks={[
             sharedByMe,
+            noTagShares,
             {
               request: {
                 query: ALBUM_SHARED_WITH_QUERY,
@@ -322,5 +366,73 @@ describe('shared by me', () => {
       expect(screen.getByRole('option', { name: 'julian' })).toBeInTheDocument()
     )
     await waitFor(() => expect(galleryImages()).toHaveLength(1))
+  })
+
+  test('a shared tag is one entry, with its picture and recipients, to stop sharing', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const unshared = vi.fn(() => ({
+      data: {
+        shareTag: {
+          __typename: 'TagInfo',
+          name: 'Greece - 2026',
+          count: 25,
+          own: true,
+          fromFile: false,
+          canShare: true,
+          canDelete: true,
+          sharedBy: [],
+          sharedWith: [],
+          sharedWithUsers: [],
+        },
+      },
+    }))
+    const unshareMock = (variables: object) => ({
+      request: {
+        query: SHARE_TAG_MUTATION,
+        variables: { tag: 'Greece - 2026', shared: false, ...variables },
+      },
+      result: unshared,
+    })
+    render(
+      <MemoryRouter>
+        <MockedProvider
+          mocks={[
+            sharedByMe,
+            myTagShares([
+              tagShare('1', { group: family }, 22),
+              tagShare('2', { user: julian }, 25),
+            ]),
+            unshareMock({ userGroupId: '1', userId: null }),
+            unshareMock({ userGroupId: null, userId: '2' }),
+          ]}
+        >
+          <SharedByMePage />
+        </MockedProvider>
+      </MemoryRouter>
+    )
+
+    // julian only gets the tag: still a folder of what he got
+    expect((await screen.findByText('julian →')).closest('a')).toHaveAttribute(
+      'href',
+      '/shared-by-me/user/2'
+    )
+    const tag = await screen.findByRole('link', { name: 'Greece - 2026' })
+    const row = tag.closest('tr') as HTMLElement
+    expect(row).toHaveTextContent('Tag')
+    expect(row).toHaveTextContent('Family (sees 22 of 25 photos)')
+    expect(row).toHaveTextContent('julian (sees 25 of 25 photos)')
+    expect(row.querySelector('img')).toHaveAttribute(
+      'src',
+      '/api/photo/greece.jpg'
+    )
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Stop sharing Greece - 2026 with all',
+      })
+    )
+    expect(confirm).toHaveBeenCalled()
+    await waitFor(() => expect(unshared).toHaveBeenCalledTimes(2))
+    confirm.mockRestore()
   })
 })

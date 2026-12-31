@@ -13,6 +13,12 @@ export interface shareTag_shareTag_sharedWith {
   name: string
 }
 
+export interface shareTag_shareTag_sharedWithUsers {
+  __typename: 'User'
+  id: string
+  username: string
+}
+
 export interface shareTag_shareTag {
   __typename: 'TagInfo'
   name: string
@@ -33,7 +39,7 @@ export interface shareTag_shareTag {
    */
   canShare: boolean
   /**
-   * The user may delete it: their own, and for admins the one read from the files
+   * The user may delete or rename it: their own, and for admins the one read from the files
    */
   canDelete: boolean
   /**
@@ -41,21 +47,25 @@ export interface shareTag_shareTag {
    */
   sharedBy: string[]
   /**
-   * The groups that see the user's tag; for an admin all of their groups
+   * The groups that see the tag: for the user's own those they shared it with (an admin's all of their groups), for those of others the groups it reaches the user through
    */
   sharedWith: shareTag_shareTag_sharedWith[]
+  /**
+   * The users it is shared with on their own; for the tag of others the user, when it was shared with them
+   */
+  sharedWithUsers: shareTag_shareTag_sharedWithUsers[]
 }
 
 export interface shareTag {
   /**
-   * Show the user's tag to the members of one of their groups, or stop doing so
+   * Share the user's tag, and with it its photos, with a group or a user, or stop doing so
    */
   shareTag: shareTag_shareTag
 }
 
 export interface shareTagVariables {
   tag: string
-  userGroupId: string
+  userGroupId?: string | null
+  userId?: string | null
   shared: boolean
-  photos?: boolean | null
 }

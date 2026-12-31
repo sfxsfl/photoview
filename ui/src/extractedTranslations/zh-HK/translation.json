@@ -751,17 +751,23 @@
   },
   "shared_by_me_page": {
     "description": "",
+    "edit_on_tags": "",
     "item": "",
     "items": "",
     "kind": "",
     "nothing_shared": "",
-    "title": ""
+    "tag_photos_other": "",
+    "thumbnail": "",
+    "title": "",
+    "unshare_tag": "",
+    "unshare_tag_confirm": ""
   },
   "shared_page": {
     "everyone": "",
     "folders": "",
     "kind_folder": "",
     "kind_photo": "",
+    "kind_tag": "",
     "nothing_shared": "",
     "order": {
       "date_shared": "",
@@ -985,8 +991,7 @@
     "delete_others_stay": "",
     "delete_title": "",
     "everybody": "",
-    "group_sees_other": "",
-    "no_groups": "",
+    "groups": "",
     "none": "",
     "none_found": "",
     "origin": {
@@ -1003,18 +1008,14 @@
     "rename_shared": "",
     "search": "",
     "share": "",
-    "share_photos": "",
-    "share_photos_confirm": "",
-    "share_photos_hidden_other": "",
-    "share_photos_now_other": "",
-    "share_photos_only": "",
-    "share_photos_title": "",
-    "share_tag_and_photos": "",
-    "share_tag_only": "",
+    "share_explained": "",
     "share_with": "",
-    "shared_always": "",
     "show_recent": "",
-    "title": ""
+    "target_hidden_other": "",
+    "target_sees_other": "",
+    "target_would_see_other": "",
+    "title": "",
+    "users": ""
   },
   "timeline_filter": {
     "date": {

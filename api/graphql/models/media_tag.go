@@ -17,10 +17,10 @@ const MaxTagLength = 60
 // is the lower case name.
 //
 // A tag belongs to the user who gave it (OwnerUserID) and is theirs only,
-// unless they share it with a group (MediaTagShare); an admin's tags are seen
-// by the groups the admin is a member of. Tags read from the keywords in the
-// file have no owner and are marked FromFile: everybody who sees the photo
-// sees them, and reading the file again replaces only them.
+// unless they share it with a group or a user (MediaTagShare), which then
+// also see the photos with it. Tags read from the keywords in the file have
+// no owner and are marked FromFile: everybody who sees the photo sees them,
+// and reading the file again replaces only them.
 type MediaTag struct {
 	Model
 	MediaID     int    `gorm:"not null;uniqueIndex:idx_media_tags_media_owner_key"`
@@ -32,18 +32,19 @@ type MediaTag struct {
 	OwnerUser   *User  `gorm:"constraint:OnDelete:CASCADE;"`
 }
 
-// MediaTagShare shows the owner's tag to the members of a group, on the
-// photos they can see themselves. With Photos the group also sees the photos
-// with the tag that lie in the owner's folders, through media shares made for
-// it (MediaShare.TagShareID); the folders stay as they are.
+// MediaTagShare shares the owner's tag with a group or a single user: they
+// see the tag, and the photos with it that lie in the owner's folders,
+// through media shares made for it (MediaShare.TagShareID); the folders stay
+// as they are. Exactly one of UserGroupID and UserID is set.
 type MediaTagShare struct {
 	Model
 	OwnerUserID int        `gorm:"not null;uniqueIndex:idx_media_tag_shares_owner_key_group"`
 	OwnerUser   *User      `gorm:"constraint:OnDelete:CASCADE;"`
 	NameKey     string     `gorm:"not null;uniqueIndex:idx_media_tag_shares_owner_key_group"`
-	UserGroupID int        `gorm:"not null;index;uniqueIndex:idx_media_tag_shares_owner_key_group"`
+	UserGroupID *int       `gorm:"index;uniqueIndex:idx_media_tag_shares_owner_key_group"`
 	UserGroup   *UserGroup `gorm:"constraint:OnDelete:CASCADE;"`
-	Photos      bool       `gorm:"not null;default:false"`
+	UserID      *int       `gorm:"index"`
+	User        *User      `gorm:"constraint:OnDelete:CASCADE;"`
 }
 
 // DismissedFileTag is a keyword of files an admin deleted or renamed as a
@@ -57,26 +58,21 @@ type DismissedFileTag struct {
 }
 
 // WhereTagVisible limits a query of media_tags to the tags the user sees:
-// those read from the files, their own, those of admins in a group with them
-// and those shared with one of their groups. Without a user, e.g. for a
-// shared link, only those read from the files.
+// those read from the files, their own and those shared with them or one of
+// their groups. Without a user, e.g. for a shared link, only those read from
+// the files.
 func WhereTagVisible(db *gorm.DB, query *gorm.DB, user *User) *gorm.DB {
 	if user == nil {
 		return query.Where("media_tags.from_file = ?", true)
 	}
 	myGroups := db.Table("user_group_members").Select("user_group_id").Where("user_id = ?", user.ID)
-	adminsWithMe := db.Table("users").Select("users.id").
-		Joins("JOIN user_group_members ON user_group_members.user_id = users.id").
-		Where("users.admin = ?", true).
-		Where("user_group_members.user_group_id IN (?)", myGroups)
 	sharedWithMe := db.Table("media_tag_shares").Select("1").
 		Where("media_tag_shares.owner_user_id = media_tags.owner_user_id").
 		Where("media_tag_shares.name_key = media_tags.name_key").
-		Where("media_tag_shares.user_group_id IN (?)", myGroups)
+		Where("media_tag_shares.user_id = ? OR media_tag_shares.user_group_id IN (?)", user.ID, myGroups)
 	return query.Where(db.
 		Where("media_tags.from_file = ?", true).
 		Or("media_tags.owner_user_id = ?", user.ID).
-		Or("media_tags.owner_user_id IN (?)", adminsWithMe).
 		Or("EXISTS (?)", sharedWithMe))
 }
 

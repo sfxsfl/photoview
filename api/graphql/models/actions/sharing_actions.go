@@ -240,7 +240,7 @@ func MediaSharedWith(db *gorm.DB, user *models.User, media *models.Media) ([]*mo
 	}
 
 	var shares []*models.MediaShare
-	err = preloadShare(db).Preload("Media").Where("media_id = ?", media.ID).Order("id").Find(&shares).Error
+	err = preloadShare(db).Preload("Media").Where("media_id = ? AND tag_share_id IS NULL", media.ID).Order("id").Find(&shares).Error
 	return shares, err
 }
 
@@ -261,8 +261,10 @@ func SharedWithMe(db *gorm.DB, user *models.User) (*models.SharedItems, error) {
 		return nil, err
 	}
 
+	// photos shared with a tag are found through the tag
 	var mediaShares []*models.MediaShare
 	if err := forMe(db.Model(&models.MediaShare{})).
+		Where("tag_share_id IS NULL").
 		Preload("Media").
 		Where("media_id IN (?)", models.NotTrashedMediaIDs(db)).
 		Find(&mediaShares).Error; err != nil {
@@ -300,8 +302,9 @@ func SharedByMe(db *gorm.DB, user *models.User) (*models.SharedItems, error) {
 		return nil, err
 	}
 
+	// photos shared with a tag are listed as the tag share
 	if err := preloadShare(db).Preload("Media").
-		Where("shared_by_id = ?", user.ID).Order("id").
+		Where("shared_by_id = ? AND tag_share_id IS NULL", user.ID).Order("id").
 		Find(&items.Media).Error; err != nil {
 		return nil, err
 	}

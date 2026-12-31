@@ -19,10 +19,31 @@ export interface sharedByMePage_sharedByMe_albums_user {
   username: string;
 }
 
+export interface sharedByMePage_sharedByMe_albums_album_thumbnail_thumbnail {
+  __typename: "MediaURL";
+  /**
+   * URL for previewing the image
+   */
+  url: string;
+}
+
+export interface sharedByMePage_sharedByMe_albums_album_thumbnail {
+  __typename: "Media";
+  id: string;
+  /**
+   * URL to display the media in a smaller resolution
+   */
+  thumbnail: sharedByMePage_sharedByMe_albums_album_thumbnail_thumbnail | null;
+}
+
 export interface sharedByMePage_sharedByMe_albums_album {
   __typename: "Album";
   id: string;
   title: string;
+  /**
+   * An image in this album used for previewing this album
+   */
+  thumbnail: sharedByMePage_sharedByMe_albums_album_thumbnail | null;
 }
 
 export interface sharedByMePage_sharedByMe_albums {
@@ -51,10 +72,22 @@ export interface sharedByMePage_sharedByMe_media_user {
   username: string;
 }
 
+export interface sharedByMePage_sharedByMe_media_media_thumbnail {
+  __typename: "MediaURL";
+  /**
+   * URL for previewing the image
+   */
+  url: string;
+}
+
 export interface sharedByMePage_sharedByMe_media_media {
   __typename: "Media";
   id: string;
   title: string;
+  /**
+   * URL to display the media in a smaller resolution
+   */
+  thumbnail: sharedByMePage_sharedByMe_media_media_thumbnail | null;
 }
 
 export interface sharedByMePage_sharedByMe_media {
